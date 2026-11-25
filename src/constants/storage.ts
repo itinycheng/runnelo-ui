@@ -20,4 +20,6 @@ export const STORAGE_KEYS = {
   authVersion: "dtail.auth.version",
   /** Internal route restored after an external SSO round trip. */
   authReturnTo: "dtail.auth.returnTo",
+  /** Soft-deleted seeded definitions in the local MSW preview. */
+  mockDeletedDefinitions: "runnelo.mock.deletedDefinitions",
 } as const;

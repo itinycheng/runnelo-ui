@@ -39,6 +39,8 @@ function ensureFlow(id: number, includeDemoGraph = false): JobFlow {
     flow = defaultFlow(id);
     store.set(id, flow);
   }
+  const node = [...jobTreeStore.values()].find((item) => item.kind === "workflow" && item.refId === id);
+  if (node?.lifecycleStatus) flow.status = node.lifecycleStatus;
   if (includeDemoGraph && flow.flow == null && isSeededWorkflow(id)) {
     flow.flow = demoDag(id);
   }
@@ -46,11 +48,12 @@ function ensureFlow(id: number, includeDemoGraph = false): JobFlow {
 }
 
 function defaultFlow(id: number): JobFlow {
+  const node = [...jobTreeStore.values()].find((item) => item.kind === "workflow" && item.refId === id);
   return {
     id,
     name: `flow-${id}`,
     type: "JOB_FLOW",
-    status: "ONLINE",
+    status: node?.lifecycleStatus ?? "ONLINE",
     config: { parallelism: 1 },
     timeout: { enable: false },
   };
@@ -109,6 +112,8 @@ export const jobFlowHandlers: RequestHandler[] = [
     const body = (await request.json()) as JobFlow;
     const id = body.id!;
     store.set(id, { ...(store.get(id) ?? {}), ...body });
+    const node = [...jobTreeStore.values()].find((item) => item.kind === "workflow" && item.refId === id);
+    if (node && body.status) node.lifecycleStatus = body.status;
     return ok(id);
   }),
 
@@ -130,6 +135,8 @@ export const jobFlowHandlers: RequestHandler[] = [
     await delay(150);
     const flow = ensureFlow(numId(params.id as string));
     flow.status = "SCHEDULING";
+    const node = [...jobTreeStore.values()].find((item) => item.kind === "workflow" && item.refId === flow.id);
+    if (node) node.lifecycleStatus = "SCHEDULING";
     return ok(flow.id);
   }),
 
@@ -137,6 +144,8 @@ export const jobFlowHandlers: RequestHandler[] = [
     await delay(150);
     const flow = ensureFlow(numId(params.id as string));
     flow.status = "ONLINE";
+    const node = [...jobTreeStore.values()].find((item) => item.kind === "workflow" && item.refId === flow.id);
+    if (node) node.lifecycleStatus = "ONLINE";
     return ok(flow.id);
   }),
 

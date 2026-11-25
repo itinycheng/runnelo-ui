@@ -25,5 +25,5 @@ export interface JobTreeNode {
   tags?: string[];
 }
 
-/** Lifecycle status of a workflow definition (mirrors the legacy project). */
+/** Lifecycle status shown for task and workflow definitions in Studio. */
 export type WorkflowLifecycleStatus = "OFFLINE" | "ONLINE" | "SCHEDULING" | "DELETE";

@@ -1,6 +1,7 @@
-import { faker } from "@faker-js/faker";
+import { Faker, en } from "@faker-js/faker";
 import type { JobTreeNode, JobStatus, WorkflowLifecycleStatus } from "@/types/job";
 import type { JobType } from "@/constants/enums";
+import { STORAGE_KEYS } from "@/constants/storage";
 
 /**
  * Shared in-memory mock store mirroring the backend's `job_group` (folders) and
@@ -21,6 +22,26 @@ export interface GroupRow {
 
 export const jobGroupStore = new Map<string, GroupRow>();
 export const jobTreeStore = new Map<string, JobTreeNode>();
+// Stable seeded definitions let a copied Studio link resolve after a mock-mode reload.
+const faker = new Faker({ locale: [en] });
+faker.seed(20261124);
+
+function readDeletedIds(): Set<string> {
+  if (typeof localStorage === "undefined") return new Set();
+  try {
+    const values: unknown = JSON.parse(localStorage.getItem(STORAGE_KEYS.mockDeletedDefinitions) ?? "[]");
+    return new Set(Array.isArray(values) ? values.filter((value): value is string => typeof value === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+const deletedIds = readDeletedIds();
+
+function persistDeletedIds(): void {
+  if (typeof localStorage !== "undefined")
+    localStorage.setItem(STORAGE_KEYS.mockDeletedDefinitions, JSON.stringify([...deletedIds]));
+}
 
 // Group name + how many leaves to seed. One oversized group stress-tests virtual scrolling.
 const GROUP_SPECS: { name: string; size: number }[] = [
@@ -91,6 +112,10 @@ export function seedTree(): void {
       }
     }
   });
+  for (const id of deletedIds) {
+    const node = jobTreeStore.get(id);
+    if (node) node.lifecycleStatus = "DELETE";
+  }
 }
 
 seedTree();
@@ -99,7 +124,7 @@ seedTree();
 function directChildCount(groupId: string): number {
   let count = 0;
   for (const g of jobGroupStore.values()) if (g.pid === groupId) count++;
-  for (const n of jobTreeStore.values()) if (n.pid === groupId) count++;
+  for (const n of jobTreeStore.values()) if (n.pid === groupId && n.lifecycleStatus !== "DELETE") count++;
   return count;
 }
 
@@ -118,8 +143,12 @@ export function listRoots(): JobTreeNode[] {
 
 export function listChildren(groupId: string): JobTreeNode[] {
   const subgroups = [...jobGroupStore.values()].filter((g) => g.pid === groupId).map(groupToNode);
-  const leaves = [...jobTreeStore.values()].filter((n) => n.pid === groupId);
+  const leaves = [...jobTreeStore.values()].filter((n) => n.pid === groupId && n.lifecycleStatus !== "DELETE");
   return [...subgroups, ...leaves];
+}
+
+export function listTrash(): JobTreeNode[] {
+  return [...jobTreeStore.values()].filter((node) => node.lifecycleStatus === "DELETE");
 }
 
 type SearchFilter = { keyword: string; types: string[]; statuses: string[] };
@@ -156,6 +185,7 @@ export function searchTree(p: { keyword?: string; types?: string[]; statuses?: s
 
   const matchedByParent = new Map<string, JobTreeNode[]>();
   for (const leaf of jobTreeStore.values()) {
+    if (leaf.lifecycleStatus === "DELETE") continue;
     if (!matchesLeaf(leaf, filter)) continue;
     const list = matchedByParent.get(leaf.pid) ?? [];
     list.push(leaf);
@@ -217,5 +247,19 @@ export function renameLeaf(id: string, name: string): boolean {
 }
 
 export function deleteLeaf(id: string): boolean {
-  return jobTreeStore.delete(id);
+  const node = jobTreeStore.get(id);
+  if (!node) return false;
+  node.lifecycleStatus = "DELETE";
+  deletedIds.add(id);
+  persistDeletedIds();
+  return true;
+}
+
+export function restoreLeaf(id: string): JobTreeNode | null {
+  const node = jobTreeStore.get(id);
+  if (!node || node.lifecycleStatus !== "DELETE") return null;
+  node.lifecycleStatus = "OFFLINE";
+  deletedIds.delete(id);
+  persistDeletedIds();
+  return node;
 }

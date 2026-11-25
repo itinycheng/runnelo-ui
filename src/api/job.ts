@@ -56,12 +56,32 @@ function jobNode(job: LegacyJobDetailsDto): JobTreeNode {
 }
 
 async function listDefinitions(keyword?: string): Promise<JobTreeNode[]> {
-  const params = { page: 1, size: LEGACY_DEFINITION_LIMIT, name: keyword || undefined, sort: "-id" };
+  const params = { name: keyword || undefined };
   const [flows, jobs] = await Promise.all([
-    http.get<IPage<JobFlow>>("/jobFlow/page", { params }),
-    http.get<IPage<LegacyJobDetailsDto>>("/jobInfo/page", { params: { ...params, includeJobRuns: true } }),
+    allLegacyPages<JobFlow>("/jobFlow/page", params),
+    allLegacyPages<LegacyJobDetailsDto>("/jobInfo/page", { ...params, includeJobRuns: true }),
   ]);
-  return [...flows.records.map(flowNode), ...jobs.records.map(jobNode)];
+  return [...flows.map(flowNode), ...jobs.map(jobNode)].filter((node) => node.lifecycleStatus !== "DELETE");
+}
+
+async function allLegacyPages<T>(path: string, extraParams: Record<string, unknown> = {}): Promise<T[]> {
+  const params = { ...extraParams, size: LEGACY_DEFINITION_LIMIT, sort: "-id" };
+  const first = await http.get<IPage<T>>(path, { params: { ...params, page: 1 } });
+  const remaining = await Promise.all(
+    Array.from({ length: Math.max(0, first.pages - 1) }, (_, index) =>
+      http.get<IPage<T>>(path, { params: { ...params, page: index + 2 } }),
+    ),
+  );
+  return [first, ...remaining].flatMap((page) => page.records);
+}
+
+export async function getDeletedDefinitions(): Promise<JobTreeNode[]> {
+  if (USE_MOCK_DEFINITION_GROUPS) return http.get<JobTreeNode[]>("/jobTree/trash");
+  const [flows, jobs] = await Promise.all([
+    allLegacyPages<JobFlow>("/jobFlow/page"),
+    allLegacyPages<LegacyJobDetailsDto>("/jobInfo/page"),
+  ]);
+  return [...flows.map(flowNode), ...jobs.map(jobNode)].filter((node) => node.lifecycleStatus === "DELETE");
 }
 
 function root(children?: JobTreeNode[]): JobTreeNode {
@@ -156,7 +176,22 @@ export function deleteTreeNode(id: string): Promise<boolean> {
       .get<JobFlow>(`/jobFlow/get/${ref}`)
       .then((flow) => http.post<number>("/jobFlow/update", { ...flow, status: "DELETE" }).then(() => true));
   }
-  return http.get<boolean>(`/jobInfo/delete/${ref}`);
+  return http
+    .get<JobInfo>(`/jobInfo/get/${ref}`)
+    .then((job) => http.post<JobInfo>("/jobInfo/update", { ...job, status: "DELETE" }).then(() => true));
+}
+
+export function restoreTreeNode(id: string): Promise<void> {
+  if (USE_MOCK_DEFINITION_GROUPS) return http.post<JobTreeNode>("/jobTree/restore", { id }).then(() => undefined);
+  const ref = definitionRef(id);
+  if (id.startsWith("flow:")) {
+    return http
+      .get<JobFlow>(`/jobFlow/get/${ref}`)
+      .then((flow) => http.post<number>("/jobFlow/update", { ...flow, status: "OFFLINE" }).then(() => undefined));
+  }
+  return http
+    .get<JobInfo>(`/jobInfo/get/${ref}`)
+    .then((job) => http.post<JobInfo>("/jobInfo/update", { ...job, status: "OFFLINE" }).then(() => undefined));
 }
 
 export function updateJobTags(id: string, tags: string[]): Promise<JobTreeNode> {

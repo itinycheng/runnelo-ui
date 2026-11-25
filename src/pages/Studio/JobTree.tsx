@@ -7,20 +7,22 @@ import type { MessageInstance } from "antd/es/message/interface";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useJobStore } from "@/stores/jobStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { findNodeById } from "@/utils/tree";
 import type { JobTreeNode } from "@/types/job";
 import { TaskIcon } from "@/components/TaskIcon";
 import { LIFECYCLE_STATUS_COLORS } from "@/constants/lifecycleStatusColors";
 import { LIFECYCLE_LABEL_KEY } from "./lifecycle";
 import { RunStatusIcon } from "./RunStatusIcon";
-import { buildNodeMenuItems } from "./nodeMenu";
-import { performDelete } from "./performDelete";
+import { buildNodeMenuItems, menuPosition } from "./nodeMenu";
+import { buildDeleteContent, performDelete } from "./performDelete";
 import { useDefinitionLifecycle } from "./useDefinitionLifecycle";
 import { TagEditModal } from "./TagEditModal";
 import { GroupEditModal } from "./GroupEditModal";
 import GroupCreateModal from "./GroupCreateModal";
 import JobTreeContextMenu from "./JobTreeContextMenu";
 import { WorkflowCreateModal } from "./WorkflowCreateModal";
+import { copyDetailLink } from "./copyDetailLink";
 import "./JobTree.css";
 
 // ---------- constants & icons ----------
@@ -60,12 +62,6 @@ const moreButtonStyle: React.CSSProperties = {
   background: "transparent",
   border: 0,
 };
-
-function menuPosition(event: React.MouseEvent): { x: number; y: number } {
-  if (event.detail !== 0) return { x: event.clientX, y: event.clientY };
-  const bounds = event.currentTarget.getBoundingClientRect();
-  return { x: bounds.right, y: bounds.bottom };
-}
 
 function JobTreeNodeIcon({ node }: { node: JobTreeNode }) {
   const { t } = useTranslation();
@@ -281,18 +277,6 @@ function useJobTreeData({
 
 // ---------- hooks: actions ----------
 
-function buildDeleteContent(node: JobTreeNode, t: (k: string, opts?: Record<string, unknown>) => string): string {
-  if (node.kind === "group") {
-    const count = node.children?.length ?? 0;
-    return count > 0
-      ? t("workflow.confirmDeleteGroup", { name: node.name, count })
-      : t("workflow.confirmDeleteGroupEmpty", { name: node.name });
-  }
-  return node.kind === "task"
-    ? t("workflow.confirmDeleteTask", { name: node.name })
-    : t("workflow.confirmDeleteWorkflow", { name: node.name });
-}
-
 function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
   const { t } = useTranslation();
   const addNode = useJobStore((s) => s.addNode);
@@ -354,11 +338,13 @@ function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
 /** Builds the per-node menu and routes clicks to the right action/handler. */
 function useMenuActions({
   t,
+  messageApi,
   actions,
   handleLifecycle,
   setRenameNode,
 }: {
   t: TFunction;
+  messageApi: MessageInstance;
   actions: Pick<
     ReturnType<typeof useJobTreeActions>,
     "handleAddWorkflow" | "handleAddTask" | "handleAddSubgroup" | "handleDelete"
@@ -367,6 +353,7 @@ function useMenuActions({
   setRenameNode: (node: JobTreeNode) => void;
 }) {
   const { handleAddWorkflow, handleAddTask, handleAddSubgroup, handleDelete } = actions;
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
   const getMenuItems = useCallback((node: JobTreeNode): MenuProps["items"] => buildNodeMenuItems(node, t), [t]);
   const handleMenuAction = useCallback(
     (key: string, node: JobTreeNode) => {
@@ -375,14 +362,25 @@ function useMenuActions({
       else if (key === "addSubgroup") handleAddSubgroup(node.id);
       else if (key === "rename") setRenameNode(node);
       else if (key === "delete") handleDelete(node);
+      else if (key === "copyDetailLink") void copyDetailLink(node, workspaceId, messageApi, t);
+      else if (key === "previewShareCard" && node.kind !== "group" && node.refId != null && workspaceId != null)
+        window.location.hash = `#/share-preview/${node.kind}/${node.refId}?workspace=${workspaceId}`;
       else void handleLifecycle(key, node);
     },
-    [handleAddWorkflow, handleAddTask, handleAddSubgroup, handleDelete, handleLifecycle, setRenameNode],
+    [
+      handleAddWorkflow,
+      handleAddTask,
+      handleAddSubgroup,
+      handleDelete,
+      handleLifecycle,
+      setRenameNode,
+      workspaceId,
+      messageApi,
+      t,
+    ],
   );
   return { getMenuItems, handleMenuAction };
 }
-
-// ---------- hooks: tree data mapping ----------
 
 function useBuiltTreeData(onMore: (event: React.MouseEvent, node: JobTreeNode) => void): TreeDataNode[] {
   const treeData = useJobStore((s) => s.treeData);
@@ -471,6 +469,7 @@ export default function JobTree({
 
   const { getMenuItems, handleMenuAction } = useMenuActions({
     t,
+    messageApi,
     actions,
     handleLifecycle: lifecycle.handleLifecycle,
     setRenameNode,

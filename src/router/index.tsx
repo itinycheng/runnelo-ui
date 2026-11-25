@@ -3,6 +3,7 @@ import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import AuthGuard from "./AuthGuard";
 import MainLayout from "../layouts/MainLayout";
 import Loading from "@/components/Loading";
+import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 
 const Forbidden = lazy(() => import("../pages/Forbidden"));
 const NotFound = lazy(() => import("../pages/NotFound"));
@@ -24,6 +25,7 @@ const WorkspaceList = lazy(() => import("../pages/Admin/WorkspaceList"));
 const AuditLogList = lazy(() => import("../pages/Admin/AuditLogList"));
 const QueryConsole = lazy(() => import("../pages/Query/QueryConsole"));
 const RunsPage = lazy(() => import("../pages/Runs"));
+const ShareCardPage = lazy(() => import("../pages/ShareCard"));
 
 /**
  * Application router configuration.
@@ -50,6 +52,7 @@ export default function AppRouter() {
           <Route path="/login" element={<Login />} />
           <Route path="/no-workspace" element={<NoWorkspace />} />
           <Route path="/403" element={<Forbidden />} />
+          {USE_MOCK_DEFINITION_GROUPS && <Route path="/share-preview/:kind/:id" element={<ShareCardPage />} />}
 
           {/* Protected routes with layout */}
           <Route

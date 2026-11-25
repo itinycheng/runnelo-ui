@@ -12,10 +12,12 @@ import { workspaceHandlers } from "./workspace";
 import { jobFlowHandlers } from "./jobFlow";
 import { pickerHandlers } from "./picker";
 import { environmentHandlers } from "./environment";
+import { shareCardHandlers } from "./shareCard";
 
 export const handlers: RequestHandler[] = [
   ...authHandlers,
   ...environmentHandlers,
+  ...shareCardHandlers,
   ...dashboardHandlers,
   ...workflowHandlers,
   ...resourceHandlers,

@@ -1,29 +1,8 @@
 import { http, delay, type RequestHandler } from "msw";
-import { faker } from "@faker-js/faker";
 import type { Workspace } from "@/types/workspace";
 import { ok } from "@/mocks/lib/response";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
-
-let wsSeq = 1;
-
-// A stable default workspace plus a few generated ones.
-const mockWorkspaces: Workspace[] = [
-  {
-    id: 1,
-    name: "Default Workspace",
-    description: "System default workspace",
-    status: "ENABLE",
-    isDefault: true,
-    createdAt: faker.date.past({ years: 1 }).toISOString(),
-  },
-  ...Array.from({ length: 3 }, () => ({
-    id: ++wsSeq,
-    name: faker.company.name(),
-    description: faker.lorem.sentence({ min: 3, max: 8 }),
-    status: faker.helpers.arrayElement(["ENABLE", "DISABLE"] as const),
-    createdAt: faker.date.past({ years: 1 }).toISOString(),
-  })),
-];
+import { mockWorkspaces, nextWorkspaceId } from "@/mocks/data/workspace";
 
 export const workspaceHandlers: RequestHandler[] = [
   http.get("/api/workspace/list", async () => {
@@ -40,7 +19,7 @@ export const workspaceHandlers: RequestHandler[] = [
   http.post("/api/workspace/create", async ({ request }) => {
     await delay(300);
     const body = (await request.json()) as Omit<Workspace, "id" | "createdAt">;
-    const id = ++wsSeq;
+    const id = nextWorkspaceId();
     mockWorkspaces.push({ ...body, id, createdAt: new Date().toISOString() });
     return ok(id, { status: 201 });
   }),

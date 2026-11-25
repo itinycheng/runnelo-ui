@@ -21,6 +21,7 @@ export const queryKeys = {
       ["workspace", workspaceId, "definitions", "flow", flowId, "jobs"] as const,
     cronPreview: (workspaceId: number | null, expression: string) =>
       ["workspace", workspaceId, "definitions", "cron-preview", expression] as const,
+    trash: (workspaceId: number | null) => ["workspace", workspaceId, "definitions", "trash"] as const,
   },
   dashboard: (workspaceId: number | null) => ["workspace", workspaceId, "dashboard"] as const,
   runs: {

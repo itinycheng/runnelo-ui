@@ -270,13 +270,17 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     // Removing a node drops its whole subtree, so tabs/selection for any
     // descendant must be cleaned up too.
     const removedIds = new Set<string>(target ? collectSubtreeIds(target) : [nodeId]);
+    const matchesDefinition = (node: JobTreeNode) =>
+      target?.kind !== "group" && target?.refId != null && node.kind === target.kind && node.refId === target.refId;
 
-    const newTabs = openTabs.filter((tab) => !removedIds.has(tab.key));
+    const newTabs = openTabs.filter((tab) => !removedIds.has(tab.key) && !matchesDefinition(tab.node));
     const newActiveKey =
-      activeTabKey && removedIds.has(activeTabKey) ? (newTabs[newTabs.length - 1]?.key ?? null) : activeTabKey;
+      activeTabKey && !newTabs.some((tab) => tab.key === activeTabKey)
+        ? (newTabs[newTabs.length - 1]?.key ?? null)
+        : activeTabKey;
 
     let newSelected = selectedNode;
-    if (selectedNode && removedIds.has(selectedNode.id)) {
+    if (selectedNode && (removedIds.has(selectedNode.id) || matchesDefinition(selectedNode))) {
       newSelected = newActiveKey ? (newTabs.find((t) => t.key === newActiveKey)?.node ?? null) : null;
     }
 
@@ -337,11 +341,14 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
 
   openTab: (node) => {
     const { openTabs } = get();
-    const exists = openTabs.some((tab) => tab.key === node.id);
-    if (!exists) {
+    const existing = openTabs.find(
+      (tab) =>
+        tab.key === node.id || (node.refId != null && tab.node.kind === node.kind && tab.node.refId === node.refId),
+    );
+    if (!existing) {
       set({ openTabs: [...openTabs, { key: node.id, node }], activeTabKey: node.id });
     } else {
-      set({ activeTabKey: node.id });
+      set({ activeTabKey: existing.key });
     }
   },
 

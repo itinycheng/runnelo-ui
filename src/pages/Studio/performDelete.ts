@@ -2,6 +2,18 @@ import type { MessageInstance } from "antd/es/message/interface";
 import type { TFunction } from "i18next";
 import type { JobTreeNode } from "@/types/job";
 
+export function buildDeleteContent(node: JobTreeNode, t: TFunction): string {
+  if (node.kind === "group") {
+    const count = node.children?.length ?? 0;
+    return count > 0
+      ? t("workflow.confirmDeleteGroup", { name: node.name, count })
+      : t("workflow.confirmDeleteGroupEmpty", { name: node.name });
+  }
+  return node.kind === "task"
+    ? t("workflow.confirmDeleteTask", { name: node.name })
+    : t("workflow.confirmDeleteWorkflow", { name: node.name });
+}
+
 /**
  * Persists a node delete and toasts success — but never success on failure. `deleteNode`
  * calls the backend before mutating local state, so an await + try/catch here

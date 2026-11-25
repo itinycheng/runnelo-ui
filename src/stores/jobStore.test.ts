@@ -83,6 +83,33 @@ describe("jobStore jobInfo actions", () => {
 describe("jobStore group/leaf backend wiring", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("reuses an open tab when a deep link and tree node reference the same definition", async () => {
+    const linked = { id: "job:19", refId: 19, name: "Task", kind: "task" as const, pid: "" };
+    const treeNode = { ...linked, id: "task-placement-19", pid: "g-1" };
+    useJobStore.setState({ openTabs: [{ key: linked.id, node: linked }], activeTabKey: linked.id });
+
+    await useJobStore.getState().selectNode(treeNode);
+
+    expect(useJobStore.getState().openTabs).toHaveLength(1);
+    expect(useJobStore.getState().activeTabKey).toBe(linked.id);
+  });
+
+  it("closes a linked tab when its tree placement is deleted", () => {
+    const linked = { id: "job:19", refId: 19, name: "Task", kind: "task" as const, pid: "" };
+    const placement = { ...linked, id: "task-placement-19", pid: "g-1" };
+    useJobStore.setState({
+      treeData: [{ id: "g-1", name: "Group", kind: "group", pid: "", children: [placement] }],
+      openTabs: [{ key: linked.id, node: linked }],
+      activeTabKey: linked.id,
+      selectedNode: linked,
+    });
+
+    useJobStore.getState().removeNode(placement.id);
+
+    expect(useJobStore.getState().openTabs).toEqual([]);
+    expect(useJobStore.getState().selectedNode).toBeNull();
+  });
+
   it("createGroup calls backend then adds a group node", async () => {
     vi.mocked(jobApi.createJobGroup).mockResolvedValue("g-new");
     useJobStore.setState({ treeData: [] });

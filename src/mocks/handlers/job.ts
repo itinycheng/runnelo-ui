@@ -11,6 +11,8 @@ import {
   recordPlacement,
   renameLeaf,
   deleteLeaf,
+  listTrash,
+  restoreLeaf,
   nextDefinitionRef,
 } from "@/mocks/data/jobTree";
 import type { JobInfo } from "@/types/entities";
@@ -55,6 +57,7 @@ function seededJobInfos(): JobInfo[] {
       name: node.name,
       type: node.jobType ?? "MYSQL_SQL",
       flowId: flowIds.length ? flowIds[index % flowIds.length] : undefined,
+      status: node.lifecycleStatus === "SCHEDULING" ? "ONLINE" : (node.lifecycleStatus ?? "OFFLINE"),
     }));
 }
 
@@ -123,6 +126,18 @@ export const workflowHandlers: RequestHandler[] = [
     return ok(listChildren(groupId));
   }),
 
+  http.get("/api/jobTree/trash", () => ok(listTrash())),
+
+  http.post("/api/jobTree/restore", async ({ request }) => {
+    const { id } = (await request.json()) as { id: string };
+    const restored = restoreLeaf(id);
+    if (restored?.kind === "task" && restored.refId != null) {
+      const stored = jobInfoStore.get(restored.refId);
+      if (stored) jobInfoStore.set(restored.refId, { ...stored, status: "OFFLINE" });
+    }
+    return restored ? ok(restored) : fail(1003, "节点不存在");
+  }),
+
   // GET /api/jobTree/search — search leaves across all groups
   http.get("/api/jobTree/search", async ({ request }) => {
     await delay(200);
@@ -174,10 +189,17 @@ export const workflowHandlers: RequestHandler[] = [
     return renameLeaf(id, name) ? ok(id) : fail(1003, "节点不存在");
   }),
 
-  // GET /api/jobTree/delete/:id — delete a leaf placement
+  // GET /api/jobTree/delete/:id — soft-delete a leaf placement
   http.get("/api/jobTree/delete/:id", async ({ params }) => {
     await delay(150);
-    return ok(deleteLeaf((params as { id: string }).id));
+    const id = (params as { id: string }).id;
+    const deleted = deleteLeaf(id);
+    const node = jobTreeStore.get(id);
+    if (deleted && node?.kind === "task" && node.refId != null) {
+      const stored = jobInfoStore.get(node.refId);
+      if (stored) jobInfoStore.set(node.refId, { ...stored, status: "DELETE" });
+    }
+    return ok(deleted);
   }),
 
   // POST /api/jobTree/tags
@@ -223,7 +245,7 @@ export const workflowHandlers: RequestHandler[] = [
         refId: id,
         pid: groupId,
         status: "pending",
-        lifecycleStatus: "OFFLINE",
+        lifecycleStatus: "ONLINE",
         tags: [],
       });
     }
@@ -239,6 +261,8 @@ export const workflowHandlers: RequestHandler[] = [
     }
     const merged: JobInfo = { ...jobInfoStore.get(body.id), ...body };
     jobInfoStore.set(body.id, merged);
+    const node = [...jobTreeStore.values()].find((item) => item.kind === "task" && item.refId === body.id);
+    if (node && merged.status) node.lifecycleStatus = merged.status;
     return ok(merged);
   }),
 

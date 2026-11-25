@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import GroupCreateModal from "./GroupCreateModal";
+import TrashPanel from "./TrashPanel";
 import "./Sider.css";
 
 const JOB_TYPE_FILTERS = [
@@ -485,19 +486,6 @@ function ErrorsPanel() {
       <WarningOutlined style={{ fontSize: 24, color: "var(--ant-color-text-quaternary)" }} />
       <Typography.Text type="secondary" className="app-meta-text" style={{ marginTop: 8 }}>
         {t("sider.noErrors")}
-      </Typography.Text>
-    </Flex>
-  );
-}
-
-/** Trash panel — placeholder for deleted jobs */
-function TrashPanel() {
-  const { t } = useTranslation();
-  return (
-    <Flex vertical align="center" justify="center" style={{ height: "100%", padding: 16 }}>
-      <DeleteOutlined style={{ fontSize: 20, color: "var(--ant-color-text-quaternary)" }} />
-      <Typography.Text type="secondary" className="app-meta-text" style={{ marginTop: 8 }}>
-        {t("sider.trashEmpty")}
       </Typography.Text>
     </Flex>
   );
