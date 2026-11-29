@@ -4,7 +4,6 @@ import {
   adaptFlowRunDetail,
   adaptLegacyTimestamps,
   adaptRunLog,
-  adaptUserRoles,
   durationSeconds,
   type LegacyFlowRunDto,
   type LegacyJobRunDto,
@@ -55,11 +54,6 @@ describe("legacy backend adapters", () => {
 
   it("reads logs from the legacy backInfo payload", () => {
     expect(adaptRunLog(job)).toEqual({ id: "21", content: "done" });
-  });
-
-  it("adapts the Vue-era role array returned by user/info", () => {
-    expect(adaptUserRoles(["admin", "common"])).toEqual({ global: "ADMIN", workspaces: {} });
-    expect(adaptUserRoles(undefined)).toEqual({});
   });
 
   it("normalizes legacy timestamp field names", () => {

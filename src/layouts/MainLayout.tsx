@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Button, ConfigProvider, Space, Typography, type ThemeConfig } from "antd";
 import { ProLayout, type ProLayoutProps } from "@ant-design/pro-components";
@@ -29,7 +29,7 @@ import BrandLogo from "@/components/BrandLogo";
 import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import { APP } from "@/config";
 import { PAGE_PADDING } from "@/constants/layout";
-import { useAuthStore, useAuthPermissions } from "@/stores/authStore";
+import { useAuthPermissions } from "@/stores/authStore";
 import { hasPermission } from "@/utils/permission";
 import { getRoutePermission } from "@/router/routes";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -196,26 +196,9 @@ export default function MainLayout() {
   const isDashboard = location.pathname === "/dashboard" || location.pathname === "/";
   const title = t("app.title", { appName: APP.name });
 
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const loadUserInfo = useAuthStore((s) => s.loadUserInfo);
   const effectivePermissions = useAuthPermissions();
   const currentWorkspaceId = useWorkspaceStore((state) => state.currentId);
   const themePreset = useThemeStore((state) => state.preset);
-
-  // A page refresh restores `token` from storage synchronously, but the
-  // persisted `user` can be stale (server-side role change, or a workspace
-  // switch that just reloaded the page with a new X-Workspace-Id). Refetch on
-  // every authenticated mount — MainLayout mounts once per full page load, not
-  // per SPA navigation, so this fires once per load rather than per route
-  // change. Keep the cached user in place for an instant render; only replace
-  // it once the refetch resolves.
-  useEffect(() => {
-    if (isAuthenticated) {
-      loadUserInfo().catch(() => {
-        // 401s are already handled by the request interceptor (redirect to /login).
-      });
-    }
-  }, [isAuthenticated, loadUserInfo]);
 
   const layoutRoutes = buildLayoutRoutes(t);
   const filteredRoutes: ProLayoutProps["route"] = layoutRoutes

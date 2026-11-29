@@ -7,7 +7,6 @@ import { ProConfigProvider, enUSIntl, zhCNIntl } from "@ant-design/pro-component
 import AppRouter from "./router";
 import { AUTH_EXPIRED_EVENT } from "@/utils/request";
 import { useAuthStore } from "@/stores/authStore";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/app/queryClient";
 import { AppErrorBoundary } from "@/app/AppErrorBoundary";
@@ -33,11 +32,7 @@ function App() {
   const themePreset = useThemeStore((state) => state.preset);
 
   useEffect(() => {
-    const onAuthExpired = () => {
-      useAuthStore.setState({ token: null, user: null, isAuthenticated: false });
-      useWorkspaceStore.setState({ currentId: null, workspaces: [], loaded: false });
-      queryClient.clear();
-    };
+    const onAuthExpired = () => useAuthStore.getState().clearSession();
     window.addEventListener(AUTH_EXPIRED_EVENT, onAuthExpired);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onAuthExpired);
   }, []);

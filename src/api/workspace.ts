@@ -5,9 +5,9 @@ import { ipageToPaginated, toPageParams } from "@/types/common";
 import { adaptLegacyTimestamps, type LegacyTimestampFields } from "@/api/legacy/contracts";
 
 /** Full list (unpaginated) for the header switcher. */
-export function getAllWorkspaces(): Promise<Workspace[]> {
+export function getAllWorkspaces(token?: string, suppressErrorToast = false): Promise<Workspace[]> {
   return http
-    .get<Array<Workspace & LegacyTimestampFields>>("/workspace/list")
+    .get<Array<Workspace & LegacyTimestampFields>>("/workspace/list", { sessionToken: token, suppressErrorToast })
     .then((rows) => rows.map(adaptLegacyTimestamps));
 }
 

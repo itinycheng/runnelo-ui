@@ -1,6 +1,6 @@
-import { http, HttpResponse, delay } from "msw";
+import { http, delay } from "msw";
 import { faker } from "@faker-js/faker";
-import { ok } from "@/mocks/lib/response";
+import { fail, ok } from "@/mocks/lib/response";
 import type { UserRoles } from "@/types/entities";
 
 // Mock-only: the backend resolves the current user from the token; here we just
@@ -25,11 +25,8 @@ export const authHandlers = [
       return ok({ token: faker.string.uuid(), workspaceId: 1 });
     }
 
-    if (body.username !== "admin") {
-      return HttpResponse.json({ message: "用户名或密码错误" }, { status: 401 });
-    }
-    if (body.password !== "111111") {
-      return HttpResponse.json({ message: "用户名或密码错误" }, { status: 401 });
+    if (body.username !== "admin" || body.password !== "111111") {
+      return fail(10013, "Invalid username or password");
     }
 
     lastLoggedInUsername = body.username;

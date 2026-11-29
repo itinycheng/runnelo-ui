@@ -170,8 +170,7 @@ export default function Login() {
       message.success(t("login.loginSuccess"));
       await navigate(returnTo, { replace: true });
     } catch (error: unknown) {
-      const errorMessage = localLoginErrorMessage(error, t("login.loginFailed"));
-      if (errorMessage) void message.error(errorMessage);
+      void message.error(localLoginErrorMessage(error, t("login.loginFailed")));
       form.setFieldsValue({ password: "" });
     } finally {
       setLoading(false);

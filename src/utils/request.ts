@@ -5,19 +5,24 @@ import { STORAGE_KEYS } from "@/constants/storage";
 import { reportAppError } from "@/app/errorFeedback";
 
 export const AUTH_EXPIRED_EVENT = "flink-platform:auth-expired";
-const LEGACY_AUTH_ERROR_CODES = new Set([50008, 50012, 50014]);
+const SESSION_EXPIRED_CODES = new Set([401, 50008, 50012, 50014]);
 
-function expireSession(): void {
+function expireSession(config?: AxiosRequestConfig): boolean {
+  const requestToken = getHeader(config?.headers, "X-Token");
+  if (!requestToken || requestToken !== localStorage.getItem(STORAGE_KEYS.token)) return false;
   localStorage.removeItem(STORAGE_KEYS.token);
   localStorage.removeItem(STORAGE_KEYS.user);
   localStorage.removeItem(STORAGE_KEYS.workspaceId);
   window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+  return true;
 }
 
 declare module "axios" {
   export interface AxiosRequestConfig {
     /** Skip the global error notification for this request (caller handles it inline). */
     suppressErrorToast?: boolean;
+    /** Explicit unscoped session token, or null for a public request. */
+    sessionToken?: string | null;
   }
 }
 
@@ -29,12 +34,11 @@ const request = axios.create({
 // Request interceptor: attach the headers understood by the deployed backend.
 request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem(STORAGE_KEYS.token);
+    const token = config.sessionToken === undefined ? localStorage.getItem(STORAGE_KEYS.token) : config.sessionToken;
     if (token) {
       config.headers["X-Token"] = token;
     }
-    // Multi-tenant isolation: scope every request to the active workspace.
-    const workspaceId = localStorage.getItem(STORAGE_KEYS.workspaceId);
+    const workspaceId = config.sessionToken === undefined ? localStorage.getItem(STORAGE_KEYS.workspaceId) : null;
     if (workspaceId) {
       config.headers["X-Workspace-Id"] = workspaceId;
     }
@@ -98,7 +102,21 @@ function httpErrorDescription(status: number): string {
 }
 
 function isLoginLocation(): boolean {
-  return window.location.pathname === "/login" || window.location.hash.startsWith("#/login");
+  return window.location.hash.split("?")[0] === "#/login";
+}
+
+function handleUnauthorized(config: AxiosRequestConfig | undefined, headers: unknown, code?: number): void {
+  if (expireSession(config) && !config?.suppressErrorToast && !isLoginLocation()) {
+    reportRequestError(config, {
+      keyPrefix: "auth-expired",
+      title: i18n.t("http.authExpired"),
+      description: i18n.t("errorFeedback.authExpiredDescription"),
+      status: 401,
+      code,
+      headers,
+      persistent: true,
+    });
+  }
 }
 
 // Response interceptor: unwrap the envelope + unified error messages
@@ -111,8 +129,9 @@ request.interceptors.response.use(
       // Business error (code!==0). Notify here (a rejection from the success
       // handler bypasses this same interceptor's error handler), then propagate.
       const apiError = err as Error & { code?: number };
-      if (apiError.code && LEGACY_AUTH_ERROR_CODES.has(apiError.code)) expireSession();
-      if (!response.config?.suppressErrorToast) {
+      if (apiError.code != null && SESSION_EXPIRED_CODES.has(apiError.code)) {
+        handleUnauthorized(response.config, response.headers, apiError.code);
+      } else if (!response.config.suppressErrorToast) {
         reportRequestError(response.config, {
           keyPrefix: "business",
           title: i18n.t("errorFeedback.operationFailed"),
@@ -131,19 +150,7 @@ request.interceptors.response.use(
       const { status } = error.response;
 
       if (status === 401) {
-        expireSession();
-        if (!isLoginLocation()) {
-          if (!suppressErrorToast) {
-            reportRequestError(error.config, {
-              keyPrefix: "auth-expired",
-              title: i18n.t("http.authExpired"),
-              description: i18n.t("errorFeedback.authExpiredDescription"),
-              status,
-              headers: error.response.headers,
-              persistent: true,
-            });
-          }
-        }
+        handleUnauthorized(error.config, error.response.headers);
       } else if (!suppressErrorToast) {
         reportRequestError(error.config, {
           keyPrefix: "http",
@@ -173,11 +180,10 @@ request.interceptors.response.use(
  *
  * Transitional shim: real-backend responses always carry the envelope, but
  * not-yet-migrated MSW mocks return plain bodies. A body is treated as an
- * envelope only when it has a numeric `code` and a `data` property; anything
- * else is returned untouched so legacy mocks keep working.
+ * envelope when it has a numeric `code` alongside `data` or `desc`.
  */
 export function unwrapEnvelope<T>(body: unknown): T {
-  if (body !== null && typeof body === "object" && "code" in body && "data" in body) {
+  if (body !== null && typeof body === "object" && "code" in body && ("data" in body || "desc" in body)) {
     const env = body as { code: number; desc?: string; data: T };
     if (typeof env.code === "number") {
       if (env.code !== 0) {

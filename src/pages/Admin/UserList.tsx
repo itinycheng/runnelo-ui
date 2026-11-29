@@ -232,7 +232,7 @@ function buildRoles(globalRole: Role | undefined, workspaceRoles: WorkspaceRoleE
 function useWorkspaceOptions(): WsOption[] {
   const { t } = useTranslation();
   const { data = [] } = useQuery(
-    { queryKey: queryKeys.workspaces, queryFn: getAllWorkspaces, staleTime: 60_000 },
+    { queryKey: queryKeys.workspaces, queryFn: () => getAllWorkspaces(), staleTime: 60_000 },
     queryClient,
   );
   return data.map((workspace) => ({

@@ -3,13 +3,15 @@ import type { UserStatus } from "@/constants/enums";
 
 /**
  * Current authenticated user, sourced from GET /user/info.
- * `roles` is the backend's UserRoles shape (global role + per-workspace roles);
+ * `roles` uses the UserRoles shape (global role + per-workspace roles);
  * effective Permissions are derived from it via computeEffectivePermissions,
  * never persisted directly.
  */
 export interface AuthUser {
   username: string;
   roles: UserRoles;
+  /** The backend supplied fixed legacy labels; only accessible workspace membership is known. */
+  legacyWorkspaceAccess?: boolean;
   status?: UserStatus;
   avatar?: string;
 }
@@ -20,7 +22,9 @@ export interface AuthState {
   isAuthenticated: boolean;
   login: (username: string, password: string) => Promise<void>;
   loginSso: (credentials: { ticket?: string; code?: string; state?: string }) => Promise<void>;
-  /** Fetch GET /user/info and store the result. Called after login and to rehydrate on refresh. */
+  restoreSession: () => Promise<void>;
+  clearSession: () => void;
+  /** Refresh the profile for the active session. */
   loadUserInfo: () => Promise<void>;
   logout: () => Promise<string | undefined>;
   checkToken: () => boolean;

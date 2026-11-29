@@ -140,6 +140,7 @@ const en = {
     loginButton: "Login",
     loginSuccess: "Login successful",
     loginFailed: "Login failed, please retry",
+    sessionRestoreFailed: "Could not verify your session",
     usernameRequired: "Please enter username",
     passwordRequired: "Please enter password",
     ssoLogin: "SSO Login",

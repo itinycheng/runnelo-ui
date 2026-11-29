@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import AuthGuard from "./AuthGuard";
 import { useAuthStore, useAuthPermissions } from "@/stores/authStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { AuthState } from "@/types/auth";
 
 vi.mock("@/stores/authStore", () => ({
   useAuthStore: vi.fn(),
@@ -15,6 +17,7 @@ function renderGuard(path: string) {
       <Routes>
         <Route path="/login" element={<div>Login Page</div>} />
         <Route path="/403" element={<div>Forbidden Page</div>} />
+        <Route path="/no-workspace" element={<div>No Workspace</div>} />
         <Route
           path="*"
           element={
@@ -28,12 +31,21 @@ function renderGuard(path: string) {
   );
 }
 
+function mockSession(state: Partial<AuthState>) {
+  vi.mocked(useAuthStore).mockImplementation((selector) =>
+    selector({ token: "t", isAuthenticated: true, ...state } as AuthState),
+  );
+}
+
 describe("AuthGuard", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useWorkspaceStore.setState({ currentId: 1 });
+    vi.mocked(useAuthPermissions).mockReturnValue([]);
+  });
 
   it("redirects to /login when there is no token", () => {
-    vi.mocked(useAuthStore).mockImplementation((selector) => selector({ token: null, user: null } as never));
-    vi.mocked(useAuthPermissions).mockReturnValue([]);
+    mockSession({ token: null, isAuthenticated: false });
 
     renderGuard("/dashboard");
 
@@ -41,10 +53,7 @@ describe("AuthGuard", () => {
   });
 
   it("redirects to /403 when the loaded user lacks the route's permission", () => {
-    vi.mocked(useAuthStore).mockImplementation((selector) =>
-      selector({ token: "t", user: { username: "u", roles: {} } } as never),
-    );
-    vi.mocked(useAuthPermissions).mockReturnValue([]);
+    mockSession({});
 
     renderGuard("/admin/users");
 
@@ -52,9 +61,7 @@ describe("AuthGuard", () => {
   });
 
   it("renders children when effective permissions include the route's permission", () => {
-    vi.mocked(useAuthStore).mockImplementation((selector) =>
-      selector({ token: "t", user: { username: "u", roles: { global: "SUPER_ADMIN" } } } as never),
-    );
+    mockSession({});
     vi.mocked(useAuthPermissions).mockReturnValue(["WORKSPACE_VIEW"]);
 
     renderGuard("/dashboard");
@@ -62,12 +69,23 @@ describe("AuthGuard", () => {
     expect(screen.getByText("Protected")).toBeInTheDocument();
   });
 
-  it("allows access while user info hasn't loaded yet, even on a gated route", () => {
-    vi.mocked(useAuthStore).mockImplementation((selector) => selector({ token: "t", user: null } as never));
-    vi.mocked(useAuthPermissions).mockReturnValue([]);
+  it("waits for the saved session to be verified before rendering a protected page", () => {
+    const restoreSession = vi.fn(() => new Promise<void>(() => {}));
+    mockSession({ isAuthenticated: false, restoreSession });
 
     renderGuard("/admin/users");
 
-    expect(screen.getByText("Protected")).toBeInTheDocument();
+    expect(restoreSession).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("loading-fullpage")).toBeInTheDocument();
+    expect(screen.queryByText("Protected")).not.toBeInTheDocument();
+  });
+
+  it("shows the no-workspace page when a verified session has no selection", () => {
+    mockSession({});
+    useWorkspaceStore.setState({ currentId: null });
+
+    renderGuard("/dashboard");
+
+    expect(screen.getByText("No Workspace")).toBeInTheDocument();
   });
 });

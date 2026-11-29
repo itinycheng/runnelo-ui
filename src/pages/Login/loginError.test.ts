@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { localLoginErrorMessage } from "./loginError";
 
 describe("localLoginErrorMessage", () => {
-  it("leaves network failures to the global error notification", () => {
-    expect(localLoginErrorMessage(new AxiosError("Network Error", "ERR_NETWORK"), "Login failed")).toBeNull();
+  it("falls back to a local message if a login request cannot reach the server", () => {
+    expect(localLoginErrorMessage(new AxiosError("Network Error", "ERR_NETWORK"), "Login failed")).toBe("Login failed");
   });
 
   it("keeps invalid credentials local to the login form", () => {

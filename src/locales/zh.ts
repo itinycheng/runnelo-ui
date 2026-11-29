@@ -138,6 +138,7 @@ const zh = {
     loginButton: "登录",
     loginSuccess: "登录成功",
     loginFailed: "登录失败，请重试",
+    sessionRestoreFailed: "无法验证当前会话",
     usernameRequired: "请输入用户名",
     passwordRequired: "请输入密码",
     ssoLogin: "SSO 登录",

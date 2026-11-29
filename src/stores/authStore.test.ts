@@ -1,17 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useAuthStore } from "./authStore";
+import { renderHook } from "@testing-library/react";
+import { useAuthStore, useAuthPermissions } from "./authStore";
 import { useWorkspaceStore } from "./workspaceStore";
 import * as authApi from "@/api/auth";
+import { getAllWorkspaces } from "@/api/workspace";
 import { STORAGE_KEYS } from "@/constants/storage";
 
 vi.mock("@/api/auth");
+vi.mock("@/api/workspace");
+
+const workspace = (id: number) => ({ id, name: `ws-${id}`, status: "ENABLE" as const, createdAt: "2026-01-01" });
+const user = { username: "user", roles: {} };
 
 describe("authStore", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    useAuthStore.getState().clearSession();
     localStorage.clear();
-    useAuthStore.setState({ token: null, user: null, isAuthenticated: false });
-    useWorkspaceStore.setState({ currentId: null, workspaces: [] });
+    vi.mocked(authApi.getUserInfo).mockResolvedValue(user);
+    vi.mocked(getAllWorkspaces).mockResolvedValue([workspace(1), workspace(2), workspace(3)]);
   });
 
   it("login stores the token, sets the resolved workspace, and loads the user", async () => {
@@ -33,17 +40,63 @@ describe("authStore", () => {
     expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBe("2");
   });
 
-  it("login does not touch the workspace when the server returns no workspaceId", async () => {
+  it("clears a previous workspace and stays signed in when the new account has no workspaces", async () => {
+    useWorkspaceStore.getState().setCurrent(3);
     vi.mocked(authApi.login).mockResolvedValue({ token: "tok-1", workspaceId: null });
-    vi.mocked(authApi.getUserInfo).mockResolvedValue({
-      username: "admin",
-      roles: { global: "SUPER_ADMIN", workspaces: {} },
-    });
+    vi.mocked(getAllWorkspaces).mockResolvedValue([]);
 
     await useAuthStore.getState().login("admin", "123456");
 
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(useWorkspaceStore.getState().loaded).toBe(true);
     expect(useWorkspaceStore.getState().currentId).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBeNull();
+  });
+
+  it("does not publish a token when the profile returns a locked-account error", async () => {
+    vi.mocked(authApi.login).mockResolvedValue({ token: "pending-token", workspaceId: 2 });
+    vi.mocked(authApi.getUserInfo).mockRejectedValue(Object.assign(new Error("User is locked"), { code: 10031 }));
+
+    await expect(useAuthStore.getState().login("user", "123456")).rejects.toMatchObject({ code: 10031 });
+
+    expect(authApi.getUserInfo).toHaveBeenCalledWith("pending-token", true);
+    expect(getAllWorkspaces).not.toHaveBeenCalled();
+    expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, isAuthenticated: false });
+    expect(localStorage.getItem(STORAGE_KEYS.token)).toBeNull();
+    expect(useWorkspaceStore.getState().currentId).toBeNull();
+  });
+
+  it("keeps the session unpublished if the workspace request fails after a successful profile", async () => {
+    vi.mocked(authApi.login).mockResolvedValue({ token: "pending-token", workspaceId: 2 });
+    vi.mocked(getAllWorkspaces).mockRejectedValue(new Error("Workspace request failed"));
+
+    await expect(useAuthStore.getState().login("user", "123456")).rejects.toThrow("Workspace request failed");
+
+    expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, isAuthenticated: false });
+    expect(localStorage.getItem(STORAGE_KEYS.token)).toBeNull();
+  });
+
+  it("restores a saved session once and replaces a workspace the account can no longer access", async () => {
+    useAuthStore.setState({ token: "saved-token" });
+    useWorkspaceStore.getState().setCurrent(99);
+    const { restoreSession } = useAuthStore.getState();
+
+    await Promise.all([restoreSession(), restoreSession()]);
+
+    expect(authApi.getUserInfo).toHaveBeenCalledTimes(1);
+    expect(getAllWorkspaces).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState()).toMatchObject({ token: "saved-token", user, isAuthenticated: true });
+    expect(useWorkspaceStore.getState().currentId).toBe(1);
+    expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBe("1");
+  });
+
+  it("derives only view permissions from verified membership for legacy profiles", async () => {
+    vi.mocked(authApi.login).mockResolvedValue({ token: "legacy-token", workspaceId: 2 });
+    vi.mocked(authApi.getUserInfo).mockResolvedValue({ ...user, legacyWorkspaceAccess: true });
+
+    await useAuthStore.getState().login("user", "123456");
+
+    expect(renderHook(useAuthPermissions).result.current).toEqual(["WORKSPACE_VIEW", "TASK_VIEW"]);
   });
 
   it("completes an SSO callback through the same local session setup", async () => {

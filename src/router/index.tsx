@@ -50,7 +50,14 @@ export default function AppRouter() {
         <Routes>
           {/* Public routes */}
           <Route path="/login" element={<Login />} />
-          <Route path="/no-workspace" element={<NoWorkspace />} />
+          <Route
+            path="/no-workspace"
+            element={
+              <AuthGuard>
+                <NoWorkspace />
+              </AuthGuard>
+            }
+          />
           <Route path="/403" element={<Forbidden />} />
           {USE_MOCK_DEFINITION_GROUPS && <Route path="/share-preview/:kind/:id" element={<ShareCardPage />} />}
 

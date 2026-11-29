@@ -12,7 +12,9 @@ interface WorkspaceState {
   loading: boolean;
   loaded: boolean;
   loadWorkspaces: () => Promise<void>;
-  setCurrent: (id: number) => void;
+  applyWorkspaces: (list: Workspace[], preferredId: number | null) => void;
+  reset: () => void;
+  setCurrent: (id: number | null) => void;
 }
 
 function readStoredId(): number | null {
@@ -29,29 +31,38 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   loaded: false,
 
   loadWorkspaces: async () => {
+    const token = localStorage.getItem(STORAGE_KEYS.token);
     set({ loading: true });
     try {
       const list = await queryClient.fetchQuery({
         queryKey: queryKeys.workspaces,
-        queryFn: getAllWorkspaces,
+        queryFn: () => getAllWorkspaces(),
         staleTime: 60_000,
       });
-      // Default the active workspace to the first one if none is selected yet.
-      let currentId = get().currentId;
-      if (currentId == null || !list.some((w) => w.id === currentId)) {
-        currentId = list[0]?.id ?? null;
-        if (currentId != null) localStorage.setItem(STORAGE_KEYS.workspaceId, String(currentId));
+      if (token === localStorage.getItem(STORAGE_KEYS.token)) {
+        get().applyWorkspaces(list, get().currentId);
       }
-      set({ workspaces: list, currentId, loaded: true });
     } finally {
-      set({ loading: false });
+      if (token === localStorage.getItem(STORAGE_KEYS.token)) set({ loading: false });
     }
   },
 
+  applyWorkspaces: (list, preferredId) => {
+    const currentId = list.some((workspace) => workspace.id === preferredId) ? preferredId : (list[0]?.id ?? null);
+    get().setCurrent(currentId);
+    set({ workspaces: list, loaded: true });
+  },
+
+  reset: () => {
+    get().setCurrent(null);
+    set({ workspaces: [], loading: false, loaded: false });
+  },
+
   setCurrent: (id) => {
+    if (id == null) localStorage.removeItem(STORAGE_KEYS.workspaceId);
+    else localStorage.setItem(STORAGE_KEYS.workspaceId, String(id));
     const previousId = get().currentId;
     if (id === previousId) return;
-    localStorage.setItem(STORAGE_KEYS.workspaceId, String(id));
     set({ currentId: id });
     // Prevent data from the previous tenant appearing in the new workspace.
     void queryClient.cancelQueries({ queryKey: ["workspace", previousId] }).finally(() => {

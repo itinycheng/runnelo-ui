@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from "vitest";
 import { setupServer } from "msw/node";
 import { http as mswHttp, HttpResponse } from "msw";
-import { unwrapEnvelope, http } from "./request";
+import { AUTH_EXPIRED_EVENT, unwrapEnvelope, http } from "./request";
 import { STORAGE_KEYS } from "@/constants/storage";
 import { reportAppError } from "@/app/errorFeedback";
 
@@ -34,6 +34,7 @@ const server = setupServer(
   mswHttp.get("/api/network-a", () => HttpResponse.error()),
   mswHttp.get("/api/network-b", () => HttpResponse.error()),
   mswHttp.get("/api/unauthorized", () => HttpResponse.json({ message: "unauthorized" }, { status: 401 })),
+  mswHttp.get("/api/expired-envelope", () => HttpResponse.json({ code: 401, desc: "Expired", data: null })),
   mswHttp.get("/api/headers", ({ request }) =>
     HttpResponse.json({
       code: 0,
@@ -46,6 +47,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterAll(() => server.close());
 afterEach(() => {
   vi.mocked(reportAppError).mockClear();
+  localStorage.clear();
   window.history.replaceState(null, "", "/");
 });
 
@@ -77,8 +79,37 @@ describe("http interceptor envelope handling", () => {
   });
   it("does not report session expiry while already on the hash login route", async () => {
     window.history.replaceState(null, "", "/#/login");
+    localStorage.setItem(STORAGE_KEYS.token, "token-1");
 
     await expect(http.get("/unauthorized")).rejects.toThrow();
+    expect(localStorage.getItem(STORAGE_KEYS.token)).toBeNull();
+    expect(reportAppError).not.toHaveBeenCalled();
+  });
+  it("expires the active session on a backend 401 envelope", async () => {
+    localStorage.setItem(STORAGE_KEYS.token, "token-1");
+    localStorage.setItem(STORAGE_KEYS.workspaceId, "7");
+    const expired = vi.fn();
+    window.addEventListener(AUTH_EXPIRED_EVENT, expired, { once: true });
+
+    try {
+      await expect(http.get("/expired-envelope")).rejects.toMatchObject({ code: 401 });
+
+      expect(expired).toHaveBeenCalledOnce();
+      expect(localStorage.getItem(STORAGE_KEYS.token)).toBeNull();
+      expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBeNull();
+      expect(reportAppError).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener(AUTH_EXPIRED_EVENT, expired);
+    }
+  });
+  it("does not expire the active session when a different token is rejected", async () => {
+    localStorage.setItem(STORAGE_KEYS.token, "current-token");
+
+    await expect(http.get("/expired-envelope", { sessionToken: "previous-token" })).rejects.toMatchObject({
+      code: 401,
+    });
+
+    expect(localStorage.getItem(STORAGE_KEYS.token)).toBe("current-token");
     expect(reportAppError).not.toHaveBeenCalled();
   });
   it("uses the legacy backend authentication and workspace headers", async () => {

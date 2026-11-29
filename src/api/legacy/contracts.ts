@@ -1,5 +1,4 @@
 import type { ExecutionStatus, JobFlowType, JobType } from "@/constants/enums";
-import type { UserRoles } from "@/types/entities";
 import type { FlowRun, FlowRunDetail, FlowRunGraph, JobRun, RunLog } from "@/types/run";
 
 /**
@@ -179,13 +178,4 @@ export function adaptRunLog(dto: LegacyJobRunDto): RunLog {
   const backInfo = parseBackInfo(dto.backInfo);
   const content = [backInfo.errMsg, backInfo.message, backInfo.stdMsg].filter(Boolean).join("\n");
   return { id: String(dto.id), content };
-}
-
-/** `/user/info` in the legacy backend still returns Vue-era role labels. */
-export function adaptUserRoles(roles: UserRoles | string[] | undefined): UserRoles {
-  if (!Array.isArray(roles)) return roles ?? {};
-  // The legacy endpoint returns the same coarse labels for every account, so
-  // never infer SYSTEM_MANAGE/SUPER_ADMIN privileges from them. The backend
-  // remains authoritative for every operation.
-  return roles.includes("admin") ? { global: "ADMIN", workspaces: {} } : { global: "VIEWER", workspaces: {} };
 }

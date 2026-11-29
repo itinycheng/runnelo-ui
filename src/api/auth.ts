@@ -2,13 +2,12 @@ import { http } from "@/utils/request";
 import type { AuthUser } from "@/types/auth";
 import type { UserRoles } from "@/types/entities";
 import type { UserStatus } from "@/constants/enums";
-import { adaptUserRoles } from "@/api/legacy/contracts";
+
+const publicLoginRequest = { sessionToken: null, suppressErrorToast: true };
 
 export interface LoginRequest {
   username?: string;
   password?: string;
-  /** Only meaningful for SSO flows (CAS/OIDC); omitted for LOCAL. */
-  workspaceId?: number;
   ticket?: string;
   code?: string;
   state?: string;
@@ -22,7 +21,7 @@ export interface LoginResponse {
 
 /** POST /login. No user is returned — callers must follow up with getUserInfo(). */
 export function login(data: LoginRequest): Promise<LoginResponse> {
-  return http.post<LoginResponse>("/login", data);
+  return http.post<LoginResponse>("/login", data, publicLoginRequest);
 }
 
 export function logout(token: string): Promise<{ redirectUrl?: string }> {
@@ -44,11 +43,12 @@ interface UserInfoResponse {
   avatar?: string;
 }
 
-/** GET /user/info (sends X-Workspace-Id via the request interceptor). */
-export function getUserInfo(): Promise<AuthUser> {
-  return http.get<UserInfoResponse>("/user/info").then((u) => ({
+/** GET /user/info. An explicit token allows validation before publishing the session. */
+export function getUserInfo(token?: string, suppressErrorToast = false): Promise<AuthUser> {
+  return http.get<UserInfoResponse>("/user/info", { sessionToken: token, suppressErrorToast }).then((u) => ({
     username: u.name,
-    roles: adaptUserRoles(u.roles),
+    roles: Array.isArray(u.roles) ? {} : (u.roles ?? {}),
+    legacyWorkspaceAccess: Array.isArray(u.roles) || undefined,
     status: u.status,
     avatar: u.avatar,
   }));
