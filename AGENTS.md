@@ -58,6 +58,26 @@ Proceed on routine implementation decisions without waiting for approval.
 The owner controls merge and deployment. Agents may write CI/CD scripts but
 do not start publishing or deployment during routine work.
 
+## Review and learning
+
+For staged feature work, commit one verified milestone at a time and pause
+for owner review before starting the next. Teach during development as well
+as in the handoff. Assume the owner knows basic TypeScript syntax. Start
+from a screen or user action, link to the relevant code, and trace what
+happens across the router, state, and API as applicable. Explain the
+TypeScript or framework concepts used in the change and give the owner a
+short way to observe the behavior in the running app. Use the real backend
+when available for integration work and report mock and live results.
+
+## Commits
+
+Review the staged diff before committing. Use `type(scope): Capitalized
+imperative summary` in English. For example, write
+`fix(runs): Show start time filter first`. Start the summary with a capitalized
+verb. Use a lowercase type such as `feat`, `fix`, `refactor`, `docs`, or
+`chore`, and choose a scope that names the affected module or topic. After
+a squash, make the subject describe the combined diff.
+
 ## Documentation placement
 
 | Material                       | Location                                               | Lifetime                                 |

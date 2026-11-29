@@ -29,14 +29,14 @@ tests for hypothetical requirements.
 
 ## Tests and verification
 
-- Test important business logic, state transitions, permissions, data
-  conversion, and regressions. Keep tests few and focused. Do not test trivial
-  rendering, mirror implementation, or test Ant Design itself.
+- Add or extend unit tests for important business rules, complex state
+  transitions, and behaviors that are hard to reproduce or verify through the
+  UI. Check existing coverage first and extend a suitable test when possible.
 - For a logic bug, reproduce the failing behavior where practical. A useful
   regression test fails without the fix and passes with it.
-- The owner validates UI behavior. Describe affected screens, states, and
-  interactions with a short manual path. Add UI automation only for critical
-  behavior or at the owner's request.
+- Use manual verification for straightforward rendering, copy, layout, and
+  interactions. Give the owner a short path through the affected screens and
+  states. Add UI automation only for critical behavior or at the owner's request.
 - Run affected checks, then the [local gate](../AGENTS.md#development-workflow)
   on the final tree. Report results and any relevant check not run.
 
