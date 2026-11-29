@@ -149,6 +149,7 @@ function useRunColumns(openDetail: (id: string) => void, onKill: (id: string) =>
   const { t } = useTranslation();
   return useMemo<ProColumns<FlowRun>[]>(
     () => [
+      { title: t("runs.startTime"), dataIndex: "startRange", valueType: "dateTimeRange", hideInTable: true },
       {
         title: t("common.name"),
         dataIndex: "name",
@@ -209,7 +210,6 @@ function useRunColumns(openDetail: (id: string) => void, onKill: (id: string) =>
         width: 180,
         ellipsis: true,
       },
-      { title: t("runs.startTime"), dataIndex: "startRange", valueType: "dateTimeRange", hideInTable: true },
       {
         title: t("common.operation"),
         key: "actions",
