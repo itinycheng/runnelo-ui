@@ -3,8 +3,7 @@
 **A workspace-aware console for defining, running, and inspecting data jobs.**
 
 Runnelo UI combines workflow editing, run inspection, SQL queries, and
-administration. Development uses browser mocks until the new backend contract
-is available.
+administration. Local development supports browser mocks and a real backend.
 
 ## What it covers
 
@@ -25,14 +24,23 @@ Use Node.js **22.12 or later** and npm:
 
 ```bash
 npm ci
-npm run dev
 ```
 
-Open the URL printed by Vite. With the repository defaults, development starts
-in **mock mode**; MSW serves the UI without a backend.
+| Command | Use it for |
+| ------- | ---------- |
+| `npm run dev:mock` | UI development with MSW. Open the URL printed by Vite. |
+| `npm run dev:proxy` | Integration with the local Spring Boot backend. Open `http://127.0.0.1:9528/`. |
 
-See [.env.example](.env.example) for local mock settings. Put overrides in
-`.env.local`, which Git ignores.
+Start the [backend and its MySQL database](https://github.com/itinycheng/flink-platform-backend/blob/master/docs/startup.md)
+before running `npm run dev:proxy`. Vite forwards `/api` requests to
+`http://127.0.0.1:9104` and strips the prefix. To use a different backend
+origin, set `VITE_API_PROXY` in `.env.proxy.local`. For CAS or OIDC, the backend's
+`auth.frontend-url` and the provider's registered callback must match the
+browser-facing frontend URL.
+
+`npm run dev` uses Vite's development mode, which defaults to mocks. Use
+`.env.mock.local` or `.env.proxy.local` for mode-specific overrides. See
+[.env.example](.env.example) for available settings.
 
 ## How it fits together
 

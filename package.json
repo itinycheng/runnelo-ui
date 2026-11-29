@@ -12,6 +12,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mock": "vite --mode mock",
+    "dev:proxy": "vite --mode proxy --host 127.0.0.1 --port 9528 --strictPort",
     "build": "tsc -b && vite build",
     "build:dev": "tsc -b && vite build --mode development",
     "build:stage": "tsc -b && vite build --mode staging",
