@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import { availableParallelism } from "node:os";
 import path from "path";
 import pkg from "./package.json";
 
@@ -21,7 +22,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "jsdom",
-    maxWorkers: 8,
+    // Leave a CPU for the Vitest coordinator on smaller CI runners.
+    maxWorkers: Math.min(8, Math.max(1, availableParallelism() - 1)),
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     css: false,
