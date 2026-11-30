@@ -34,8 +34,8 @@ Proceed on routine implementation decisions without waiting for approval.
 
 ## Development workflow
 
-`npm run dev` uses MSW mocks with the default environment files; check
-`.env.local` for overrides. No backend is required in mock mode.
+`npm run dev` uses MSW with `.env.development`. No backend is required in mock
+mode. `npm run proxy` uses `.env.proxy` for local backend integration.
 
 1. Define the user-visible outcome and trace the relevant UI, state, API,
    and tests. Keep the change focused.
@@ -48,7 +48,7 @@ Proceed on routine implementation decisions without waiting for approval.
    npm run format:check
    npm run lint
    npm test
-   npm run build
+   npm run build:prod
    ```
 
 4. Hand off three items: **Changed** (behavior and screens), **Checked**
@@ -81,7 +81,7 @@ a squash, make the subject describe the combined diff.
 ## Documentation placement
 
 | Material                       | Location                                               | Lifetime                                 |
-| ------------------------------ | ------------------------------------------------------ | ---------------------------------------- |
+|--------------------------------|--------------------------------------------------------|------------------------------------------|
 | Agent rules and code standards | `AGENTS.md`, `docs/code-standards.md`                  | Maintain with code.                      |
 | Review lessons                 | `LESSONS.md`                                           | Promote recurring rules.                 |
 | Implemented architecture       | `docs/architecture/`                                   | Verify against source; update with code. |

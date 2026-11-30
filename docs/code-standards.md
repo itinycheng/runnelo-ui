@@ -17,8 +17,7 @@ tests for hypothetical requirements.
 - Keep server state in TanStack Query and client/session state in Zustand.
   Preserve workspace scoping in queries and state changes.
 - Read Vite variables in application code through `src/config/index.ts` and
-  storage keys through `src/constants/storage.ts`. The environment marker's
-  mock handler reads its preview variables directly from `import.meta.env`.
+  storage keys through `src/constants/storage.ts`.
 
 ## Language and UI copy
 

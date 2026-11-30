@@ -25,9 +25,6 @@ Read the UI repository's `AGENTS.md`, `LESSONS.md`, `docs/code-standards.md`, an
 | 3. Logout and permission-aware navigation | Partly implemented | Existing logout clears local state in `finally` and follows a provider URL after a successful request. Finish the failure path so users return to login even when logout rejects. Real profiles currently get view-only permissions from verified workspace membership. Confirm an additive structured role field with the backend owner before implementing full permission-aware navigation. |
 | 4. Live verification and handoff | LOCAL API verified | Finish the LOCAL browser checks and exercise CAS and OIDC with real providers. Record live and mock results for each milestone and run the repository checks. |
 
-The development commands landed in `81f94b0` as
-`npm run dev:mock` and `npm run dev:proxy`.
-
 ## Resume development
 
 1. Confirm the current milestone and inspect the latest commits and working
@@ -95,10 +92,10 @@ Backend source locations under `flink-platform-web/src/main/java/com/flink/platf
 
 ## Run and verify locally
 
-- `npm run dev:proxy` starts the frontend at `http://127.0.0.1:9528/` and
+- `npm run proxy` starts the frontend at `http://127.0.0.1:9528/` and
   forwards `/api` to the backend at `http://127.0.0.1:9104`. Set
-  `VITE_API_PROXY` in the Git-ignored `.env.proxy.local` to override the target.
-- `npm run dev:mock` uses MSW for UI development and deterministic regressions.
+  `VITE_API_PROXY` in `.env.proxy` to override the target.
+- `npm run dev` uses MSW for UI development and deterministic regressions.
 
 Set backend `auth.type` to `local`, `cas`, or `oidc` for each run. For SSO,
 `auth.frontend-url` must match the actual browser-facing Vite or embedded UI URL
@@ -127,5 +124,5 @@ discovery and client configuration. Keep provider credentials outside Git.
 
 Reuse existing Vitest coverage for key regressions and cases that are hard to
 reproduce in the UI. For code changes, run `npm run format:check`,
-`npm run lint`, `npm test`, and `npm run build`. Record live API, browser, and
-provider checks with each milestone.
+`npm run lint`, `npm test`, and `npm run build:prod`. Record live API,
+browser, and provider checks with each milestone.

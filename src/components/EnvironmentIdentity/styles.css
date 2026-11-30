@@ -1,12 +1,4 @@
-.environment-header {
-  --environment-color: #475569;
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  flex: none;
-}
-
-.environment-login-header:not(:empty) {
+.environment-login-header:has(> .environment-header__label) {
   display: flex;
   justify-content: flex-end;
   margin-bottom: 16px;
@@ -19,19 +11,19 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--environment-color);
   pointer-events: none;
 }
 
 .environment-header__label {
   display: inline-block;
+  flex: none;
   max-width: 130px;
   overflow: hidden;
   padding: 2px 8px;
-  border: 1px solid var(--environment-color);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--environment-color) 10%, var(--ant-color-bg-container));
-  color: var(--ant-color-text);
+  border: 1px solid var(--ant-color-primary-border);
+  border-radius: var(--ant-border-radius-sm);
+  background: var(--ant-color-primary-bg);
+  color: var(--ant-color-primary-active);
   font-size: var(--app-font-meta);
   font-weight: 700;
   line-height: 18px;

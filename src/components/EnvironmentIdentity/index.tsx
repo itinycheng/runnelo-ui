@@ -38,21 +38,25 @@ function useEnvironmentIdentity() {
 export function EnvironmentHeader() {
   const state = useEnvironmentIdentity();
   const { t } = useTranslation();
-  if (state.status === "loading" || (state.status === "ready" && !state.identity?.header)) return null;
-
-  const label = state.status === "error" ? t("environment.unknown") : state.identity!.label;
-  const color = state.status === "error" ? "#64748B" : state.identity!.color;
+  const identity = state.status === "ready" ? state.identity : null;
+  const configuredLabel = identity?.showLabel ? identity.label : "";
+  const label = state.status === "error" ? t("environment.unknown") : configuredLabel;
   return (
-    <span
-      className="environment-header"
-      data-testid="environment-header"
-      style={{ "--environment-color": color } as CSSProperties}
-    >
-      <span className="environment-header__top-line" aria-hidden="true" />
-      <span className="environment-header__label" title={label}>
-        {label}
-      </span>
-    </span>
+    <>
+      {identity?.header && (
+        <span
+          className="environment-header__top-line"
+          data-testid="environment-header-line"
+          aria-hidden="true"
+          style={{ backgroundColor: identity.color }}
+        />
+      )}
+      {label && (
+        <span className="environment-header__label" data-testid="environment-header" title={label}>
+          {label}
+        </span>
+      )}
+    </>
   );
 }
 

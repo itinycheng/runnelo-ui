@@ -17,24 +17,42 @@ function renderIdentity() {
 describe("environment identity", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("shows an arbitrary label in the header when only header is configured", async () => {
+  it("shows the environment label with the top line disabled", async () => {
     vi.mocked(getEnvironmentIdentity).mockResolvedValue({
       label: "US UAT",
       color: "#315E9D",
-      header: true,
+      showLabel: true,
+      header: false,
       watermark: false,
     });
 
     renderIdentity();
 
     expect(await screen.findByText("US UAT")).toBeVisible();
+    expect(screen.queryByTestId("environment-header-line")).not.toBeInTheDocument();
     expect(screen.queryByTestId("environment-watermark")).not.toBeInTheDocument();
+  });
+
+  it("shows the top line with no environment label", async () => {
+    vi.mocked(getEnvironmentIdentity).mockResolvedValue({
+      label: "",
+      color: "#315E9D",
+      showLabel: false,
+      header: true,
+      watermark: false,
+    });
+
+    renderIdentity();
+
+    expect(await screen.findByTestId("environment-header-line")).toHaveStyle({ backgroundColor: "#315E9D" });
+    expect(screen.queryByTestId("environment-header")).not.toBeInTheDocument();
   });
 
   it("shows only the watermark when only watermark is configured", async () => {
     vi.mocked(getEnvironmentIdentity).mockResolvedValue({
       label: "US PROD",
       color: "#B42332",
+      showLabel: false,
       header: false,
       watermark: true,
     });

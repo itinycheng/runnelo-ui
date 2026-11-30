@@ -1,10 +1,8 @@
 /**
  * Central runtime configuration.
  *
- * Per-environment values come from Vite env files (.env, .env.[mode], .env.local)
- * and are read through `import.meta.env` here for application code. Consumers
- * import typed values instead of reaching into `import.meta.env` directly.
- * The mock environment marker reads its preview-only values in its handler.
+ * This module reads shared defaults from .env and mode-specific overrides
+ * from .env.[mode] through `import.meta.env`.
  */
 
 /** Application metadata, injected at build time from package.json. */
@@ -34,3 +32,18 @@ export const ENABLE_MOCK = API_MODE === "mock";
 
 /** Definition groups are enabled for the current development mock. */
 export const USE_MOCK_DEFINITION_GROUPS = import.meta.env.DEV && ENABLE_MOCK;
+
+export function getConfiguredEnvironmentIdentity() {
+  const label = import.meta.env.VITE_ENV_LABEL?.trim() ?? "";
+  const header = import.meta.env.VITE_ENV_HEADER === "true";
+  if (!label && !header) return null;
+
+  const color = import.meta.env.VITE_ENV_COLOR ?? "";
+  return {
+    label,
+    color: /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#475569",
+    showLabel: Boolean(label),
+    header,
+    watermark: Boolean(label) && import.meta.env.VITE_ENV_WATERMARK === "true",
+  };
+}
