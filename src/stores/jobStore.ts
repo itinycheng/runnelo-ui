@@ -82,6 +82,7 @@ export interface WorkflowState {
   copyDefinition: (nodeId: string) => Promise<void>;
   setNodeTags: (nodeId: string, tags: string[]) => Promise<void>;
   openTab: (node: JobTreeNode) => void;
+  moveTab: (sourceKey: string, targetKey: string) => void;
   closeTab: (key: string) => void;
   setActiveTab: (key: string) => void;
   loadJobInfo: (nodeId: string) => Promise<JobInfo | null>;
@@ -350,6 +351,18 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     } else {
       set({ activeTabKey: existing.key });
     }
+  },
+
+  moveTab: (sourceKey, targetKey) => {
+    const { openTabs } = get();
+    const from = openTabs.findIndex((tab) => tab.key === sourceKey);
+    const to = openTabs.findIndex((tab) => tab.key === targetKey);
+    if (from < 0 || to < 0 || from === to) return;
+
+    const tabs = [...openTabs];
+    const [tab] = tabs.splice(from, 1);
+    tabs.splice(to, 0, tab);
+    set({ openTabs: tabs });
   },
 
   closeTab: (key) => {

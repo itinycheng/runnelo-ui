@@ -1,0 +1,184 @@
+import { DndContext, MouseSensor, pointerWithin, useSensor, useSensors } from "@dnd-kit/core";
+import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { ConfigProvider, Tabs, type TabsProps, type ThemeConfig } from "antd";
+import {
+  cloneElement,
+  useId,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactElement,
+  type RefAttributes,
+} from "react";
+import { CloseOutlined } from "@ant-design/icons";
+import { useTranslation } from "react-i18next";
+import { TaskIcon } from "@/components/TaskIcon";
+import { useJobStore, type OpenTab } from "@/stores/jobStore";
+import JobTabWrapper from "./JobTabWrapper";
+import "./StudioTabs.css";
+
+const tabTheme: ThemeConfig = {
+  components: {
+    Tabs: {
+      horizontalMargin: "0",
+      cardBg: "var(--ant-color-bg-layout)",
+      cardHeight: 35,
+      cardPadding: "4px 12px",
+      cardGutter: -1,
+    },
+  },
+};
+
+const closeButtonStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  width: 24,
+  height: 24,
+  marginLeft: 4,
+  padding: 0,
+  color: "inherit",
+  background: "transparent",
+  border: 0,
+  cursor: "pointer",
+};
+
+type TabCardProps = HTMLAttributes<HTMLDivElement> &
+  RefAttributes<HTMLDivElement> & { "data-studio-sortable"?: boolean };
+
+function SortableTab({ id, node }: { id: string; node: ReactElement<TabCardProps> }) {
+  const { setNodeRef, listeners, transform, transition } = useSortable({ id });
+
+  return cloneElement(node, {
+    ref: setNodeRef,
+    "data-studio-sortable": true,
+    onMouseDown: (event) => {
+      if (event.button === 0) listeners?.onMouseDown?.(event);
+    },
+    style: {
+      ...node.props.style,
+      transform: CSS.Translate.toString(transform && { ...transform, y: 0 }),
+      transition,
+    },
+  });
+}
+
+type TabBarRenderer = NonNullable<TabsProps["renderTabBar"]>;
+
+function StudioTabBar({
+  tabKeys,
+  tabBarProps,
+  DefaultTabBar,
+}: {
+  tabKeys: string[];
+  tabBarProps: Parameters<TabBarRenderer>[0];
+  DefaultTabBar: Parameters<TabBarRenderer>[1];
+}) {
+  const moveTab = useJobStore((state) => state.moveTab);
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 5 } }));
+  if (tabKeys.length < 2) return <DefaultTabBar {...tabBarProps} />;
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      onDragEnd={({ active, over }) => {
+        if (over && active.id !== over.id) moveTab(String(active.id), String(over.id));
+      }}
+    >
+      <SortableContext items={tabKeys} strategy={horizontalListSortingStrategy}>
+        <DefaultTabBar {...tabBarProps}>
+          {(node) =>
+            node.key === null ? (
+              node
+            ) : (
+              <SortableTab key={node.key} id={node.key} node={node as ReactElement<TabCardProps>} />
+            )
+          }
+        </DefaultTabBar>
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+function StudioTabLabel({ tab }: { tab: OpenTab }) {
+  const { t } = useTranslation();
+  const closeTab = useJobStore((state) => state.closeTab);
+
+  return (
+    <span className="studio-tab-label">
+      <TaskIcon type={tab.node.jobType ?? tab.node.kind} size={16} style={{ marginRight: 4 }} />
+      <span className="studio-tab-name">{tab.node.name}</span>
+      <button
+        type="button"
+        aria-label={`${t("common.close")} ${tab.node.name}`}
+        style={closeButtonStyle}
+        onMouseDown={(event) => event.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          closeTab(tab.key);
+        }}
+      >
+        <CloseOutlined aria-hidden />
+      </button>
+    </span>
+  );
+}
+
+function StudioTabPanel({ tab, active, id }: { tab: OpenTab; active: boolean; id: string }) {
+  const [visited, setVisited] = useState(active);
+  if (active && !visited) setVisited(true);
+
+  return (
+    <div
+      className="studio-tab-panel"
+      role="tabpanel"
+      id={`${id}-panel-${tab.key}`}
+      aria-labelledby={`${id}-tab-${tab.key}`}
+      tabIndex={active ? 0 : -1}
+      hidden={!active}
+    >
+      {visited && <JobTabWrapper node={tab.node} />}
+    </div>
+  );
+}
+
+export function StudioTabs({ openTabs, activeTabKey }: { openTabs: OpenTab[]; activeTabKey: string | null }) {
+  const id = useId();
+  const setActiveTab = useJobStore((state) => state.setActiveTab);
+  const tabItems = openTabs.map((tab) => ({
+    key: tab.key,
+    label: <StudioTabLabel tab={tab} />,
+  }));
+  // Keep panel order stable so moving a tab never restarts editor effects.
+  const panelTabs = [...openTabs].sort((left, right) => left.key.localeCompare(right.key));
+
+  return (
+    <ConfigProvider theme={tabTheme}>
+      <div className="job-tabs-wrapper">
+        <Tabs
+          type="card"
+          rootClassName="studio-tab-strip"
+          activeKey={activeTabKey ?? undefined}
+          onChange={setActiveTab}
+          items={tabItems}
+          renderTabBar={(props, DefaultTabBar) => (
+            <StudioTabBar
+              tabKeys={tabItems.map((tab) => tab.key)}
+              tabBarProps={{ ...props, id }}
+              DefaultTabBar={DefaultTabBar}
+            />
+          )}
+          size="small"
+          styles={{
+            header: { background: "var(--ant-color-bg-layout)" },
+          }}
+        />
+        {panelTabs.map((tab) => (
+          <StudioTabPanel key={tab.key} tab={tab} active={tab.key === activeTabKey} id={id} />
+        ))}
+      </div>
+    </ConfigProvider>
+  );
+}

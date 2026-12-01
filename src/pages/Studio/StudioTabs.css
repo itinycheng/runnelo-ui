@@ -1,24 +1,47 @@
 .job-tabs-wrapper {
   display: flex;
   flex-direction: column;
-}
-
-.job-tabs-wrapper .ant-tabs-content-holder {
   flex: 1;
   min-height: 0;
-  display: flex;
 }
 
-.job-tabs-wrapper.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
+.studio-tab-strip > .ant-tabs-content-holder {
+  display: none;
+}
+
+.studio-tab-panel {
+  flex: 1;
+  min-height: 0;
+  background: var(--ant-color-bg-container);
+}
+
+.studio-tab-label {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 4px;
+}
+
+.job-tabs-wrapper .ant-tabs-tab[data-studio-sortable] {
+  cursor: grab;
+  user-select: none;
+}
+
+.studio-tab-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-tab-strip.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
   border-top: 2px solid transparent !important;
-  transition: none !important;
+  transition: none;
 }
 
-.job-tabs-wrapper.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab:first-child {
+.studio-tab-strip.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab:first-child {
   border-left: none !important;
 }
 
-.job-tabs-wrapper.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active {
+.studio-tab-strip.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active {
   border-top-color: var(--ant-color-primary) !important;
   border-bottom-color: transparent !important;
 }

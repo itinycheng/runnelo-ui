@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getJobInfo } from "@/api/job";
@@ -10,9 +10,20 @@ vi.mock("@/api/job", () => ({ getJobInfo: vi.fn() }));
 vi.mock("@/pages/Studio/Sider", () => ({ default: () => <div>Explorer</div> }));
 vi.mock("@/pages/Studio/JobTabWrapper", () => ({ default: () => <div>Definition editor</div> }));
 
+const taskPath = "/studio?definition=job%3A123&workspace=2";
+
 function LocationProbe() {
   const location = useLocation();
   return <output data-testid="studio-url">{`${location.pathname}${location.search}`}</output>;
+}
+
+function renderStudio(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <StudioPage />
+      <LocationProbe />
+    </MemoryRouter>,
+  );
 }
 
 describe("Studio deep links", () => {
@@ -35,11 +46,7 @@ describe("Studio deep links", () => {
       execMode: "BATCH",
       routeUrl: [1],
     });
-    render(
-      <MemoryRouter initialEntries={["/studio?definition=job%3A123&workspace=2"]}>
-        <StudioPage />
-      </MemoryRouter>,
-    );
+    renderStudio(taskPath);
 
     await waitFor(() => expect(useJobStore.getState().activeTabKey).toBe("job:123"));
     expect(useJobStore.getState().selectedNode?.name).toBe("Daily labels");
@@ -47,40 +54,46 @@ describe("Studio deep links", () => {
   });
 
   it("does not fetch a task from an unavailable workspace", async () => {
-    render(
-      <MemoryRouter initialEntries={["/studio?definition=job%3A123&workspace=3"]}>
-        <StudioPage />
-      </MemoryRouter>,
-    );
+    renderStudio("/studio?definition=job%3A123&workspace=3");
 
-    await waitFor(() => expect(useJobStore.getState().openTabs).toHaveLength(0));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(useJobStore.getState().openTabs).toHaveLength(0);
     expect(getJobInfo).not.toHaveBeenCalled();
   });
 
-  it("keeps the URL pointed at the active task when tabs change", async () => {
-    vi.mocked(getJobInfo).mockResolvedValue({
-      id: 123,
-      name: "Daily labels",
-      type: "SHELL",
-      execMode: "BATCH",
-      routeUrl: [1],
-    });
-    render(
-      <MemoryRouter initialEntries={["/studio?definition=job%3A123&workspace=2"]}>
-        <StudioPage />
-        <LocationProbe />
-      </MemoryRouter>,
-    );
-    await waitFor(() => expect(useJobStore.getState().activeTabKey).toBe("job:123"));
-
-    await act(async () => {
-      await useJobStore
-        .getState()
-        .selectNode({ id: "job:456", refId: 456, name: "Second task", kind: "task", pid: "" });
+  it("updates the URL when switching editors without inserting a deep-link loading indicator", async () => {
+    const task = { id: "job:123", refId: 123, name: "Daily labels", kind: "task", pid: "" } as const;
+    const workflow = { id: "flow:456", refId: 456, name: "Reporting workflow", kind: "workflow", pid: "" } as const;
+    useJobStore.setState({
+      openTabs: [{ key: task.id, node: task }],
+      activeTabKey: task.id,
+      selectedNode: task,
     });
 
-    await waitFor(() =>
-      expect(screen.getByTestId("studio-url")).toHaveTextContent("/studio?definition=job%3A456&workspace=2"),
-    );
+    const { container } = renderStudio(taskPath);
+    const loadingIndicator = '[aria-busy="true"]';
+    await waitFor(() => expect(container.querySelector(loadingIndicator)).toBeNull());
+
+    const mutations: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => mutations.push(...records));
+    observer.observe(container, { childList: true, subtree: true });
+    try {
+      await act(() => useJobStore.getState().selectNode(workflow));
+      await waitFor(() =>
+        expect(screen.getByTestId("studio-url")).toHaveTextContent("/studio?definition=flow%3A456&workspace=2"),
+      );
+      fireEvent.click(screen.getByText(task.name));
+      await waitFor(() => expect(screen.getByTestId("studio-url")).toHaveTextContent(taskPath));
+
+      const addedLoadingIndicator = [...mutations, ...observer.takeRecords()]
+        .flatMap((record) => Array.from(record.addedNodes))
+        .some(
+          (node) => node instanceof Element && (node.matches(loadingIndicator) || node.querySelector(loadingIndicator)),
+        );
+      expect(addedLoadingIndicator).toBe(false);
+      expect(getJobInfo).not.toHaveBeenCalled();
+    } finally {
+      observer.disconnect();
+    }
   });
 });
