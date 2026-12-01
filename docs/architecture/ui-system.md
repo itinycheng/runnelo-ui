@@ -28,6 +28,25 @@ Change shared colors, sizes, surfaces, and interaction states in their tokens.
 Components should use theme tokens or CSS variables rather than copy palette
 values.
 
+Use `colorSplit` for prominent dividers such as the Header boundary.
+`colorBorderSecondary` provides the quieter line used by dense surfaces such
+as Studio panel borders and table rows. Give each shared edge one visible
+divider.
+
+The horizontal Header menu uses a theme-specific selection line. Scoped
+Header styles supplement the active bar disabled by ProLayout and preserve
+its color when the browser automatically darkens the surrounding page.
+
+In Studio, the Header, activity rail, explorer, and tab strip share the
+layout background. The activity rail has a divider against its neighboring
+region. The explorer has its own divider against the editor when open.
+
+The active Studio definition tab uses quiet side dividers. It shares its
+surface with the editor and covers the strip divider beneath it. Close
+buttons reserve space for stable tab widths. Dragging changes the tab strip
+order while opened editor panels stay mounted in their existing order,
+preserving drafts and editor state.
+
 ## Spacing and global rules
 
 `src/constants/layout.ts` owns `PAGE_PADDING` and `SECTION_GAP`. MainLayout

@@ -31,6 +31,7 @@
 
   position: relative;
   overflow: hidden;
+  background: var(--ant-color-bg-layout);
 }
 
 .studio-sider button:focus-visible,
@@ -51,7 +52,7 @@
     left: var(--studio-rail-width);
     z-index: 20;
     max-width: calc(100vw - var(--studio-rail-width));
-    background: var(--ant-color-bg-container);
+    background: inherit;
     box-shadow: 3px 0 12px color-mix(in srgb, var(--ant-color-text) 15%, transparent);
   }
 

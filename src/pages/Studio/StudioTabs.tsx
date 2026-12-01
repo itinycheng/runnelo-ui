@@ -22,10 +22,8 @@ const tabTheme: ThemeConfig = {
   components: {
     Tabs: {
       horizontalMargin: "0",
-      cardBg: "var(--ant-color-bg-layout)",
-      cardHeight: 35,
-      cardPadding: "4px 12px",
-      cardGutter: -1,
+      itemActiveColor: "var(--ant-color-text)",
+      itemSelectedColor: "var(--ant-color-text)",
     },
   },
 };
@@ -36,18 +34,19 @@ const closeButtonStyle: CSSProperties = {
   justifyContent: "center",
   width: 24,
   height: 24,
-  marginLeft: 4,
+  marginInlineStart: 2,
   padding: 0,
-  color: "inherit",
+  color: "var(--ant-color-text-secondary)",
+  fontSize: 12,
   background: "transparent",
   border: 0,
   cursor: "pointer",
 };
 
-type TabCardProps = HTMLAttributes<HTMLDivElement> &
+type SortableTabProps = HTMLAttributes<HTMLDivElement> &
   RefAttributes<HTMLDivElement> & { "data-studio-sortable"?: boolean };
 
-function SortableTab({ id, node }: { id: string; node: ReactElement<TabCardProps> }) {
+function SortableTab({ id, node }: { id: string; node: ReactElement<SortableTabProps> }) {
   const { setNodeRef, listeners, transform, transition } = useSortable({ id });
 
   return cloneElement(node, {
@@ -93,7 +92,7 @@ function StudioTabBar({
             node.key === null ? (
               node
             ) : (
-              <SortableTab key={node.key} id={node.key} node={node as ReactElement<TabCardProps>} />
+              <SortableTab key={node.key} id={node.key} node={node as ReactElement<SortableTabProps>} />
             )
           }
         </DefaultTabBar>
@@ -109,9 +108,12 @@ function StudioTabLabel({ tab }: { tab: OpenTab }) {
   return (
     <span className="studio-tab-label">
       <TaskIcon type={tab.node.jobType ?? tab.node.kind} size={16} style={{ marginRight: 4 }} />
-      <span className="studio-tab-name">{tab.node.name}</span>
+      <span className="studio-tab-name" title={tab.node.name}>
+        {tab.node.name}
+      </span>
       <button
         type="button"
+        className="studio-tab-close"
         aria-label={`${t("common.close")} ${tab.node.name}`}
         style={closeButtonStyle}
         onMouseDown={(event) => event.stopPropagation()}
@@ -158,7 +160,9 @@ export function StudioTabs({ openTabs, activeTabKey }: { openTabs: OpenTab[]; ac
     <ConfigProvider theme={tabTheme}>
       <div className="job-tabs-wrapper">
         <Tabs
-          type="card"
+          type="line"
+          tabBarGutter={4}
+          classNames={{ header: "studio-tab-header" }}
           rootClassName="studio-tab-strip"
           activeKey={activeTabKey ?? undefined}
           onChange={setActiveTab}
@@ -172,7 +176,9 @@ export function StudioTabs({ openTabs, activeTabKey }: { openTabs: OpenTab[]; ac
           )}
           size="small"
           styles={{
-            header: { background: "var(--ant-color-bg-layout)" },
+            header: { background: "var(--ant-color-bg-layout)", paddingInline: 12 },
+            item: { paddingBlock: 5, paddingInline: "8px 3px" },
+            indicator: { display: "none" },
           }}
         />
         {panelTabs.map((tab) => (

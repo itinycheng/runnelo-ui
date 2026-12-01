@@ -8,6 +8,7 @@ interface AppPalette {
   description: string;
   brand: string;
   accent: string;
+  selectionIndicator: string;
   accentHover: string;
   accentActive: string;
   accentSoft: string;
@@ -31,7 +32,7 @@ const neutral = {
   inkTertiary: "#71717A",
   inkQuaternary: "#A1A1AA",
   border: "#E4E4E7",
-  borderSubtle: "#EFEFF1",
+  borderSubtle: "#EAEAED",
   canvas: "#F7F7F8",
   surface: "#FFFFFF",
   surfaceSubtle: "#FAFAFA",
@@ -46,6 +47,7 @@ export const appPalettes: Record<ThemePresetKey, AppPalette> = {
     description: "Warm coral with a clear product signature",
     brand: "#E6526F",
     accent: "#C43F5B",
+    selectionIndicator: "#C43F5B",
     accentHover: "#C94762",
     accentActive: "#A9334D",
     accentSoft: "#FFF0F3",
@@ -58,6 +60,7 @@ export const appPalettes: Record<ThemePresetKey, AppPalette> = {
     description: "Nearly monochrome, quiet and tool-like",
     brand: "#27272A",
     accent: "#27272A",
+    selectionIndicator: "#7D7D86",
     accentHover: "#3F3F46",
     accentActive: "#18181B",
     accentSoft: "#F4F4F5",
@@ -70,6 +73,7 @@ export const appPalettes: Record<ThemePresetKey, AppPalette> = {
     description: "Muted terminal green with an industrial systems feel",
     brand: "#667C32",
     accent: "#52672C",
+    selectionIndicator: "#74864B",
     accentHover: "#647B37",
     accentActive: "#3F501F",
     accentSoft: "#F2F6EA",
@@ -230,7 +234,7 @@ function createAppTheme(palette: AppPalette): ThemeConfig {
       colorTextQuaternary: palette.inkQuaternary,
       colorBorder: palette.border,
       colorBorderSecondary: palette.borderSubtle,
-      colorSplit: palette.borderSubtle,
+      colorSplit: palette.border,
       colorBgLayout: palette.canvas,
       colorBgContainer: palette.surface,
       colorBgElevated: palette.surface,
@@ -278,8 +282,10 @@ function createLayoutToken(palette: AppPalette): ProLayoutProps["token"] {
     header: {
       colorBgHeader: palette.surface,
       colorTextMenu: palette.inkSecondary,
+      colorTextMenuActive: palette.ink,
       colorTextMenuSelected: palette.accentActive,
-      colorBgMenuItemSelected: palette.accentSoft,
+      colorBgMenuItemHover: "transparent",
+      colorBgMenuItemSelected: "transparent",
       heightLayoutHeader: APP_HEADER_HEIGHT,
     },
     sider: {

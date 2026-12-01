@@ -1,0 +1,15 @@
+.app-header-menu {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Keep the active bar visible while Ant Design applies hover styles. */
+#pro-layout-wrapper
+  .app-header-menu
+  .ant-menu-horizontal
+  > :is(.ant-menu-item-selected, .ant-menu-submenu-selected)::after {
+  color-scheme: only light;
+  border-bottom: var(--ant-line-width-bold, 2px) solid var(--app-selection-indicator, var(--ant-color-primary));
+}

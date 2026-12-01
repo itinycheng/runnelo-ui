@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Button, ConfigProvider, Space, Typography, type ThemeConfig } from "antd";
 import { ProLayout, type ProLayoutProps } from "@ant-design/pro-components";
@@ -34,8 +34,9 @@ import { hasPermission } from "@/utils/permission";
 import { getRoutePermission } from "@/router/routes";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { useThemeStore } from "@/stores/themeStore";
-import { APP_HEADER_HEIGHT, appLayoutTokens, type ThemePresetKey } from "@/theme";
+import { APP_HEADER_HEIGHT, appLayoutTokens, appPalettes, type ThemePresetKey } from "@/theme";
 import { EnvironmentHeader, EnvironmentWatermark } from "@/components/EnvironmentIdentity";
+import "./MainLayout.css";
 
 type TFunc = (key: string) => string;
 
@@ -173,7 +174,7 @@ function responsiveHeaderContent(
       t={t}
     />
   ) : (
-    <div style={{ width: "100%", minWidth: 0, overflowX: "auto", overflowY: "hidden" }}>{defaultDom}</div>
+    <div className="app-header-menu">{defaultDom}</div>
   );
 }
 
@@ -199,6 +200,11 @@ export default function MainLayout() {
   const effectivePermissions = useAuthPermissions();
   const currentWorkspaceId = useWorkspaceStore((state) => state.currentId);
   const themePreset = useThemeStore((state) => state.preset);
+  const palette = appPalettes[themePreset];
+  const defaultLayoutTokens = appLayoutTokens[themePreset];
+  const layoutTokens = isStudioPage
+    ? { ...defaultLayoutTokens, header: { ...defaultLayoutTokens?.header, colorBgHeader: palette.canvas } }
+    : defaultLayoutTokens;
 
   const layoutRoutes = buildLayoutRoutes(t);
   const filteredRoutes: ProLayoutProps["route"] = layoutRoutes
@@ -207,7 +213,10 @@ export default function MainLayout() {
   const currentPageName = currentTopLevelMenuName(filteredRoutes, location.pathname);
 
   return (
-    <div id="pro-layout-wrapper" style={{ height: "100vh" }}>
+    <div
+      id="pro-layout-wrapper"
+      style={{ height: "100vh", "--app-selection-indicator": palette.selectionIndicator } as CSSProperties}
+    >
       <ProLayout
         key={i18n.language}
         title={title}
@@ -217,7 +226,7 @@ export default function MainLayout() {
         layout="mix"
         splitMenus
         fixedHeader
-        token={appLayoutTokens[themePreset]}
+        token={layoutTokens}
         location={{ pathname: location.pathname }}
         route={filteredRoutes}
         menuItemRender={(item, dom) =>

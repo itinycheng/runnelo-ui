@@ -15,10 +15,21 @@
   background: var(--ant-color-bg-container);
 }
 
+.studio-tab-header .ant-tabs-tab-active {
+  background: var(--ant-color-bg-container);
+}
+
+.studio-tab-header .ant-tabs-tab-active::before {
+  position: absolute;
+  inset: 0;
+  border-inline: 1px solid var(--ant-color-border-secondary);
+  content: "";
+  pointer-events: none;
+}
+
 .studio-tab-label {
   display: inline-flex;
   align-items: center;
-  padding-inline: 4px;
 }
 
 .job-tabs-wrapper .ant-tabs-tab[data-studio-sortable] {
@@ -27,21 +38,14 @@
 }
 
 .studio-tab-name {
-  max-width: 120px;
+  max-width: 180px;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.studio-tab-strip.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
-  border-top: 2px solid transparent !important;
-  transition: none;
-}
-
-.studio-tab-strip.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab:first-child {
-  border-left: none !important;
-}
-
-.studio-tab-strip.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active {
-  border-top-color: var(--ant-color-primary) !important;
-  border-bottom-color: transparent !important;
+@media (hover: hover) and (pointer: fine) {
+  .studio-tab-header .ant-tabs-tab:not(.ant-tabs-tab-active, :hover, :focus-within) .studio-tab-close {
+    opacity: 0;
+  }
 }

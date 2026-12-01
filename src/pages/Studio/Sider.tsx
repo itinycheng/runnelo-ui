@@ -176,8 +176,7 @@ function ActivityBar({
         flexShrink: 0,
         paddingTop: 4,
         gap: 2,
-        background: "var(--ant-color-bg-layout)",
-        borderRight: "1px solid var(--ant-color-border-secondary)",
+        borderInlineEnd: "1px solid var(--ant-color-border-secondary)",
       }}
     >
       {PANELS.map((panel) => (
