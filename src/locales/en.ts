@@ -653,6 +653,8 @@ const en = {
   picker: {
     selectWorker: "Select worker(s)",
     selectFlow: "Select a workflow",
+    flowsUnavailable: "Couldn't load workflows.",
+    optionsUnavailable: "Couldn't load options.",
     selectDatasource: "Select a datasource",
     selectCatalog: "Select catalog(s)",
     selectResource: "Select jar resource(s)",

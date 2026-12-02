@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { listDatasources } from "@/api/picker";
 import type { JobType } from "@/constants/enums";
 import { useRemoteOptions } from "./useRemoteOptions";
+import PickerLoadError from "./PickerLoadError";
 import { datasourceOptions } from "./pickerOptions";
 
 interface Props {
@@ -15,17 +16,21 @@ interface Props {
 export default function DatasourceSelect({ value, onChange, jobType }: Props) {
   const { t } = useTranslation();
   const fetcher = useCallback(() => listDatasources(jobType), [jobType]);
-  const { data, loading } = useRemoteOptions("datasources", fetcher, [jobType]);
+  const { data, loading, unavailable, refetch } = useRemoteOptions("datasources", fetcher, [jobType]);
   return (
-    <Select
-      allowClear
-      loading={loading}
-      value={value}
-      onChange={onChange}
-      placeholder={t("picker.selectDatasource")}
-      options={datasourceOptions(data)}
-      optionFilterProp="label"
-      showSearch
-    />
+    <>
+      <Select
+        allowClear
+        loading={loading}
+        status={unavailable ? "error" : undefined}
+        value={value}
+        onChange={onChange}
+        placeholder={t("picker.selectDatasource")}
+        options={datasourceOptions(data)}
+        optionFilterProp="label"
+        showSearch
+      />
+      {unavailable && <PickerLoadError refetch={refetch} />}
+    </>
   );
 }

@@ -1,8 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
+import { http } from "msw";
 import { setupServer } from "msw/node";
 import { pickerHandlers } from "@/mocks/handlers/picker";
 import { resourceHandlers } from "@/mocks/handlers/resource";
 import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
+import { ok } from "@/mocks/lib/response";
 import { listWorkers, listDatasources, listCatalogs, listResourceFiles, listFlows } from "./picker";
 
 // `/resource/list` is served by the unified resource mock; register both.
@@ -52,5 +54,16 @@ describe("picker API + mocks", () => {
     const flows = await listFlows();
     expect(flows.length).toBeGreaterThan(0);
     expect(flows[0]).toEqual(expect.objectContaining({ id: expect.any(Number), name: expect.any(String) }));
+  });
+
+  it.each([
+    ["/worker/list", listWorkers, null],
+    ["/datasource/list", listDatasources, { records: [] }],
+    ["/catalog/list", listCatalogs, [null]],
+    ["/resource/list", listResourceFiles, [{ name: "missing-id.jar" }]],
+    ["/jobFlow/idNameMapList", listFlows, { 1: "Nightly workflow" }],
+  ] as const)("%s rejects invalid options", async (path, load, payload) => {
+    server.use(http.get(`/api${path}`, () => ok(payload)));
+    await expect(load()).rejects.toThrow(`Invalid response from ${path}`);
   });
 });

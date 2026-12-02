@@ -649,6 +649,8 @@ const zh = {
   picker: {
     selectWorker: "选择 Worker",
     selectFlow: "选择工作流",
+    flowsUnavailable: "无法加载工作流列表",
+    optionsUnavailable: "无法加载选项",
     selectDatasource: "选择数据源",
     selectCatalog: "选择 Catalog",
     selectResource: "选择 Jar 资源",
