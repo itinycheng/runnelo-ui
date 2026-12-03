@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ConfigProvider, Flex, Modal, Skeleton, Tooltip, Tree, message } from "antd";
 import { DownOutlined, EllipsisOutlined } from "@ant-design/icons";
 import type { MenuProps, ThemeConfig, TreeDataNode } from "antd";
-import { compactMenuTheme, DATA_FONT_SIZE } from "@/theme";
+import { compactMenuTheme } from "@/theme";
 import type { MessageInstance } from "antd/es/message/interface";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -27,8 +27,6 @@ import "./JobTree.css";
 
 // ---------- constants & icons ----------
 
-// Tree density knobs — tweak these three to taste.
-const NODE_FONT_SIZE = DATA_FONT_SIZE;
 const NODE_ROW_HEIGHT = 30; // row height == line spacing (virtual-scroll item height)
 const ICON_SIZE = 18; // leaf type-icon size
 
@@ -43,12 +41,12 @@ const treeSkeletonProps = {
   style: { padding: "4px 8px" },
 };
 
-/** Tree row density/typography, layered on top of the compact menu theme. */
+/** Tree row height, layered on top of the compact menu theme. */
 const jobTreeTheme: ThemeConfig = {
   ...compactMenuTheme,
   components: {
     ...compactMenuTheme.components,
-    Tree: { titleHeight: NODE_ROW_HEIGHT, fontSize: NODE_FONT_SIZE },
+    Tree: { titleHeight: NODE_ROW_HEIGHT },
   },
 };
 
@@ -125,7 +123,6 @@ const JobTreeNodeTitle = React.memo(function JobTreeNodeTitle({
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
-          fontSize: NODE_FONT_SIZE,
         }}
       >
         {displayName}
@@ -133,7 +130,7 @@ const JobTreeNodeTitle = React.memo(function JobTreeNodeTitle({
       <span className="job-tree-trailing">
         <span className="job-tree-trailing-status">
           {typeof count === "number" && count > 0 ? (
-            <span style={{ fontSize: NODE_FONT_SIZE - 1, color: "var(--ant-color-text-tertiary)" }}>{count}</span>
+            <span style={{ color: "var(--ant-color-text-tertiary)" }}>{count}</span>
           ) : node.kind !== "group" ? (
             <RunStatusIcon status={node.status} />
           ) : null}

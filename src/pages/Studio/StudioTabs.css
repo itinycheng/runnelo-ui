@@ -39,7 +39,6 @@
 
 .studio-tab-name {
   max-width: 180px;
-  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
 }

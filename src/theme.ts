@@ -85,7 +85,6 @@ export const appPalettes: Record<ThemePresetKey, AppPalette> = {
 export const THEME_PRESET_KEYS = Object.keys(appPalettes) as ThemePresetKey[];
 export const DEFAULT_THEME_PRESET: ThemePresetKey = "coral";
 export const APP_HEADER_HEIGHT = 46;
-export const DATA_FONT_SIZE = 15;
 
 export function isThemePresetKey(value: string | null): value is ThemePresetKey {
   return value != null && THEME_PRESET_KEYS.includes(value as ThemePresetKey);
@@ -173,9 +172,6 @@ function createNavigationComponents(palette: AppPalette): NonNullable<ThemeConfi
 function createDataComponents(palette: AppPalette): NonNullable<ThemeConfig["components"]> {
   return {
     Table: {
-      cellFontSize: DATA_FONT_SIZE,
-      cellFontSizeMD: DATA_FONT_SIZE,
-      cellFontSizeSM: DATA_FONT_SIZE,
       cellPaddingBlock: 8,
       cellPaddingBlockMD: 8,
       cellPaddingBlockSM: 7,

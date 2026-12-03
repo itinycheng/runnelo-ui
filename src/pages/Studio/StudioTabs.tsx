@@ -21,6 +21,7 @@ import "./StudioTabs.css";
 const tabTheme: ThemeConfig = {
   components: {
     Tabs: {
+      titleFontSizeSM: 14,
       horizontalMargin: "0",
       itemActiveColor: "var(--ant-color-text)",
       itemSelectedColor: "var(--ant-color-text)",

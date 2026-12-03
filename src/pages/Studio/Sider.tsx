@@ -299,7 +299,7 @@ function TreeFilterHeader({
   const { t } = useTranslation();
   return (
     <Flex align="center" justify="space-between" style={{ flexShrink: 0, paddingInline: 4 }}>
-      <Typography.Text className="app-section-title">{t("sider.jobs")}</Typography.Text>
+      <Typography.Text className="studio-sider-title">{t("sider.jobs")}</Typography.Text>
       <Flex align="center" gap={4}>
         {onAddRootGroup && (
           <Tooltip title={t("workflow.addGroup")} placement="left">
@@ -435,9 +435,7 @@ function SearchPanel() {
   return (
     <Flex vertical style={{ height: "100%", padding: "4px 4px 0" }}>
       <Flex vertical style={{ flexShrink: 0, paddingInline: 4, gap: 8 }}>
-        <Typography.Text className="app-meta-text" strong>
-          {t("sider.search")}
-        </Typography.Text>
+        <Typography.Text className="studio-sider-title">{t("sider.search")}</Typography.Text>
         <Input
           placeholder={t("workflow.searchPlaceholder")}
           prefix={<SearchOutlined />}

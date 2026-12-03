@@ -5,7 +5,7 @@ export default function PickerLoadError({ refetch, message }: { refetch: () => P
   const { t } = useTranslation();
   return (
     <Flex wrap align="center" gap={4}>
-      <Typography.Text type="danger" className="app-meta-text" role="status">
+      <Typography.Text type="danger" role="status">
         {message ?? t("picker.optionsUnavailable")}
       </Typography.Text>
       <Button type="link" size="small" onClick={() => void refetch()}>

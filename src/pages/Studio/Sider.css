@@ -34,6 +34,10 @@
   background: var(--ant-color-bg-layout);
 }
 
+.studio-sider-title {
+  font-weight: 500;
+}
+
 .studio-sider button:focus-visible,
 .sider-resizer:focus-visible {
   outline: 2px solid var(--ant-color-primary);
