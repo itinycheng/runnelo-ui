@@ -1,7 +1,7 @@
 import { Alert, Flex, Spin, Typography } from "antd";
 import { InboxOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { useJobStore, findNodeById } from "@/stores/jobStore";
+import { useJobStore } from "@/stores/jobStore";
 import SiderPanel from "@/pages/Studio/Sider";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -85,39 +85,34 @@ function useDefinitionDeepLink(activeNode: JobTreeNode | undefined) {
 }
 
 export default function StudioPage() {
-  const { selectedNode, treeData, openTabs, activeTabKey } = useJobStore();
+  const { selectedNode, openTabs, activeTabKey } = useJobStore();
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
   const { t } = useTranslation();
   const activeNode = openTabs.find((tab) => tab.key === activeTabKey)?.node;
   const linkState = useDefinitionDeepLink(activeNode);
   useStudioTabUrl(activeNode, linkState === "idle");
 
-  const breadcrumbItems = [{ title: t("nav.workflow") }];
-  if (selectedNode?.pid) {
-    const parent = findNodeById(treeData, selectedNode.pid);
-    if (parent) breadcrumbItems.push({ title: parent.name });
-  }
-  if (selectedNode && selectedNode.kind !== "group") {
-    breadcrumbItems.push({ title: selectedNode.name });
-  }
-
   return (
     <Flex style={{ height: "100%", overflow: "hidden" }}>
       <div style={{ flexShrink: 0 }}>
-        <SiderPanel />
+        <SiderPanel key={workspaceId} />
       </div>
 
       <Flex vertical style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
         <StudioLinkNotice state={linkState} />
-        {openTabs.length > 0 ? (
-          <StudioTabs openTabs={openTabs} activeTabKey={activeTabKey} />
-        ) : (
-          <Flex vertical align="center" justify="center" style={{ flex: 1 }}>
-            <InboxOutlined style={{ fontSize: 32, color: "var(--ant-color-text-quaternary)" }} />
-            <Typography.Text type="secondary" style={{ marginTop: 8 }}>
-              {selectedNode?.kind === "group" ? t("workflow.selectGroupHint") : t("workflow.selectWorkflowHint")}
-            </Typography.Text>
-          </Flex>
-        )}
+        <StudioTabs
+          key={workspaceId}
+          openTabs={openTabs}
+          activeTabKey={activeTabKey}
+          emptyState={
+            <Flex vertical align="center" justify="center" style={{ flex: 1 }}>
+              <InboxOutlined style={{ fontSize: 32, color: "var(--ant-color-text-quaternary)" }} />
+              <Typography.Text type="secondary" style={{ marginTop: 8 }}>
+                {selectedNode?.kind === "group" ? t("workflow.selectGroupHint") : t("workflow.selectWorkflowHint")}
+              </Typography.Text>
+            </Flex>
+          }
+        />
       </Flex>
     </Flex>
   );

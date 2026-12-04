@@ -8,6 +8,8 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { useAuthPermissions } from "@/stores/authStore";
+import { hasPermission } from "@/utils/permission";
 import { findNodeById } from "@/utils/tree";
 import type { JobTreeNode } from "@/types/job";
 import { TaskIcon } from "@/components/TaskIcon";
@@ -21,7 +23,7 @@ import { TagEditModal } from "./TagEditModal";
 import { GroupEditModal } from "./GroupEditModal";
 import GroupCreateModal from "./GroupCreateModal";
 import JobTreeContextMenu from "./JobTreeContextMenu";
-import { WorkflowCreateModal } from "./WorkflowCreateModal";
+import DefinitionCreateDialog, { type DefinitionCreateRequest } from "./DefinitionCreateDialog";
 import { copyDetailLink } from "./copyDetailLink";
 import "./JobTree.css";
 
@@ -82,12 +84,6 @@ function JobTreeNodeIcon({ node }: { node: JobTreeNode }) {
   ) : (
     icon
   );
-}
-
-// ---------- utils ----------
-
-function generateId(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 // ---------- node title ----------
@@ -253,15 +249,12 @@ function useJobTreeData({
   const { contextMenu, setContextMenu, handleRightClick } = useContextMenu(treeData);
 
   const handleSelect = useCallback(
-    (selectedKeys: React.Key[]) => {
-      if (selectedKeys.length === 0) return;
-      const nodeId = String(selectedKeys[0]);
+    (_selectedKeys: React.Key[], info: { node: { key: React.Key } }) => {
+      const nodeId = String(info.node.key);
       const node = findNodeById(treeData, nodeId);
       if (!node) return;
-      if (node.kind !== "group") {
-        void selectNode(node);
-        return;
-      }
+      void selectNode(node);
+      if (node.kind !== "group") return;
       const isExpanding = !expandedKeys.includes(nodeId);
       setExpandedKeys((prev) => (prev.includes(nodeId) ? prev.filter((k) => k !== nodeId) : [...prev, nodeId]));
       if (isExpanding && !loadedGroups.has(nodeId)) void fetchGroupChildren(nodeId);
@@ -276,31 +269,13 @@ function useJobTreeData({
 
 function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
   const { t } = useTranslation();
-  const addNode = useJobStore((s) => s.addNode);
-  const createWorkflow = useJobStore((s) => s.createWorkflow);
   const deleteNode = useJobStore((s) => s.deleteNode);
-  const [workflowParentId, setWorkflowParentId] = useState<string | null>(null);
-  const [creatingWorkflow, setCreatingWorkflow] = useState(false);
+  const [createRequest, setCreateRequest] = useState<DefinitionCreateRequest>();
   const [groupParentId, setGroupParentId] = useState<string | null>(null);
 
-  const handleAddWorkflow = useCallback((parentId: string) => setWorkflowParentId(parentId), []);
-  const handleCreateWorkflow = useCallback(
-    async (name: string) => {
-      if (!workflowParentId) return;
-      setCreatingWorkflow(true);
-      try {
-        await createWorkflow(name, workflowParentId);
-        setWorkflowParentId(null);
-        void messageApi.success(t("workflowForm.saveSuccess"));
-      } finally {
-        setCreatingWorkflow(false);
-      }
-    },
-    [createWorkflow, messageApi, t, workflowParentId],
-  );
-  const handleAddTask = useCallback(
-    (parentId: string) => addNode({ id: generateId("task"), name: t("workflow.newTask"), kind: "task", pid: parentId }),
-    [addNode, t],
+  const handleCreate = useCallback(
+    (group: JobTreeNode) => setCreateRequest({ folder: { value: group.id, label: group.name } }),
+    [],
   );
   const handleAddSubgroup = useCallback((parentId: string) => setGroupParentId(parentId), []);
 
@@ -319,14 +294,11 @@ function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
   );
 
   return {
-    handleAddWorkflow,
-    handleAddTask,
+    handleCreate,
     handleAddSubgroup,
     handleDelete,
-    workflowParentId,
-    creatingWorkflow,
-    handleCreateWorkflow,
-    closeWorkflowCreate: () => setWorkflowParentId(null),
+    createRequest,
+    closeCreate: () => setCreateRequest(undefined),
     groupParentId,
     closeGroupCreate: () => setGroupParentId(null),
   };
@@ -342,20 +314,20 @@ function useMenuActions({
 }: {
   t: TFunction;
   messageApi: MessageInstance;
-  actions: Pick<
-    ReturnType<typeof useJobTreeActions>,
-    "handleAddWorkflow" | "handleAddTask" | "handleAddSubgroup" | "handleDelete"
-  >;
+  actions: Pick<ReturnType<typeof useJobTreeActions>, "handleCreate" | "handleAddSubgroup" | "handleDelete">;
   handleLifecycle: (key: string, node: JobTreeNode) => Promise<void> | void;
   setRenameNode: (node: JobTreeNode) => void;
 }) {
-  const { handleAddWorkflow, handleAddTask, handleAddSubgroup, handleDelete } = actions;
+  const { handleCreate, handleAddSubgroup, handleDelete } = actions;
   const workspaceId = useWorkspaceStore((state) => state.currentId);
-  const getMenuItems = useCallback((node: JobTreeNode): MenuProps["items"] => buildNodeMenuItems(node, t), [t]);
+  const canCreate = hasPermission(useAuthPermissions(), "TASK_EDIT");
+  const getMenuItems = useCallback(
+    (node: JobTreeNode): MenuProps["items"] => buildNodeMenuItems(node, t, canCreate),
+    [t, canCreate],
+  );
   const handleMenuAction = useCallback(
     (key: string, node: JobTreeNode) => {
-      if (key === "addWorkflow") handleAddWorkflow(node.id);
-      else if (key === "addTask") handleAddTask(node.id);
+      if (key === "createDefinition") handleCreate(node);
       else if (key === "addSubgroup") handleAddSubgroup(node.id);
       else if (key === "rename") setRenameNode(node);
       else if (key === "delete") handleDelete(node);
@@ -364,17 +336,7 @@ function useMenuActions({
         window.location.hash = `#/share-preview/${node.kind}/${node.refId}?workspace=${workspaceId}`;
       else void handleLifecycle(key, node);
     },
-    [
-      handleAddWorkflow,
-      handleAddTask,
-      handleAddSubgroup,
-      handleDelete,
-      handleLifecycle,
-      setRenameNode,
-      workspaceId,
-      messageApi,
-      t,
-    ],
+    [handleCreate, handleAddSubgroup, handleDelete, handleLifecycle, setRenameNode, workspaceId, messageApi, t],
   );
   return { getMenuItems, handleMenuAction };
 }
@@ -521,12 +483,9 @@ export default function JobTree({
         parentId={actions.groupParentId ?? ""}
         onClose={actions.closeGroupCreate}
       />
-      <WorkflowCreateModal
-        open={!!actions.workflowParentId}
-        confirmLoading={actions.creatingWorkflow}
-        onOk={actions.handleCreateWorkflow}
-        onCancel={actions.closeWorkflowCreate}
-      />
+      {actions.createRequest && (
+        <DefinitionCreateDialog request={actions.createRequest} onClose={actions.closeCreate} />
+      )}
     </ConfigProvider>
   );
 }

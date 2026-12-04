@@ -53,6 +53,7 @@ function taskSettingsAsFlow(job: MockTaskJobInfo): JobFlow {
 export interface OpenTab {
   key: string;
   node: JobTreeNode;
+  initialTask?: JobInfo;
 }
 
 export interface WorkflowState {
@@ -81,7 +82,8 @@ export interface WorkflowState {
   setLifecycleStatus: (nodeId: string, status: WorkflowLifecycleStatus) => Promise<void>;
   copyDefinition: (nodeId: string) => Promise<void>;
   setNodeTags: (nodeId: string, tags: string[]) => Promise<void>;
-  openTab: (node: JobTreeNode) => void;
+  openTab: (node: JobTreeNode, initialTask?: JobInfo) => void;
+  openTaskDraft: (task: JobInfo, groupId: string) => void;
   moveTab: (sourceKey: string, targetKey: string) => void;
   closeTab: (key: string) => void;
   setActiveTab: (key: string) => void;
@@ -161,6 +163,8 @@ function newWorkflowDefinition(flow: Partial<JobFlow>): JobFlow | undefined {
   const { id, name, type } = flow;
   if (id == null && name != null && type != null) return { ...flow, name, type };
 }
+
+let nextTaskDraftId = 0;
 
 export const useJobStore = create<WorkflowState>((set, get) => ({
   treeData: [],
@@ -340,6 +344,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
   },
 
   createWorkflow: async (name, pid) => {
+    const workspaceId = activeWorkspaceId();
     const id = await createJobFlow(
       {
         name,
@@ -349,10 +354,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
       },
       pid,
     );
-    await Promise.all([
-      invalidateDefinitions(),
-      queryClient.invalidateQueries({ queryKey: queryKeys.options(activeWorkspaceId(), "flows", []) }),
-    ]);
+    if (workspaceId !== activeWorkspaceId()) return;
     const node: JobTreeNode = {
       id: `flow:${id}`,
       refId: id,
@@ -363,6 +365,10 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     };
     get().addNode(node);
     await get().selectNode(node);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.options(workspaceId, "flows", []) }),
+    ]);
   },
 
   renameNode: async (node, name) => {
@@ -385,14 +391,27 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     get().removeNode(node.id);
   },
 
-  openTab: (node) => {
+  openTaskDraft: (task, pid) => {
+    const node: JobTreeNode = {
+      id: `draft:${++nextTaskDraftId}`,
+      name: task.name,
+      kind: "task",
+      jobType: task.type,
+      pid,
+    };
+    get().openTab(node, task);
+    set({ selectedNode: node });
+  },
+
+  openTab: (node, initialTask) => {
     const { openTabs } = get();
     const existing = openTabs.find(
       (tab) =>
         tab.node.id === node.id || (node.refId != null && tab.node.kind === node.kind && tab.node.refId === node.refId),
     );
     if (!existing) {
-      set({ openTabs: [...openTabs, { key: node.id, node }], activeTabKey: node.id });
+      const tab = initialTask ? { key: node.id, node, initialTask } : { key: node.id, node };
+      set({ openTabs: [...openTabs, tab], activeTabKey: node.id });
     } else {
       set({ activeTabKey: existing.key });
     }
@@ -457,7 +476,13 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
       lifecycleStatus: saved.status,
     };
     // Update the definition ID after creation while retaining the editor's tab key.
-    if (!info.id && saved.id != null) patch.id = `job:${saved.id}`;
+    if (!info.id && saved.id != null) {
+      const id = `job:${saved.id}`;
+      patch.id = id;
+      if (node?.pid && !findNodeById(get().treeData, node.id)) {
+        get().addNode({ ...node, ...patch, id });
+      }
+    }
     get().patchNode(node?.id ?? nodeId, patch);
     await queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) });
     return saved;

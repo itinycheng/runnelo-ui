@@ -12,6 +12,7 @@ import type { CanvasTaskRunContext } from "@/api/taskRun";
 import { TASK_RETRY_DEFAULTS } from "./JobForm.typeChange";
 import { TaskProperties } from "./TaskEditorFields";
 import TaskEditorOutput from "./TaskEditorOutput";
+import TaskChangeHistory from "./TaskChangeHistory";
 import { TaskEditorToolbar, type TaskEditorPanel } from "./TaskEditorToolbar";
 import { useSharedTaskDraft } from "./useSharedTaskDraft";
 import { useTaskEditorActions } from "./useTaskEditorActions";
@@ -88,6 +89,7 @@ const panelTitles = {
 function TaskSidePanel({
   form,
   taskType,
+  taskId,
   hasCode,
   panel,
   id,
@@ -97,6 +99,7 @@ function TaskSidePanel({
 }: {
   form: FormInstance<JobInfo>;
   taskType?: JobType;
+  taskId?: number;
   hasCode: boolean;
   panel: TaskEditorPanel | null;
   id: string;
@@ -122,11 +125,9 @@ function TaskSidePanel({
             <KeyValueEditor />
           </Form.Item>
         </div>
-        {(panel === "review" || panel === "history") && (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={t(panel === "review" ? "taskEditor.reviewUnavailable" : "taskEditor.historyUnavailable")}
-          />
+        {panel === "history" && <TaskChangeHistory taskId={taskId} />}
+        {panel === "review" && (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("taskEditor.reviewUnavailable")} />
         )}
       </div>
     </aside>
@@ -147,7 +148,9 @@ function useTaskEditor({ initialTask, saveTask, draftId, canvasRunContext, onClo
   const { t } = useTranslation();
   const [form] = Form.useForm<JobInfo>();
   const shared = useSharedTaskDraft(form, initialTask, draftId);
-  const [panel, setPanel] = useState<TaskEditorPanel | null>(null);
+  const [panel, setPanel] = useState<TaskEditorPanel | null>(() =>
+    draftId && !canvasRunContext ? "properties" : null,
+  );
   const [invalidField, setInvalidField] = useState<(string | number)[]>();
   const [messageApi, contextHolder] = message.useMessage();
   const taskType = Form.useWatch("type", form) ?? shared.initialValues?.type;
@@ -258,6 +261,7 @@ export default function TaskEditor(props: TaskEditorProps) {
           panel={visiblePanel}
           form={form}
           taskType={taskType}
+          taskId={state.taskId}
           hasCode={hasCode}
           fixedWorkflow={props.fixedWorkflow}
           onTypeChange={publish}

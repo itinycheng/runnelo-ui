@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type HTMLAttributes,
   type ReactElement,
+  type ReactNode,
   type RefAttributes,
 } from "react";
 import { CloseOutlined } from "@ant-design/icons";
@@ -16,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { TaskIcon } from "@/components/TaskIcon";
 import { useJobStore, type OpenTab } from "@/stores/jobStore";
 import JobTabWrapper from "./JobTabWrapper";
+import StudioCreateButton from "./StudioCreateButton";
 import "./StudioTabs.css";
 
 const tabTheme: ThemeConfig = {
@@ -142,12 +144,20 @@ function StudioTabPanel({ tab, active, id }: { tab: OpenTab; active: boolean; id
       tabIndex={active ? 0 : -1}
       hidden={!active}
     >
-      {visited && <JobTabWrapper node={tab.node} tabKey={tab.key} />}
+      {visited && <JobTabWrapper node={tab.node} tabKey={tab.key} initialTask={tab.initialTask} />}
     </div>
   );
 }
 
-export function StudioTabs({ openTabs, activeTabKey }: { openTabs: OpenTab[]; activeTabKey: string | null }) {
+export function StudioTabs({
+  openTabs,
+  activeTabKey,
+  emptyState,
+}: {
+  openTabs: OpenTab[];
+  activeTabKey: string | null;
+  emptyState?: ReactNode;
+}) {
   const id = useId();
   const setActiveTab = useJobStore((state) => state.setActiveTab);
   const tabItems = openTabs.map((tab) => ({
@@ -168,6 +178,7 @@ export function StudioTabs({ openTabs, activeTabKey }: { openTabs: OpenTab[]; ac
           activeKey={activeTabKey ?? undefined}
           onChange={setActiveTab}
           items={tabItems}
+          tabBarExtraContent={<StudioCreateButton />}
           renderTabBar={(props, DefaultTabBar) => (
             <StudioTabBar
               tabKeys={tabItems.map((tab) => tab.key)}
@@ -182,6 +193,7 @@ export function StudioTabs({ openTabs, activeTabKey }: { openTabs: OpenTab[]; ac
             indicator: { display: "none" },
           }}
         />
+        {panelTabs.length === 0 && emptyState}
         {panelTabs.map((tab) => (
           <StudioTabPanel key={tab.key} tab={tab} active={tab.key === activeTabKey} id={id} />
         ))}

@@ -804,6 +804,26 @@ const en = {
     noDatabases: "No databases found",
   },
 
+  studioCreate: {
+    byType: "New by type",
+    title: "New {{type}}",
+    searchTypes: "Search types",
+    noTypes: "No matching types",
+    folder: "Folder",
+    chooseFolder: "Select a folder",
+    openEditor: "Open editor",
+  },
+
+  studioHistory: {
+    created: "Created",
+    updated: "Updated",
+    operator: "Operator {{operator}}",
+    loadFailed: "Could not load change history.",
+    empty: "No saved changes on this page.",
+    unsaved: "Save this task to see its change history.",
+    noPermission: "You do not have permission to view change history.",
+  },
+
   taskEditor: {
     run: "Run",
     saveAndRun: "Save and run",
@@ -828,7 +848,6 @@ const en = {
     properties: "Basic Properties",
     history: "Change History",
     reviewUnavailable: "AI review is not available yet.",
-    historyUnavailable: "Task change history is not available yet.",
     resultsUnavailable: "This execution service does not return query results.",
     expandOutput: "Expand output",
     collapseOutput: "Collapse output",

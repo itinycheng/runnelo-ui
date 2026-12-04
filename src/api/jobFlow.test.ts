@@ -3,9 +3,12 @@ import { setupServer } from "msw/node";
 import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
 import { workflowHandlers } from "@/mocks/handlers/job";
 import { runHandlers } from "@/mocks/handlers/run";
-import { createJobInfo, getJobInfo, listJobsForFlow } from "./job";
+import { auditHandlers } from "@/mocks/handlers/audit";
+import { STORAGE_KEYS } from "@/constants/storage";
+import { createJobInfo, getJobInfo, listJobsForFlow, updateJobInfo } from "./job";
 import { getJobRunLog, getTaskRuns } from "./run";
 import { resolveTaskRunTarget, submitTaskRun } from "./taskRun";
+import { getTaskChangeHistory } from "./taskHistory";
 import { jobTreeStore } from "@/mocks/data/jobTree";
 import {
   createJobFlow,
@@ -20,7 +23,7 @@ import {
   previewCron,
 } from "./jobFlow";
 
-const server = setupServer(...jobFlowHandlers, ...workflowHandlers, ...runHandlers);
+const server = setupServer(...jobFlowHandlers, ...workflowHandlers, ...runHandlers, ...auditHandlers);
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterAll(() => server.close());
 
@@ -162,4 +165,39 @@ it("runs only the selected task in a saved DAG or legacy task list", async () =>
   await expect(getTaskRuns(listTask.id!, 1)).resolves.toMatchObject({
     data: [expect.objectContaining({ jobId: String(listTask.id) })],
   });
+});
+
+it("keeps task change history scoped to the saved task and workspace after clean runs", async () => {
+  const previous = localStorage.getItem(STORAGE_KEYS.workspaceId);
+  localStorage.setItem(STORAGE_KEYS.workspaceId, "1");
+  try {
+    const flowId = await createJobFlow({ name: "task-list", type: "JOB_LIST" });
+    await stopSchedule(flowId);
+    const task = await createJobInfo({ name: "task", flowId, type: "SHELL", execMode: "BATCH", routeUrl: [1] });
+    const other = await createJobInfo({ ...task, name: "other task" });
+    await expect(getTaskChangeHistory(1, task.id!, 1)).resolves.toMatchObject({
+      total: 1,
+      data: [expect.objectContaining({ action: "INSERT", target: String(task.id) })],
+    });
+    await updateJobInfo({ ...task, name: "edited task" });
+    const target = await resolveTaskRunTarget(task);
+    await submitTaskRun(target);
+    await submitTaskRun(target);
+    await expect(getTaskRuns(task.id!, 1)).resolves.toMatchObject({ total: 2 });
+    await expect(getTaskChangeHistory(1, task.id!, 1)).resolves.toMatchObject({
+      total: 2,
+      data: [
+        expect.objectContaining({ action: "UPDATE", detail: expect.stringContaining("edited task") }),
+        expect.objectContaining({ action: "INSERT" }),
+      ],
+    });
+    await expect(getTaskChangeHistory(1, other.id!, 1)).resolves.toMatchObject({
+      data: [expect.objectContaining({ target: String(other.id) })],
+    });
+    localStorage.setItem(STORAGE_KEYS.workspaceId, "2");
+    await expect(getTaskChangeHistory(2, task.id!, 1)).resolves.toMatchObject({ data: [] });
+  } finally {
+    if (previous == null) localStorage.removeItem(STORAGE_KEYS.workspaceId);
+    else localStorage.setItem(STORAGE_KEYS.workspaceId, previous);
+  }
 });

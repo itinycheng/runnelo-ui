@@ -3,9 +3,10 @@ import { ArrowLeftOutlined } from "@ant-design/icons";
 import { Button, Flex, Typography } from "antd";
 import type { Node } from "@xyflow/react";
 import { useTranslation } from "react-i18next";
-import { JOB_TYPE_CLASSIFICATION, type JobType } from "@/constants/enums";
+import type { JobType } from "@/constants/enums";
 import type { JobInfo } from "@/types/entities";
 import JobForm from "./JobForm";
+import { newTaskDraft } from "./newTaskDraft";
 
 interface WorkflowTaskEditorProps {
   node: Node;
@@ -14,18 +15,6 @@ interface WorkflowTaskEditorProps {
   canvasId: string;
   onBack: () => void;
   onSaved: (task: JobInfo) => void;
-}
-
-function newTask(node: Node, workflowId: number): JobInfo {
-  const type = node.data.taskType as JobType;
-  return {
-    name: String(node.data.label),
-    flowId: workflowId,
-    type,
-    execMode: "BATCH",
-    deployMode: JOB_TYPE_CLASSIFICATION[type] === "FLINK" ? "FLINK_YARN_PER" : "RUN_LOCAL",
-    routeUrl: [],
-  };
 }
 
 export default function WorkflowTaskEditor({
@@ -40,7 +29,10 @@ export default function WorkflowTaskEditor({
   const [opening] = useState(() =>
     typeof node.data.jobId === "number"
       ? { id: `job:${node.data.jobId}` }
-      : { id: `${canvasId}:${node.id}`, draft: newTask(node, workflowId) },
+      : {
+          id: `${canvasId}:${node.id}`,
+          draft: newTaskDraft(String(node.data.label), node.data.taskType as JobType, workflowId),
+        },
   );
   return (
     <Flex vertical className="workflow-task-editor">

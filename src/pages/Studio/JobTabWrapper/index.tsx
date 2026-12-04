@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert, Button, Drawer, Flex } from "antd";
 import { useTranslation } from "react-i18next";
 import type { JobTreeNode } from "@/types/job";
+import type { JobInfo } from "@/types/entities";
 import DAGEditor from "@/pages/Studio/DAGEditor";
 import JobForm from "@/pages/Studio/JobForm";
 import SchedulePanel from "./SchedulePanel";
@@ -30,11 +31,12 @@ interface PanelBarItemProps {
   onClick: () => void;
 }
 
-function PanelBarItem({ label, isActive, onClick }: PanelBarItemProps) {
+function PanelBarItem({ label, isActive, onClick, disabled }: PanelBarItemProps & { disabled?: boolean }) {
   return (
     <Button
       type="text"
       aria-pressed={isActive}
+      disabled={disabled}
       onClick={onClick}
       style={{
         writingMode: "vertical-rl",
@@ -93,7 +95,15 @@ function SettingsDrawer({ node, panel, onClose }: { node: JobTreeNode; panel: Pa
   );
 }
 
-export default function JobTabWrapper({ node, tabKey = node.id }: { node: JobTreeNode; tabKey?: string }) {
+export default function JobTabWrapper({
+  node,
+  tabKey = node.id,
+  initialTask,
+}: {
+  node: JobTreeNode;
+  tabKey?: string;
+  initialTask?: JobInfo;
+}) {
   const { t } = useTranslation();
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
   const isWorkflow = node.kind === "workflow";
@@ -119,11 +129,12 @@ export default function JobTabWrapper({ node, tabKey = node.id }: { node: JobTre
         ) : (
           <JobForm
             nodeId={tabKey}
+            initialDraft={initialTask}
             parametersOpen={taskParameters}
             onCloseParameters={() => setActivePanel((panel) => (panel === "params" ? null : panel))}
           />
         )}
-        {hasDefinitionSettings && (
+        {hasDefinitionSettings && node.refId != null && (
           <SettingsDrawer
             node={node}
             panel={taskParameters ? null : activePanel}
@@ -150,6 +161,7 @@ export default function JobTabWrapper({ node, tabKey = node.id }: { node: JobTre
               key={panel.key}
               label={t(panel.titleKey)}
               isActive={activePanel === panel.key}
+              disabled={node.refId == null && panel.key !== "params"}
               onClick={() => toggle(panel.key)}
             />
           ))}

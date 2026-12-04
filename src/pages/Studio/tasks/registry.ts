@@ -17,6 +17,7 @@ export interface TaskTypeDef {
   labelKey: string;
   ConfigFields: React.FC;
   needsSubject: boolean;
+  workflowOnly?: true;
 }
 
 export const TASK_TYPE_REGISTRY: Record<JobType, TaskTypeDef> = {
@@ -67,18 +68,21 @@ export const TASK_TYPE_REGISTRY: Record<JobType, TaskTypeDef> = {
     labelKey: "enums.JobType.CONDITION",
     ConfigFields: ConditionConfigFields,
     needsSubject: false,
+    workflowOnly: true,
   },
   DEPENDENT: {
     type: "DEPENDENT",
     labelKey: "enums.JobType.DEPENDENT",
     ConfigFields: DependentConfigFields,
     needsSubject: false,
+    workflowOnly: true,
   },
   SUB_FLOW: {
     type: "SUB_FLOW",
     labelKey: "enums.JobType.SUB_FLOW",
     ConfigFields: FlowConfigFields,
     needsSubject: false,
+    workflowOnly: true,
   },
 };
 
@@ -88,4 +92,11 @@ export function getTaskTypeDef(type: JobType): TaskTypeDef | undefined {
 
 export function taskTypeOptions(t: (k: string) => string): { value: JobType; label: string }[] {
   return JOB_TYPES.map((ty) => ({ value: ty, label: t(TASK_TYPE_REGISTRY[ty].labelKey) }));
+}
+
+export function definitionTypeOptions(t: (k: string) => string) {
+  return [
+    { value: "workflow" as const, label: t("audit.modules.workflow") },
+    ...taskTypeOptions(t).filter(({ value }) => !TASK_TYPE_REGISTRY[value].workflowOnly),
+  ];
 }

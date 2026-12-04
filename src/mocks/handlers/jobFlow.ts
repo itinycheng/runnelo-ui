@@ -1,6 +1,6 @@
 import { http as mswHttp, delay, type RequestHandler } from "msw";
 import { fail, ok } from "@/mocks/lib/response";
-import { jobTreeStore, nextDefinitionRef, recordPlacement } from "@/mocks/data/jobTree";
+import { jobGroupStore, jobTreeStore, nextDefinitionRef, recordPlacement } from "@/mocks/data/jobTree";
 import { ensureMockJobsForFlow, findStoredMockJobInfo } from "@/mocks/handlers/job";
 import { recordMockTaskRun } from "@/mocks/handlers/run";
 import type { JobFlow, JobFlowDag } from "@/types/entities";
@@ -111,6 +111,7 @@ export const jobFlowHandlers: RequestHandler[] = [
   mswHttp.post("/api/jobFlow/create", async ({ request }) => {
     await delay(200);
     const { groupId, ...body } = (await request.json()) as JobFlow & { groupId?: string };
+    if (groupId && !jobGroupStore.has(groupId)) return fail(1003, "分组不存在");
     const id = nextDefinitionRef();
     store.set(id, { ...body, id, status: "OFFLINE" });
     if (groupId) {

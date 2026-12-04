@@ -58,7 +58,22 @@ and Shell use the available editor height without a separate status bar.
 Jar tasks show a path field and a compact form. Basic Properties and task
 Parameters share the task form and its save action. Task and workflow tabs
 both show the Schedule, Parameters, and Alerts rail. The editor side panel
-identifies unavailable task change history and AI review services.
+loads Change History for a saved task with the current workspace's viewing
+permissions. The legacy adapter requests audit records for that task ID
+and verifies the workspace in each saved snapshot. The panel lists creation
+and update entries with their snapshots. AI Review displays its unavailable
+state while the review service is unavailable.
+
+The plus button beside the object tabs and the Explorer creation dialog
+offer searchable standalone task types from the registry and a workflow
+option. Condition, Dependent, and Sub-flow are available for creation in
+the workflow canvas. The creation dialog requires a directory and starts
+from the current Explorer selection when available. Mock uses the Explorer
+group hierarchy. The legacy definitions adapter uses its virtual
+Definitions root. A task opens as a local draft and appears in Explorer
+after the first save. Its tab key stays stable as the draft gains a
+persisted ID. Workflow creation uses the existing workflow API and opens
+the new canvas.
 
 Double-clicking a workflow node or choosing its Edit Node action opens the
 same task editor inside the workflow tab. The canvas stays mounted so Back

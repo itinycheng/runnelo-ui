@@ -245,6 +245,7 @@ export interface AuditLogQuery extends PaginationParams {
   operator?: string;
   action?: string;
   module?: string;
+  target?: number;
   result?: AuditResult;
   startTime?: string;
   endTime?: string;
@@ -273,7 +274,7 @@ function adaptAuditLog(row: LegacyAuditLogDto): AuditLog {
   };
 }
 
-export function getAuditLogs(params?: AuditLogQuery): Promise<PaginatedResponse<AuditLog>> {
+export function getAuditLogs(params?: AuditLogQuery, signal?: AbortSignal): Promise<PaginatedResponse<AuditLog>> {
   return http
     .get<IPage<LegacyAuditLogDto>>("/audit-logs", {
       params: {
@@ -281,9 +282,12 @@ export function getAuditLogs(params?: AuditLogQuery): Promise<PaginatedResponse<
         operatorId: params?.operator && /^\d+$/.test(params.operator) ? params.operator : undefined,
         operation: params?.action,
         entityType: params?.module?.toUpperCase(),
+        entityId: params?.target,
         startTime: formatLegacyDateTime(params?.startTime),
         endTime: formatLegacyDateTime(params?.endTime),
       },
+      signal,
+      suppressErrorToast: !!signal,
     })
     .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptAuditLog) }));
 }

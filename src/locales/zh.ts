@@ -800,6 +800,26 @@ const zh = {
     noDatabases: "未找到库",
   },
 
+  studioCreate: {
+    byType: "按类型新建",
+    title: "新建 {{type}}",
+    searchTypes: "搜索类型",
+    noTypes: "没有匹配的类型",
+    folder: "目录",
+    chooseFolder: "请选择目录",
+    openEditor: "打开编辑器",
+  },
+
+  studioHistory: {
+    created: "创建",
+    updated: "修改",
+    operator: "操作人 {{operator}}",
+    loadFailed: "无法加载修改历史。",
+    empty: "本页没有已保存的修改记录。",
+    unsaved: "保存任务后即可查看修改历史。",
+    noPermission: "你没有查看修改历史的权限。",
+  },
+
   taskEditor: {
     run: "运行",
     saveAndRun: "保存并运行",
@@ -824,7 +844,6 @@ const zh = {
     properties: "基本属性",
     history: "修改历史",
     reviewUnavailable: "AI 审查暂不可用。",
-    historyUnavailable: "暂无法查看任务修改历史。",
     resultsUnavailable: "当前执行服务未返回查询结果。",
     expandOutput: "展开输出",
     collapseOutput: "收起输出",

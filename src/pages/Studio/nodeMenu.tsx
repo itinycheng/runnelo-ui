@@ -28,17 +28,11 @@ export function menuPosition(event: MouseEvent): { x: number; y: number } {
   return { x: bounds.right, y: bounds.bottom };
 }
 
-function groupMenu(node: JobTreeNode, t: TFunction): MenuItem[] {
-  if (node.id === LEGACY_DEFINITIONS_ROOT_ID) {
-    return [
-      { key: "addWorkflow", icon: <PlusOutlined />, label: t("workflow.addWorkflow") },
-      { key: "addTask", icon: <PlusOutlined />, label: t("workflow.addTask") },
-    ];
-  }
-  const items: MenuItem[] = [
-    { key: "addWorkflow", icon: <PlusOutlined />, label: t("workflow.addWorkflow") },
-    { key: "addTask", icon: <PlusOutlined />, label: t("workflow.addTask") },
-  ];
+function groupMenu(node: JobTreeNode, t: TFunction, canCreate: boolean): MenuItem[] {
+  const items: MenuItem[] = canCreate
+    ? [{ key: "createDefinition", icon: <PlusOutlined />, label: t("studioCreate.byType") }]
+    : [];
+  if (node.id === LEGACY_DEFINITIONS_ROOT_ID) return items;
   if (node.pid === "")
     items.push({ key: "addSubgroup", icon: <FolderAddOutlined />, label: t("workflow.addSubgroup") });
   items.push(
@@ -105,6 +99,6 @@ function definitionMenu(node: JobTreeNode, t: TFunction): MenuItem[] {
   return items;
 }
 
-export function buildNodeMenuItems(node: JobTreeNode, t: TFunction): MenuProps["items"] {
-  return node.kind === "group" ? groupMenu(node, t) : definitionMenu(node, t);
+export function buildNodeMenuItems(node: JobTreeNode, t: TFunction, canCreate = true): MenuProps["items"] {
+  return node.kind === "group" ? groupMenu(node, t, canCreate) : definitionMenu(node, t);
 }

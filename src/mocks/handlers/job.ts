@@ -2,6 +2,7 @@ import { http, delay, type RequestHandler } from "msw";
 import { ok, fail } from "@/mocks/lib/response";
 import {
   jobTreeStore,
+  jobGroupStore,
   listRoots,
   listChildren,
   searchTree,
@@ -15,6 +16,7 @@ import {
   restoreLeaf,
   nextDefinitionRef,
 } from "@/mocks/data/jobTree";
+import { recordMockTaskChange } from "@/mocks/handlers/audit";
 import type { JobInfo } from "@/types/entities";
 import type { JobType } from "@/constants/enums";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
@@ -237,9 +239,11 @@ export const workflowHandlers: RequestHandler[] = [
   http.post("/api/jobInfo/create", async ({ request }) => {
     await delay(200);
     const { groupId, ...body } = (await request.json()) as JobInfo & { groupId?: string };
+    if (groupId && !jobGroupStore.has(groupId)) return fail(1003, "分组不存在");
     const id = nextDefinitionRef();
     const stored: JobInfo = { ...body, id, status: "ONLINE" };
     jobInfoStore.set(id, stored);
+    recordMockTaskChange(request.headers.get("X-Workspace-Id"), stored, "INSERT");
     if (groupId) {
       recordPlacement({
         id: `job:${id}`,
@@ -265,8 +269,13 @@ export const workflowHandlers: RequestHandler[] = [
     }
     const merged: JobInfo = { ...jobInfoStore.get(body.id), ...body };
     jobInfoStore.set(body.id, merged);
+    recordMockTaskChange(request.headers.get("X-Workspace-Id"), merged, "UPDATE");
     const node = [...jobTreeStore.values()].find((item) => item.kind === "task" && item.refId === body.id);
-    if (node && merged.status) node.lifecycleStatus = merged.status;
+    if (node) {
+      node.name = merged.name;
+      node.jobType = merged.type;
+      if (merged.status) node.lifecycleStatus = merged.status;
+    }
     return ok(merged);
   }),
 

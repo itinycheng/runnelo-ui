@@ -9,6 +9,29 @@
   display: none;
 }
 
+.studio-tab-header:has(.studio-create-trigger) .ant-tabs-nav-wrap {
+  flex: 0 1 auto;
+}
+
+.studio-create-trigger {
+  margin-inline-start: 4px;
+}
+
+.studio-create-menu {
+  width: 220px;
+  max-width: 70vw;
+}
+
+.studio-create-types {
+  max-height: min(320px, 55vh);
+  overflow-y: auto;
+}
+
+.studio-create-types .ant-btn {
+  justify-content: flex-start;
+  font-weight: 400;
+}
+
 .studio-tab-panel {
   flex: 1;
   min-height: 0;

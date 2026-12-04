@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useJobStore } from "./jobStore";
+import { findNodeById, useJobStore } from "./jobStore";
 import * as jobApi from "@/api/job";
 import * as jobFlowApi from "@/api/jobFlow";
 
@@ -45,38 +45,31 @@ describe("jobStore jobInfo actions", () => {
     expect(jobFlowApi.updateJobFlow).not.toHaveBeenCalled();
   });
 
-  it("saveJobInfo creates when no id, updates when id present, and sets refId on the node", async () => {
-    vi.mocked(jobApi.createJobInfo).mockResolvedValue({ id: 9, name: "n" } as never);
-    vi.mocked(jobApi.updateJobInfo).mockResolvedValue({ id: 9, name: "n" } as never);
-    const draftNode = { id: "tmp", name: "n", kind: "task" as const, pid: "" };
-    useJobStore.setState({
-      treeData: [draftNode],
-      selectedNode: draftNode,
-      openTabs: [{ key: "tmp", node: draftNode }],
-      activeTabKey: "tmp",
-    });
-    await useJobStore.getState().saveJobInfo("tmp", {
+  it("adds a saved draft to its chosen folder and reuses its original tab on reopen", async () => {
+    const draft = {
       name: "n",
-      type: "SHELL",
-      execMode: "BATCH",
+      type: "SHELL" as const,
+      execMode: "BATCH" as const,
       routeUrl: [1],
-      config: { type: "SHELL", retryTimes: 0, retryInterval: "5s", timeout: "60s" },
-    } as never);
-    expect(jobApi.createJobInfo).toHaveBeenCalled();
-    expect(useJobStore.getState().treeData.find((n) => n.id === "job:9")?.refId).toBe(9);
-    expect(useJobStore.getState().selectedNode?.id).toBe("job:9");
-    expect(useJobStore.getState().openTabs[0]).toMatchObject({ key: "tmp", node: { id: "job:9", refId: 9 } });
-    expect(useJobStore.getState().activeTabKey).toBe("tmp");
+    };
+    const saved = { ...draft, id: 9 };
+    vi.mocked(jobApi.createJobInfo).mockResolvedValue(saved);
+    vi.mocked(jobApi.updateJobInfo).mockResolvedValue(saved);
+    useJobStore.setState({ treeData: [{ id: "g-1", name: "Group", kind: "group", pid: "" }], openTabs: [] });
+    useJobStore.getState().openTaskDraft(draft, "g-1");
+    const [tab] = useJobStore.getState().openTabs;
+    expect(tab).toMatchObject({ initialTask: draft, node: { jobType: "SHELL", pid: "g-1" } });
+    expect(findNodeById(useJobStore.getState().treeData, tab.key)).toBeNull();
 
-    await useJobStore.getState().saveJobInfo("tmp", {
-      id: 9,
-      name: "n",
-      type: "SHELL",
-      execMode: "BATCH",
-      routeUrl: [1],
-      config: { type: "SHELL", retryTimes: 0, retryInterval: "5s", timeout: "60s" },
-    } as never);
-    expect(jobApi.updateJobInfo).toHaveBeenCalled();
+    await useJobStore.getState().saveJobInfo(tab.key, draft);
+    expect(jobApi.createJobInfo).toHaveBeenCalledExactlyOnceWith(draft, "g-1");
+    const node = findNodeById(useJobStore.getState().treeData, "job:9")!;
+    expect(node).toMatchObject({ pid: "g-1", refId: 9, jobType: "SHELL" });
+    await useJobStore.getState().selectNode(node);
+    expect(useJobStore.getState().openTabs).toHaveLength(1);
+    expect(useJobStore.getState().activeTabKey).toBe(tab.key);
+    await useJobStore.getState().saveJobInfo(tab.key, saved);
+    expect(jobApi.updateJobInfo).toHaveBeenCalledExactlyOnceWith(saved);
   });
 });
 

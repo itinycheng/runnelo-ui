@@ -1,6 +1,7 @@
 import { http, delay, type RequestHandler } from "msw";
 import { faker } from "@faker-js/faker";
 import type { AuditLog } from "@/types/admin";
+import type { JobInfo } from "@/types/entities";
 import { ok } from "@/mocks/lib/response";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
 
@@ -30,6 +31,20 @@ function generateAuditLogs(count: number): AuditLog[] {
 }
 
 const mockAuditLogs: AuditLog[] = generateAuditLogs(200);
+let nextTaskAuditId = 0;
+
+export function recordMockTaskChange(workspaceId: string | null, task: JobInfo, action: "INSERT" | "UPDATE") {
+  mockAuditLogs.unshift({
+    id: `job-audit-${++nextTaskAuditId}`,
+    operator: "1",
+    action,
+    module: "job",
+    target: String(task.id),
+    result: "success",
+    detail: JSON.stringify({ ...task, workspaceId }),
+    createdAt: new Date().toISOString(),
+  });
+}
 
 function matchesAuditFilters(
   log: AuditLog,
@@ -54,11 +69,13 @@ export const auditHandlers: RequestHandler[] = [
     const operator = url.searchParams.get("operatorId")?.toLowerCase() ?? "";
     const action = url.searchParams.get("operation") ?? "";
     const moduleName = url.searchParams.get("entityType")?.toLowerCase() ?? "";
+    const target = url.searchParams.get("entityId");
     const result = "";
     const startTime = url.searchParams.get("startTime") ?? "";
     const endTime = url.searchParams.get("endTime") ?? "";
 
     const filtered = mockAuditLogs
+      .filter((log) => !target || log.target === target)
       .filter((log) =>
         matchesAuditFilters(log, {
           operator,

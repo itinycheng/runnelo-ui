@@ -16,6 +16,8 @@ export const queryKeys = {
     search: (workspaceId: number | null, keyword: string, types: string[], statuses: string[]) =>
       ["workspace", workspaceId, "definitions", "search", keyword, types, statuses] as const,
     job: (workspaceId: number | null, id: string) => ["workspace", workspaceId, "definitions", "job", id] as const,
+    taskHistory: (workspaceId: number, taskId: number, page: number) =>
+      ["workspace", workspaceId, "definitions", "task-history", taskId, page] as const,
     flow: (workspaceId: number | null, id: string) => ["workspace", workspaceId, "definitions", "flow", id] as const,
     flowJobs: (workspaceId: number | null, flowId: string) =>
       ["workspace", workspaceId, "definitions", "flow", flowId, "jobs"] as const,
