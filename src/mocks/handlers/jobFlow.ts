@@ -15,7 +15,7 @@ function numId(idParam: string): number {
 
 /** Get-or-synthesize a stored flow so subsequent updates/reopens see the same object. */
 function isSeededWorkflow(id: number): boolean {
-  return [...jobTreeStore.values()].some((node) => node.kind === "workflow" && node.refId === id);
+  return [...jobTreeStore.values()].some((node) => node.id.startsWith("wf-") && node.refId === id);
 }
 
 function demoDag(flowId: number): JobFlowDag {

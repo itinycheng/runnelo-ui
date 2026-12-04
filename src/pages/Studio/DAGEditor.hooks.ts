@@ -6,6 +6,7 @@ import {
   type Node,
   type Edge,
   type ReactFlowInstance,
+  type XYPosition,
   type NodeMouseHandler,
   type EdgeMouseHandler,
   MarkerType,
@@ -13,7 +14,9 @@ import {
 import type { TFunction } from "i18next";
 import { EDGE_STATUS_COLORS, getEdgeStyle, type EdgeStatus } from "@/components/FlowCanvas/constants";
 import { useJobStore } from "@/stores/jobStore";
-import { getFlowGraph } from "@/api/jobFlow";
+import { getWorkflowCanvas } from "@/api/jobFlow";
+import type { JobFlow, JobInfo } from "@/types/entities";
+import type { FlowNode } from "@/types/flow";
 import { serializeFlow, deserializeFlow, graphFingerprint } from "./dagSerialize";
 
 interface UseFlowPersistenceOpts {
@@ -26,8 +29,8 @@ interface UseFlowPersistenceOpts {
   t: TFunction;
 }
 
-function markSavedPlacements(nodes: Node[], savedIds: string[]): Node[] {
-  const saved = new Set(savedIds);
+function markSavedPlacements(nodes: Node[], savedNodes: FlowNode[]): Node[] {
+  const saved = new Set(savedNodes.map((node) => node.id));
   return nodes.map((node) =>
     node.data.pendingPlacement && saved.has(node.id)
       ? { ...node, data: { ...node.data, pendingPlacement: false } }
@@ -46,7 +49,7 @@ export function useFlowPersistence({
   t,
 }: UseFlowPersistenceOpts) {
   const saveFlowGraph = useJobStore((s) => s.saveFlowGraph);
-  const [loaded, setLoaded] = useState<{ id: string; fingerprint?: string }>();
+  const [loaded, setLoaded] = useState<{ id: string; type?: JobFlow["type"]; fingerprint?: string }>();
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const baseline = useRef<string>(undefined);
@@ -55,15 +58,15 @@ export function useFlowPersistence({
   useEffect(() => {
     if (!workflowId) return;
     let alive = true;
-    void getFlowGraph(workflowId).then(
-      (graph) => {
+    void getWorkflowCanvas(workflowId).then(
+      ({ type, graph }) => {
         if (!alive) return;
         const restored = deserializeFlow(graph);
         const fingerprint = graphFingerprint(serializeFlow(restored.nodes, restored.edges));
         baseline.current = fingerprint;
         setNodes(restored.nodes);
         setEdges(restored.edges);
-        setLoaded({ id: workflowId, fingerprint });
+        setLoaded({ id: workflowId, type, fingerprint });
       },
       () => {
         if (alive) setLoaded({ id: workflowId });
@@ -93,12 +96,7 @@ export function useFlowPersistence({
     try {
       await saveFlowGraph(workflowId, flow);
       baseline.current = fingerprint;
-      setNodes((current) =>
-        markSavedPlacements(
-          current,
-          flow.nodes.map((node) => node.id),
-        ),
-      );
+      setNodes((current) => markSavedPlacements(current, flow.nodes));
       void messageApi.success(t("dag.flowSaved"));
     } catch {
       // The request layer displays the failure. Keep the draft for retry.
@@ -112,6 +110,7 @@ export function useFlowPersistence({
     handleSave,
     saving,
     canSave,
+    isDag: loaded?.id === workflowId && loaded.type === "JOB_FLOW",
     isLoading: Boolean(workflowId && loaded?.id !== workflowId),
     loadFailed: loaded?.id === workflowId && !loaded.fingerprint,
     retry: () => {
@@ -227,40 +226,81 @@ export function useContextMenu({ flowRef, setNodes, setEdges, messageApi, t, onO
   };
 }
 
-interface UseDragAndDropOpts {
+interface UseNodePlacementOpts {
   reactFlowInstance: ReactFlowInstance | null;
   setNodes: Dispatch<SetStateAction<Node[]>>;
+  flowRef: React.RefObject<HTMLDivElement | null>;
 }
 
-export function useDragAndDrop({ reactFlowInstance, setNodes }: UseDragAndDropOpts) {
+function taskDefinitionData(job: JobInfo, fallbackPrecondition?: unknown): Node["data"] {
+  return {
+    jobId: job.id,
+    label: job.name,
+    taskType: job.type,
+    description: job.description,
+    config: job.config,
+    subject: job.subject,
+    precondition: job.config?.type === "CONDITION" ? job.config.condition : fallbackPrecondition,
+  };
+}
+
+export function withTaskDefinition(node: Node, job: JobInfo): Node {
+  return { ...node, data: { ...node.data, ...taskDefinitionData(job, node.data.precondition) } };
+}
+
+export function useNodePlacement({ reactFlowInstance, setNodes, flowRef }: UseNodePlacementOpts) {
   const nextVertexId = useRef(1);
+
+  const placeNode = (screenPosition: XYPosition, data: (id: string) => Node["data"], jobId?: number) => {
+    if (!reactFlowInstance) return;
+    const used = new Set(reactFlowInstance.getNodes().map((node) => node.id));
+    let id = nextVertexId.current;
+    while (used.has(String(id))) id++;
+    nextVertexId.current = id + 1;
+
+    const nodeId = String(id);
+    const node: Node = {
+      id: nodeId,
+      type: "taskNode",
+      position: reactFlowInstance.screenToFlowPosition(screenPosition),
+      data: { ...data(nodeId), jobId, nodeType: "task", pendingPlacement: true },
+    };
+    setNodes((current) => {
+      if (jobId == null) return [...current, node];
+      if (current.some((item) => item.data.jobId === jobId)) return current;
+      // Start in the current viewport and offset vertically if that spot is occupied.
+      const position = { ...node.position };
+      while (current.some((item) => overlaps(item, position))) position.y += 68;
+      return [...current, { ...node, position }];
+    });
+  };
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
   }, []);
 
-  const onDrop = useCallback(
-    (event: React.DragEvent) => {
-      event.preventDefault();
-      const taskType = event.dataTransfer.getData("application/reactflow-type");
-      const taskLabel = event.dataTransfer.getData("application/reactflow-label");
-      if (!taskType || !taskLabel || !reactFlowInstance) return;
-      const used = new Set(reactFlowInstance.getNodes().map((node) => node.id));
-      let id = nextVertexId.current;
-      while (used.has(String(id))) id++;
-      nextVertexId.current = id + 1;
-      const position = reactFlowInstance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-      const newNode: Node = {
-        id: String(id),
-        type: "taskNode",
-        data: { label: `${taskLabel} ${id}`, nodeType: "task", taskType, description: "", pendingPlacement: true },
-        position,
-      };
-      setNodes((current) => [...current, newNode]);
-    },
-    [reactFlowInstance, setNodes],
-  );
+  const onDrop = (event: React.DragEvent) => {
+    event.preventDefault();
+    const taskType = event.dataTransfer.getData("application/reactflow-type");
+    const taskLabel = event.dataTransfer.getData("application/reactflow-label");
+    if (!taskType || !taskLabel) return;
+    placeNode({ x: event.clientX, y: event.clientY }, (id) => ({ label: `${taskLabel} ${id}`, taskType }));
+  };
 
-  return { onDragOver, onDrop };
+  const addExistingTask = (job: JobInfo) => {
+    const bounds = flowRef.current?.getBoundingClientRect();
+    if (!bounds || job.id == null) return;
+    const position = { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 };
+    placeNode(position, () => taskDefinitionData(job), job.id);
+  };
+
+  return { onDragOver, onDrop, addExistingTask };
+}
+
+function overlaps(node: Node, position: XYPosition) {
+  const { x, y } = node.position;
+  const width = node.measured?.width ?? 200;
+  const height = node.measured?.height ?? 36;
+  return position.x > x - 200 && position.x < x + width + 16 && position.y > y - 36 && position.y < y + height + 16;
 }

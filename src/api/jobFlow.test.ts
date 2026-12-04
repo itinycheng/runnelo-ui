@@ -18,7 +18,7 @@ import {
   startSchedule,
   stopSchedule,
   runFlowOnce,
-  getFlowGraph,
+  getWorkflowCanvas,
   updateFlowGraph,
   previewCron,
 } from "./jobFlow";
@@ -32,7 +32,7 @@ describe("jobFlow API + mock", () => {
     const workflow = [...jobTreeStore.values()].find((node) => node.kind === "workflow" && node.refId != null);
     expect(workflow?.refId).toBeDefined();
 
-    const graph = await getFlowGraph(workflow!.refId!);
+    const { graph } = await getWorkflowCanvas(workflow!.refId!);
     expect(graph.nodes).toHaveLength(3);
     expect(graph.edges).toHaveLength(2);
     await expect(listJobsForFlow(workflow!.refId!)).resolves.toEqual(
@@ -111,7 +111,7 @@ it("writes only graph structure and preserves legacy layouts and conditions", as
   });
 
   await expect(getJobInfo(job.id!)).resolves.toMatchObject({ name: "extract", subject: "select 1" });
-  await expect(getFlowGraph(flowId)).resolves.toEqual({
+  await expect(getWorkflowCanvas(flowId).then(({ graph }) => graph)).resolves.toEqual({
     nodes: [
       expect.objectContaining({
         id: "1",

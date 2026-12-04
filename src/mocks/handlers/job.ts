@@ -50,10 +50,10 @@ function defaultJobInfo(id: number): JobInfo {
 
 function seededJobInfos(): JobInfo[] {
   const flowIds = [...jobTreeStore.values()]
-    .filter((node) => node.kind === "workflow" && node.refId != null)
+    .filter((node) => node.id.startsWith("wf-") && node.refId != null)
     .map((node) => node.refId!);
   return [...jobTreeStore.values()]
-    .filter((node) => node.kind === "task")
+    .filter((node) => node.id.startsWith("task-"))
     .map((node, index) => ({
       ...defaultJobInfo(node.refId ?? 10_000 + index),
       name: node.name,
@@ -116,7 +116,10 @@ export const workflowHandlers: RequestHandler[] = [
   http.get("/api/jobInfo/list", async ({ request }) => {
     await delay(100);
     const flowId = Number(new URL(request.url).searchParams.get("flowId"));
-    return ok(ensureMockJobsForFlow(flowId));
+    const deleted = new Set(
+      [...jobTreeStore.values()].filter((node) => node.lifecycleStatus === "DELETE").map((node) => node.refId),
+    );
+    return ok(allJobInfos().filter((job) => job.flowId === flowId && !deleted.has(job.id)));
   }),
 
   // GET /api/jobTree/roots — top-level groups only (no children)

@@ -11,7 +11,7 @@ import {
   getJobInfo,
   listJobsForFlow,
 } from "./job";
-import { createJobFlow } from "./jobFlow";
+import { createJobFlow, getWorkflowCanvas } from "./jobFlow";
 import { useJobStore } from "@/stores/jobStore";
 import { jobTreeStore } from "@/mocks/data/jobTree";
 
@@ -67,8 +67,15 @@ describe("mock definition groups", () => {
       const children = await getJobsByGroup(rootId);
       expect(children).toContainEqual(expect.objectContaining({ kind: "workflow", refId: flowId, pid: rootId }));
       expect(children).toContainEqual(expect.objectContaining({ kind: "task", refId: task.id, pid: rootId }));
+      const additional = await Promise.all(
+        ["Second", "Third", "Fourth"].map((name) => createJobInfo({ ...task, name }, rootId)),
+      );
       const jobs = await listJobsForFlow(flowId);
-      expect(new Set(jobs.map((job) => job.id)).size).toBe(jobs.length);
+      expect(jobs.map((job) => job.id).sort()).toEqual([task, ...additional].map((job) => job.id).sort());
+      await expect(getWorkflowCanvas(flowId)).resolves.toEqual({
+        type: "JOB_FLOW",
+        graph: { nodes: [], edges: [] },
+      });
     } finally {
       await deleteJobGroup(rootId);
     }

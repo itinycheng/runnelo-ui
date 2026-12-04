@@ -96,11 +96,12 @@ export function getJobFlow(
   return http.get<JobFlow>(`/jobFlow/get/${definitionRef(id)}`, options);
 }
 
-export async function getFlowGraph(id: string | number): Promise<FlowGraph> {
+export async function getWorkflowCanvas(id: string | number): Promise<{ type: JobFlow["type"]; graph: FlowGraph }> {
   const jobFlow = await getJobFlow(id);
-  if (isFlowGraph(jobFlow.flow)) return jobFlow.flow;
+  if (isFlowGraph(jobFlow.flow)) return { type: jobFlow.type, graph: jobFlow.flow };
   const jobIds = jobFlow.flow?.vertices.map((vertex) => vertex.jobId) ?? [];
-  return legacyToFlowGraph(jobFlow.flow, await getJobInfosByIds(jobIds));
+  const graph = legacyToFlowGraph(jobFlow.flow, await getJobInfosByIds(jobIds));
+  return { type: jobFlow.type, graph };
 }
 
 /** Create a workflow; the backend returns the new id (not the entity). */

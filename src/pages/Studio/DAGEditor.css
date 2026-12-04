@@ -3,6 +3,10 @@
   height: 100%;
 }
 
+.workflow-canvas-stage .react-flow__panel:has(.workflow-canvas-toolbar) {
+  max-width: calc(100% - 30px);
+}
+
 .workflow-task-editor {
   position: absolute;
   inset: 0;

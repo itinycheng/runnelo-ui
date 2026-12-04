@@ -221,6 +221,10 @@ export function getJobInfosByIds(ids: number[]): Promise<JobInfo[]> {
 }
 
 /** All task definitions owned by a workflow, including tasks not yet placed in its DAG. */
-export function listJobsForFlow(flowId: string | number): Promise<JobInfo[]> {
-  return http.get<JobInfo[]>("/jobInfo/list", { params: { flowId: definitionRef(flowId) } });
+export function listJobsForFlow(flowId: string | number, signal?: AbortSignal): Promise<JobInfo[]> {
+  return http.get<JobInfo[]>("/jobInfo/list", {
+    params: { flowId: definitionRef(flowId) },
+    signal,
+    suppressErrorToast: !!signal,
+  });
 }

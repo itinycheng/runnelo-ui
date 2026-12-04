@@ -237,6 +237,11 @@ const zh = {
   },
 
   dag: {
+    addExistingTask: "添加已有任务",
+    selectExistingTask: "搜索当前工作流的已保存任务",
+    noUnplacedTasks: "没有待添加的任务。可在资源管理器保存一个归属当前工作流的任务。",
+    noMatchingTasks: "没有匹配的任务",
+    loadExistingTasksFailed: "无法加载已保存的任务",
     saveCanvas: "保存画布",
     backToCanvas: "返回画布",
     unsavedTask: "任务未保存",

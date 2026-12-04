@@ -239,6 +239,11 @@ const en = {
   },
 
   dag: {
+    addExistingTask: "Add Existing Task",
+    selectExistingTask: "Search saved tasks in this workflow",
+    noUnplacedTasks: "No saved tasks are waiting to be added. Save a task assigned to this workflow in Explorer.",
+    noMatchingTasks: "No matching tasks",
+    loadExistingTasksFailed: "Could not load saved tasks",
     saveCanvas: "Save Canvas",
     backToCanvas: "Back to Canvas",
     unsavedTask: "Unsaved task",

@@ -15,31 +15,14 @@ import { useThemeStore } from "@/stores/themeStore";
 import { FlowCanvas } from "@/components/FlowCanvas";
 import { appendStatusEdge } from "@/components/FlowCanvas/constants";
 import { type DAGEditorProps } from "./DAGEditor.constants";
-import type { JobInfo } from "@/types/entities";
 import { taskDraftKey, useTaskDraftStore } from "@/stores/taskDraftStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useContextMenu, useDragAndDrop, useFlowPersistence } from "./DAGEditor.hooks";
+import { useContextMenu, useNodePlacement, useFlowPersistence, withTaskDefinition } from "./DAGEditor.hooks";
 import { DAGToolbar } from "./DAGEditor.panels";
 import { TaskSidebar } from "./DAGEditor.sidebar";
 import WorkflowTaskEditor from "./WorkflowTaskEditor";
+import WorkflowTaskPicker from "./WorkflowTaskPicker";
 import "./DAGEditor.css";
-
-function withTaskDefinition(node: Node, job: JobInfo): Node {
-  const precondition = job.config?.type === "CONDITION" ? job.config.condition : node.data.precondition;
-  return {
-    ...node,
-    data: {
-      ...node.data,
-      jobId: job.id,
-      label: job.name,
-      taskType: job.type,
-      description: job.description,
-      config: job.config,
-      subject: job.subject,
-      precondition,
-    },
-  };
-}
 
 function CanvasNotice({ loadFailed, retry }: { loadFailed: boolean; retry: () => void }) {
   const { t } = useTranslation();
@@ -116,10 +99,10 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
     t,
     onOpenNodeEdit: setEditingId,
   });
-  const dnd = useDragAndDrop({ reactFlowInstance, setNodes });
+  const placement = useNodePlacement({ reactFlowInstance, setNodes, flowRef });
 
   // Loads a persisted FlowGraph onto the canvas on mount + serializes/saves on demand.
-  const { handleSave, isLoading, loadFailed, retry, saving, canSave } = useFlowPersistence({
+  const { handleSave, isLoading, loadFailed, retry, saving, canSave, isDag } = useFlowPersistence({
     workflowId,
     nodes,
     edges,
@@ -129,6 +112,16 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
     t,
   });
   const hasNodes = nodes.length > 0;
+  const addExistingTask = (
+    <WorkflowTaskPicker
+      key={workflowId}
+      workflowId={workflowId}
+      isDag={isDag}
+      disabled={!reactFlowInstance}
+      placed={new Set(nodes.map((node) => node.data.jobId))}
+      onAdd={placement.addExistingTask}
+    />
+  );
 
   // Node bounds become measurable shortly after async restoration (and after
   // a theme changes typography). Fit once at that stable point.
@@ -162,8 +155,8 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
             onPaneClick={ctx.closeContextMenu}
             onNodeDoubleClick={(_e, node) => setEditingId(node.id)}
             onInit={setReactFlowInstance}
-            onDragOver={dnd.onDragOver}
-            onDrop={canSave ? dnd.onDrop : undefined}
+            onDragOver={placement.onDragOver}
+            onDrop={canSave ? placement.onDrop : undefined}
             toolbar={
               <DAGToolbar
                 embedded={embedded}
@@ -172,6 +165,7 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
                 saving={saving}
                 taskListOpen={taskListOpen}
                 onToggleTaskList={() => setTaskListOpen((open) => !open)}
+                addExistingTask={addExistingTask}
               />
             }
             emptyContent={!isLoading && !hasNodes ? <CanvasNotice loadFailed={loadFailed} retry={retry} /> : undefined}

@@ -80,8 +80,11 @@ same task editor inside the workflow tab. The canvas stays mounted so Back
 to Canvas restores its viewport and graph draft. Editors for the same task
 share a workspace-scoped draft. Save updates the task definition. Save
 Canvas writes graph structure only and skips an unchanged graph. New nodes
-need a saved task ID before their placement can be saved. Workflow settings
-send their respective fields without writing the graph.
+need a saved task ID before their placement can be saved. The canvas's Add
+Existing Task picker shows saved tasks assigned to the current workflow
+that are absent from the graph draft. Adding a task creates a vertex in
+the draft, and Save Canvas persists its placement. Workflow settings send
+their respective fields without writing the graph.
 
 Run skips the task update when the draft is clean. A changed draft is saved
 once before submission. The editor locks both actions across tabs for the
