@@ -3,6 +3,7 @@ import type { JobFlow, ExecutionConfig, JobFlowDag, JobInfo } from "@/types/enti
 import type { FlowGraph } from "@/types/flow";
 import { definitionRef, getJobInfosByIds } from "@/api/job";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
+import type { AxiosRequestConfig } from "axios";
 
 function isFlowGraph(flow: JobFlow["flow"]): flow is FlowGraph {
   return !!flow && "nodes" in flow;
@@ -88,8 +89,11 @@ function mapVertexIds(nodeIds: string[]): Map<string, number> {
 }
 
 /** Fetch a workflow definition by id. */
-export function getJobFlow(id: string | number): Promise<JobFlow> {
-  return http.get<JobFlow>(`/jobFlow/get/${definitionRef(id)}`);
+export function getJobFlow(
+  id: string | number,
+  options?: Pick<AxiosRequestConfig, "suppressErrorToast">,
+): Promise<JobFlow> {
+  return http.get<JobFlow>(`/jobFlow/get/${definitionRef(id)}`, options);
 }
 
 export async function getFlowGraph(id: string | number): Promise<FlowGraph> {

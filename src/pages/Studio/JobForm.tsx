@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Flex, Spin } from "antd";
 import { useTranslation } from "react-i18next";
 import { useJobStore } from "@/stores/jobStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { CanvasTaskRunContext } from "@/api/taskRun";
 import type { JobInfo } from "@/types/entities";
 import TaskEditor from "./TaskEditor";
 
@@ -11,6 +13,7 @@ interface JobFormProps {
   nodeId: string;
   initialDraft?: JobInfo;
   fixedWorkflow?: boolean;
+  canvasRunContext?: CanvasTaskRunContext;
   onSaved?: (task: JobInfo) => void;
   parametersOpen?: boolean;
   onCloseParameters?: () => void;
@@ -20,6 +23,7 @@ export default function JobForm({
   nodeId,
   initialDraft,
   fixedWorkflow,
+  canvasRunContext,
   onSaved,
   parametersOpen,
   onCloseParameters,
@@ -70,9 +74,11 @@ export default function JobForm({
       initialTask={initialDraft ?? (result && "task" in result ? result.task : null)}
       draftId={initialDraft ? nodeId : undefined}
       fixedWorkflow={fixedWorkflow}
+      canvasRunContext={canvasRunContext}
       saveTask={async (task) => {
+        const workspaceId = useWorkspaceStore.getState().currentId;
         const saved = await saveJobInfo(nodeId, task);
-        onSaved?.(saved);
+        if (workspaceId === useWorkspaceStore.getState().currentId) onSaved?.(saved);
         return saved;
       }}
       parametersOpen={parametersOpen}

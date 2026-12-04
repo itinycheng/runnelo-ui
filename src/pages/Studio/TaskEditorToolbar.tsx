@@ -17,12 +17,55 @@ interface TaskEditorToolbarProps {
   taskType?: JobType;
   hasCode: boolean;
   dirty: boolean;
-  saving: boolean;
+  action: TaskActionsProps;
   panel: TaskEditorPanel | null;
   panelId: string;
-  onSave: () => void;
   onFormat?: () => void;
   onPanel: (panel: TaskEditorPanel) => void;
+}
+
+interface TaskActionsProps {
+  saving: boolean;
+  running: boolean;
+  busy: boolean;
+  canSave: boolean;
+  runDisabledReason?: string;
+  onRun: () => void;
+  onSave: () => void;
+}
+
+function TaskActions({ action, dirty }: { action: TaskActionsProps; dirty: boolean }) {
+  const { t } = useTranslation();
+  const runDisabled = action.busy || Boolean(action.runDisabledReason);
+  const runHint = action.runDisabledReason
+    ? t(`taskEditor.${action.runDisabledReason}`)
+    : t(dirty ? "taskEditor.saveAndRun" : "taskEditor.runHint");
+  return (
+    <>
+      <Tooltip trigger={["hover", "focus"]} title={runHint}>
+        <Button
+          type="text"
+          aria-disabled={runDisabled}
+          loading={action.running}
+          icon={<PlayCircleOutlined aria-hidden />}
+          onClick={runDisabled ? undefined : action.onRun}
+        >
+          {t("taskEditor.run")}
+        </Button>
+      </Tooltip>
+      <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.saveHint")}>
+        <Button
+          type="text"
+          aria-disabled={action.busy || !action.canSave}
+          icon={<SaveOutlined aria-hidden />}
+          loading={action.saving}
+          onClick={action.busy || !action.canSave ? undefined : action.onSave}
+        >
+          {t("common.save")}
+        </Button>
+      </Tooltip>
+    </>
+  );
 }
 
 function TaskPanelControls({
@@ -68,41 +111,17 @@ export function TaskEditorToolbar({
   taskType,
   hasCode,
   dirty,
-  saving,
+  action,
   panel,
   panelId,
-  onSave,
   onFormat,
   onPanel,
 }: TaskEditorToolbarProps) {
   const { t } = useTranslation();
-  const runUnavailable = t("taskEditor.runUnavailable");
   return (
     <Flex wrap align="start" gap={8} className="task-editor-toolbar">
       <Flex wrap align="center" gap={2}>
-        <Tooltip
-          trigger={["hover", "focus"]}
-          title={
-            dirty ? (
-              <>
-                {t("taskEditor.saveAndRun")}
-                <br />
-                {runUnavailable}
-              </>
-            ) : (
-              runUnavailable
-            )
-          }
-        >
-          <Button type="text" aria-disabled="true" icon={<PlayCircleOutlined aria-hidden />}>
-            {t("taskEditor.run")}
-          </Button>
-        </Tooltip>
-        <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.saveHint")}>
-          <Button type="text" icon={<SaveOutlined aria-hidden />} loading={saving} onClick={onSave}>
-            {t("common.save")}
-          </Button>
-        </Tooltip>
+        <TaskActions action={action} dirty={dirty} />
         {onFormat && (
           <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.formatHint")}>
             <Button type="text" icon={<AlignLeftOutlined aria-hidden />} onClick={onFormat}>
@@ -126,7 +145,9 @@ export function TaskEditorToolbar({
         {dirty && (
           <Typography.Text type="secondary" className="task-editor-dirty" role="status">
             <span className="task-editor-dirty-label">{t("taskEditor.unsaved")}</span>
-            <span className="task-editor-touch-hint">{t("taskEditor.saveBeforeRun")}</span>
+            {!action.runDisabledReason && (
+              <span className="task-editor-touch-hint">{t("taskEditor.saveBeforeRun")}</span>
+            )}
           </Typography.Text>
         )}
       </Flex>

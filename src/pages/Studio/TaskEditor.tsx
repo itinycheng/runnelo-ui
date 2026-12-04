@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button, Empty, Flex, Form, Input, Typography, message } from "antd";
 import type { FormInstance } from "antd";
 import { CloseOutlined } from "@ant-design/icons";
@@ -8,12 +8,13 @@ import CodeEditor from "@/components/CodeEditor";
 import { KeyValueEditor } from "@/components/form";
 import { JOB_TYPE_DBTYPE, type JobType } from "@/constants/enums";
 import type { JobInfo } from "@/types/entities";
+import type { CanvasTaskRunContext } from "@/api/taskRun";
 import { TASK_RETRY_DEFAULTS } from "./JobForm.typeChange";
 import { TaskProperties } from "./TaskEditorFields";
 import TaskEditorOutput from "./TaskEditorOutput";
 import { TaskEditorToolbar, type TaskEditorPanel } from "./TaskEditorToolbar";
-import { taskPayload, taskFingerprint } from "./taskPayload";
 import { useSharedTaskDraft } from "./useSharedTaskDraft";
+import { useTaskEditorActions } from "./useTaskEditorActions";
 import "./TaskEditor.css";
 
 const sqlDialects: Partial<Record<JobType, SqlLanguage>> = {
@@ -23,10 +24,6 @@ const sqlDialects: Partial<Record<JobType, SqlLanguage>> = {
   FLINK_SQL: "sql",
 };
 const jarTypes: JobType[] = ["FLINK_JAR", "COMMON_JAR"];
-
-function draftFingerprint(values: JobInfo) {
-  return taskFingerprint(taskPayload(values));
-}
 
 function CodeField({
   value,
@@ -141,18 +138,17 @@ interface TaskEditorProps {
   saveTask: (task: JobInfo) => Promise<JobInfo>;
   draftId?: string;
   fixedWorkflow?: boolean;
+  canvasRunContext?: CanvasTaskRunContext;
   parametersOpen?: boolean;
   onCloseParameters?: () => void;
 }
 
-function useTaskEditor({ initialTask, saveTask, draftId, onCloseParameters }: TaskEditorProps) {
+function useTaskEditor({ initialTask, saveTask, draftId, canvasRunContext, onCloseParameters }: TaskEditorProps) {
   const { t } = useTranslation();
   const [form] = Form.useForm<JobInfo>();
   const shared = useSharedTaskDraft(form, initialTask, draftId);
-  const [saving, setSaving] = useState(false);
   const [panel, setPanel] = useState<TaskEditorPanel | null>(null);
   const [invalidField, setInvalidField] = useState<(string | number)[]>();
-  const inFlight = useRef(false);
   const [messageApi, contextHolder] = message.useMessage();
   const taskType = Form.useWatch("type", form) ?? shared.initialValues?.type;
   const sqlDialect = taskType && sqlDialects[taskType];
@@ -171,29 +167,14 @@ function useTaskEditor({ initialTask, saveTask, draftId, onCloseParameters }: Ta
     setInvalidField([...invalid.name]);
   };
 
-  const save = async () => {
-    if (inFlight.current) return;
-    if (shared.baseline === draftFingerprint(form.getFieldsValue(true))) {
-      void messageApi.info(t("taskForm.noChanges"));
-      return;
-    }
-    if (!shared.beginSave()) return;
-    inFlight.current = true;
-    setSaving(true);
-    try {
-      await form.validateFields();
-      const submitted = taskPayload(form.getFieldsValue(true));
-      const saved = await saveTask(submitted);
-      shared.finishSave(saved, submitted);
-      void messageApi.success(t("common.saveSuccess"));
-    } catch (error) {
-      shared.finishSave();
-      if (error && typeof error === "object" && "errorFields" in error) showValidationError();
-    } finally {
-      inFlight.current = false;
-      setSaving(false);
-    }
-  };
+  const actions = useTaskEditorActions({
+    form,
+    shared,
+    saveTask,
+    canvas: canvasRunContext,
+    messageApi,
+    onInvalid: showValidationError,
+  });
 
   const formatSql = () => {
     const code = form.getFieldValue("subject");
@@ -218,13 +199,12 @@ function useTaskEditor({ initialTask, saveTask, draftId, onCloseParameters }: Ta
   return {
     form,
     ...shared,
-    saving: saving || shared.savingElsewhere,
+    ...actions,
     panel,
     setPanel,
     taskType,
     sqlDialect,
     contextHolder,
-    save,
     formatSql,
   };
 }
@@ -232,20 +212,8 @@ function useTaskEditor({ initialTask, saveTask, draftId, onCloseParameters }: Ta
 export default function TaskEditor(props: TaskEditorProps) {
   const id = useId();
   const state = useTaskEditor(props);
-  const {
-    form,
-    initialValues,
-    saving,
-    dirty,
-    panel,
-    setPanel,
-    taskType,
-    sqlDialect,
-    contextHolder,
-    save,
-    formatSql,
-    publish,
-  } = state;
+  const { form, initialValues, dirty, panel, setPanel, taskType, sqlDialect, contextHolder, formatSql, publish } =
+    state;
   const hasCode = Boolean(sqlDialect || taskType === "SHELL");
   const visiblePanel = props.parametersOpen ? "parameters" : hasCode || panel !== "properties" ? panel : null;
   const togglePanel = (next: TaskEditorPanel | null) => {
@@ -267,10 +235,9 @@ export default function TaskEditor(props: TaskEditorProps) {
         taskType={taskType}
         hasCode={hasCode}
         dirty={dirty}
-        saving={saving}
+        action={state.toolbarActions}
         panel={visiblePanel}
         panelId={`${id}-side`}
-        onSave={() => void save()}
         onFormat={sqlDialect ? formatSql : undefined}
         onPanel={togglePanel}
       />
@@ -297,7 +264,13 @@ export default function TaskEditor(props: TaskEditorProps) {
           onClose={() => togglePanel(null)}
         />
       </div>
-      <TaskEditorOutput showResults={Boolean(taskType && JOB_TYPE_DBTYPE[taskType])} />
+      <TaskEditorOutput
+        key={JSON.stringify([state.workspaceId, state.taskId, state.submission?.sequence])}
+        workspaceId={state.workspaceId}
+        taskId={state.taskId}
+        submission={state.submission?.snapshot}
+        showResults={Boolean(taskType && JOB_TYPE_DBTYPE[taskType])}
+      />
     </Form>
   );
 }

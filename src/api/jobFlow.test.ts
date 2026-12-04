@@ -2,7 +2,10 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
 import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
 import { workflowHandlers } from "@/mocks/handlers/job";
+import { runHandlers } from "@/mocks/handlers/run";
 import { createJobInfo, getJobInfo, listJobsForFlow } from "./job";
+import { getJobRunLog, getTaskRuns } from "./run";
+import { resolveTaskRunTarget, submitTaskRun } from "./taskRun";
 import { jobTreeStore } from "@/mocks/data/jobTree";
 import {
   createJobFlow,
@@ -17,7 +20,7 @@ import {
   previewCron,
 } from "./jobFlow";
 
-const server = setupServer(...jobFlowHandlers, ...workflowHandlers);
+const server = setupServer(...jobFlowHandlers, ...workflowHandlers, ...runHandlers);
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterAll(() => server.close());
 
@@ -119,5 +122,44 @@ it("writes only graph structure and preserves legacy layouts and conditions", as
       }),
     ],
     edges: [],
+  });
+});
+
+it("runs only the selected task in a saved DAG or legacy task list", async () => {
+  const flowId = await createJobFlow({ name: "scheduled-dag", type: "JOB_FLOW" });
+  const task = await createJobInfo({ name: "selected", flowId, type: "SHELL", execMode: "BATCH", routeUrl: [1] });
+  const other = await createJobInfo({ ...task, name: "upstream" });
+  await startSchedule(flowId);
+  await updateFlowGraph(flowId, {
+    nodes: [
+      { id: "71", jobId: other.id, taskType: "SHELL", label: other.name, x: 0, y: 0 },
+      { id: "72", jobId: task.id, taskType: "SHELL", label: task.name, x: 100, y: 0 },
+    ],
+    edges: [{ id: "edge", source: "71", target: "72", status: "success" }],
+  });
+  const canvas = { workflowId: flowId, vertexId: "72", pendingPlacement: false };
+  await expect(resolveTaskRunTarget(task, { ...canvas, vertexId: "71" })).rejects.toMatchObject({
+    reason: "runNeedsPlacement",
+  });
+  const target = await resolveTaskRunTarget(task, canvas);
+  expect(target.startJobId).toBe(72);
+  await submitTaskRun(target);
+  const { data } = await getTaskRuns(task.id!, 1);
+  expect(data).toEqual([expect.objectContaining({ jobId: String(task.id), name: "selected" })]);
+  expect(data[0].id).not.toBe(String(flowId));
+  await expect(getJobRunLog(data[0].id)).resolves.toMatchObject({
+    content: expect.stringContaining("selected: SUCCESS"),
+  });
+  await expect(getTaskRuns(other.id!, 1)).resolves.toMatchObject({ total: 0 });
+
+  const listId = await createJobFlow({ name: "legacy-list", type: "JOB_LIST" });
+  const listTask = await createJobInfo({ ...task, name: "list task", flowId: listId });
+  await expect(resolveTaskRunTarget(listTask)).rejects.toMatchObject({ reason: "runNeedsOnline" });
+  await stopSchedule(listId);
+  const listTarget = await resolveTaskRunTarget(listTask);
+  expect(listTarget.startJobId).toBe(listTask.id);
+  await submitTaskRun(listTarget);
+  await expect(getTaskRuns(listTask.id!, 1)).resolves.toMatchObject({
+    data: [expect.objectContaining({ jobId: String(listTask.id) })],
   });
 });

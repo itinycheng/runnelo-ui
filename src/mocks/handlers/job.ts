@@ -92,8 +92,12 @@ export function ensureMockJobsForFlow(flowId: number): JobInfo[] {
   return owned.slice(0, DEMO_FLOW_TASKS.length);
 }
 
+export function findStoredMockJobInfo(id: number): JobInfo | undefined {
+  return jobInfoStore.get(id) ?? seededJobInfos().find((job) => job.id === id);
+}
+
 function findMockJobInfo(id: number): JobInfo {
-  return jobInfoStore.get(id) ?? seededJobInfos().find((job) => job.id === id) ?? defaultJobInfo(id);
+  return findStoredMockJobInfo(id) ?? defaultJobInfo(id);
 }
 
 export const workflowHandlers: RequestHandler[] = [

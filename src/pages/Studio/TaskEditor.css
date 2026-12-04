@@ -158,6 +158,22 @@
   display: none;
 }
 
+.task-editor-run-summary,
+.task-editor-run-row,
+.task-editor-run-log {
+  padding-block: 4px;
+}
+
+.task-editor-run-row {
+  border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+
+.task-editor-run-log {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 @container (max-width: 960px) {
   .task-editor-side {
     position: absolute;

@@ -4,6 +4,7 @@ import { ipageToPaginated, toPageParams, type IPage, type PaginatedResponse } fr
 import {
   adaptFlowRun,
   adaptFlowRunDetail,
+  adaptJobRun,
   adaptRunLog,
   type LegacyFlowRunDto,
   type LegacyJobRunDto,
@@ -99,7 +100,19 @@ export function killFlowRun(id: string): Promise<FlowRun> {
     .then(() => http.get<LegacyFlowRunDto>(`/jobFlowRun/get/${id}`).then(adaptFlowRun));
 }
 
+/** Page server-filtered execution records for a single task definition. */
+export async function getTaskRuns(taskId: number, page: number, signal?: AbortSignal) {
+  const result = await http.get<IPage<LegacyJobRunDto>>("/jobRun/page", {
+    params: { ...toPageParams({ page, pageSize: 10 }), jobId: taskId, sort: "-id" },
+    signal,
+    suppressErrorToast: true,
+  });
+  return ipageToPaginated({ ...result, records: result.records.map(adaptJobRun) });
+}
+
 /** Log for a single node-level job run. */
-export function getJobRunLog(jobRunId: string): Promise<RunLog> {
-  return http.get<LegacyJobRunDto>(`/jobRun/get/${jobRunId}`).then(adaptRunLog);
+export function getJobRunLog(jobRunId: string, signal?: AbortSignal): Promise<RunLog> {
+  return http
+    .get<LegacyJobRunDto>(`/jobRun/get/${jobRunId}`, { signal, suppressErrorToast: !!signal })
+    .then(adaptRunLog);
 }

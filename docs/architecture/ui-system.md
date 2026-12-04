@@ -58,8 +58,7 @@ and Shell use the available editor height without a separate status bar.
 Jar tasks show a path field and a compact form. Basic Properties and task
 Parameters share the task form and its save action. Task and workflow tabs
 both show the Schedule, Parameters, and Alerts rail. The editor side panel
-and collapsible output identify unavailable task history, execution output,
-and AI review services.
+identifies unavailable task change history and AI review services.
 
 Double-clicking a workflow node or choosing its Edit Node action opens the
 same task editor inside the workflow tab. The canvas stays mounted so Back
@@ -68,6 +67,19 @@ share a workspace-scoped draft. Save updates the task definition. Save
 Canvas writes graph structure only and skips an unchanged graph. New nodes
 need a saved task ID before their placement can be saved. Workflow settings
 send their respective fields without writing the graph.
+
+Run skips the task update when the draft is clean. A changed draft is saved
+once before submission. The editor locks both actions across tabs for the
+same workspace and task until submission finishes. For a saved workflow
+node, the legacy scheduler receives the persisted vertex ID. For a legacy
+task list, it receives the task definition ID. The workflow must be online
+or scheduling.
+
+The scheduler acknowledges a workflow ID and creates run records
+asynchronously. Studio opens task-filtered Run History after submission and
+shows the submitted execution settings separately. Selecting a history row
+loads logs by that execution's ID. The legacy scheduler provides logs and
+history but has no structured query results.
 
 ## Spacing and global rules
 

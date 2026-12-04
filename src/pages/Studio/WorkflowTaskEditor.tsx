@@ -58,7 +58,13 @@ export default function WorkflowTaskEditor({
         )}
       </Flex>
       <div className="workflow-task-editor-body">
-        <JobForm nodeId={opening.id} initialDraft={opening.draft} fixedWorkflow onSaved={onSaved} />
+        <JobForm
+          nodeId={opening.id}
+          initialDraft={opening.draft}
+          fixedWorkflow
+          canvasRunContext={{ workflowId, vertexId: node.id, pendingPlacement: Boolean(node.data.pendingPlacement) }}
+          onSaved={onSaved}
+        />
       </div>
     </Flex>
   );

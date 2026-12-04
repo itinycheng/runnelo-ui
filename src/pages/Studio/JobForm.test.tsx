@@ -1,11 +1,38 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@/app/queryClient";
+import { resolveTaskRunTarget, submitTaskRun } from "@/api/taskRun";
+import { getJobRunLog, getTaskRuns } from "@/api/run";
+import type * as taskRunApi from "@/api/taskRun";
+import type * as authStore from "@/stores/authStore";
 import JobForm from "./JobForm";
 import { typeChangeFields } from "./JobForm.typeChange";
 import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { useTaskDraftStore } from "@/stores/taskDraftStore";
 import type { JobInfo } from "@/types/entities";
+
+vi.mock("@/stores/authStore", async (importOriginal) => ({
+  ...(await importOriginal<typeof authStore>()),
+  useAuthPermissions: () => ["TASK_VIEW", "TASK_EDIT", "TASK_EXEC"],
+}));
+
+vi.mock("@/api/taskRun", async (importOriginal) => ({
+  ...(await importOriginal<typeof taskRunApi>()),
+  resolveTaskRunTarget: vi.fn().mockResolvedValue({ flowId: 3, startJobId: 1 }),
+  submitTaskRun: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock("@/api/run", () => ({
+  getTaskRuns: vi.fn().mockResolvedValue({
+    data: [{ id: "87", jobId: "10", status: "SUCCESS" }],
+    total: 1,
+    page: 1,
+    pageSize: 10,
+  }),
+  getJobRunLog: vi.fn().mockResolvedValue({ id: "87", content: "Output of run 87" }),
+}));
 
 vi.mock("@/api/picker", () => ({
   listWorkers: vi.fn().mockResolvedValue([{ id: 1, name: "w", ip: "10.0.0.1", port: "80", status: "ACTIVE" }]),
@@ -105,6 +132,42 @@ describe("JobForm saving", () => {
     await waitFor(() => expect(saveJobInfo).toHaveBeenCalledTimes(2));
     expect(saveJobInfo).toHaveBeenLastCalledWith("10", expect.objectContaining({ name: "second edit" }));
   });
+});
+
+it("runs clean tasks directly, saves dirty tasks once, and opens logs by the selected run ID", async () => {
+  const submit = vi.mocked(submitTaskRun);
+  const save = vi.mocked(useJobStore.getState().saveJobInfo);
+  render(
+    <QueryClientProvider client={queryClient}>
+      <JobForm nodeId="10" />
+    </QueryClientProvider>,
+  );
+  const run = await screen.findByRole("button", { name: "Run" });
+  fireEvent.click(run);
+  const historyRow = await screen.findByRole("button", { name: "Run #87" });
+  expect(save).not.toHaveBeenCalled();
+  expect(submit).toHaveBeenCalledExactlyOnceWith({ flowId: 3, startJobId: 1 });
+  expect(getTaskRuns).toHaveBeenCalledWith(10, 1, expect.any(AbortSignal));
+  expect(getJobRunLog).not.toHaveBeenCalled();
+  fireEvent.click(historyRow);
+  expect(await screen.findByText("Output of run 87")).toBeInTheDocument();
+  expect(getJobRunLog).toHaveBeenCalledWith("87", expect.any(AbortSignal));
+
+  fireEvent.change(screen.getByRole("textbox", { name: "code-editor" }), { target: { value: "SELECT 2" } });
+  save.mockRejectedValueOnce(new Error("save failed"));
+  fireEvent.click(run);
+  await screen.findByText("Could not save the task. Run was not submitted.");
+  expect(submit).toHaveBeenCalledTimes(1);
+
+  submit.mockRejectedValueOnce(new Error("run failed"));
+  fireEvent.click(run);
+  await screen.findByText("Could not confirm the run submission. Check Run History before retrying.");
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save.mock.invocationCallOrder[1]).toBeLessThan(submit.mock.invocationCallOrder[1]);
+  fireEvent.click(run);
+  await waitFor(() => expect(submit).toHaveBeenCalledTimes(3));
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(resolveTaskRunTarget).toHaveBeenLastCalledWith(expect.objectContaining({ subject: "SELECT 2" }), undefined);
 });
 
 it("shares a task draft between Explorer and workflow hosts", async () => {

@@ -1,7 +1,8 @@
 import { http as mswHttp, delay, type RequestHandler } from "msw";
 import { fail, ok } from "@/mocks/lib/response";
 import { jobTreeStore, nextDefinitionRef, recordPlacement } from "@/mocks/data/jobTree";
-import { ensureMockJobsForFlow } from "@/mocks/handlers/job";
+import { ensureMockJobsForFlow, findStoredMockJobInfo } from "@/mocks/handlers/job";
+import { recordMockTaskRun } from "@/mocks/handlers/run";
 import type { JobFlow, JobFlowDag } from "@/types/entities";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
 
@@ -65,6 +66,26 @@ function allFlows(): JobFlow[] {
     .map((node) => ({ ...ensureFlow(node.refId ?? numId(node.id)), name: node.name }));
   const seededIds = new Set(seeded.map((flow) => flow.id));
   return [...seeded, ...[...store.values()].filter((flow) => !seededIds.has(flow.id))];
+}
+
+function runSelectedMockTask(workspaceId: string | null, flowId: number, startJobId?: number) {
+  if (startJobId == null) {
+    return fail(1001, "任务未保存到工作流");
+  }
+  const flow = ensureFlow(flowId, true);
+  if (flow.status !== "ONLINE" && flow.status !== "SCHEDULING") {
+    return fail(1001, "工作流未上线");
+  }
+  const jobId =
+    flow.type === "JOB_LIST"
+      ? startJobId
+      : flow.flow && "vertices" in flow.flow
+        ? flow.flow.vertices.find((vertex) => vertex.id === startJobId)?.jobId
+        : undefined;
+  const job = jobId == null ? undefined : findStoredMockJobInfo(jobId);
+  if (!job || job.flowId !== flowId) return fail(1001, "任务未保存到工作流");
+  recordMockTaskRun(workspaceId, flow, job);
+  return ok(flowId);
 }
 
 export const jobFlowHandlers: RequestHandler[] = [
@@ -149,8 +170,19 @@ export const jobFlowHandlers: RequestHandler[] = [
     return ok(flow.id);
   }),
 
-  mswHttp.post("/api/jobFlow/schedule/runOnce/:id", async () => {
+  mswHttp.post("/api/jobFlow/schedule/runOnce/:id", async ({ params, request }) => {
     await delay(200);
+    const payload = await request.text();
+    const body = (payload ? JSON.parse(payload) : null) as {
+      config?: { strategy?: string; startJobId?: number };
+    } | null;
+    if (body?.config?.strategy === "ONLY_CUR_JOB") {
+      return runSelectedMockTask(
+        request.headers.get("X-Workspace-Id"),
+        numId(params.id as string),
+        body.config.startJobId,
+      );
+    }
     return ok(nextDefinitionRef()); // fake flowRunId
   }),
 

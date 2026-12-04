@@ -1,0 +1,134 @@
+import { useRef, useState } from "react";
+import type { FormInstance } from "antd";
+import type { MessageInstance } from "antd/es/message/interface";
+import { useTranslation } from "react-i18next";
+import { resolveTaskRunTarget, submitTaskRun, TaskRunUnavailable, type CanvasTaskRunContext } from "@/api/taskRun";
+import { queryKeys } from "@/api/queryKeys";
+import { queryClient } from "@/app/queryClient";
+import { useAuthPermissions } from "@/stores/authStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { hasPermission } from "@/utils/permission";
+import type { JobInfo } from "@/types/entities";
+import { taskFingerprint, taskPayload } from "./taskPayload";
+import type { useSharedTaskDraft } from "./useSharedTaskDraft";
+
+interface TaskActionsOptions {
+  form: FormInstance<JobInfo>;
+  shared: ReturnType<typeof useSharedTaskDraft>;
+  saveTask: (task: JobInfo) => Promise<JobInfo>;
+  canvas?: CanvasTaskRunContext;
+  messageApi: MessageInstance;
+  onInvalid: () => void;
+}
+
+type Action = "save" | "run";
+
+function useTaskActionPermissions(shared: TaskActionsOptions["shared"], canvas?: CanvasTaskRunContext) {
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
+  const permissions = useAuthPermissions();
+  const canSave = hasPermission(permissions, "TASK_EDIT");
+  const canRun = hasPermission(permissions, "TASK_EXEC");
+  return {
+    workspaceId,
+    canSave,
+    runDisabledReason:
+      workspaceId == null || !canRun || (shared.dirty && !canSave)
+        ? "runPermission"
+        : shared.taskId == null || canvas?.pendingPlacement
+          ? "runNeedsPlacement"
+          : undefined,
+  } as const;
+}
+
+async function validateTask(form: FormInstance<JobInfo>, onInvalid: () => void) {
+  try {
+    await form.validateFields();
+    return true;
+  } catch {
+    onInvalid();
+    return false;
+  }
+}
+
+export function useTaskEditorActions({ form, shared, saveTask, canvas, messageApi, onInvalid }: TaskActionsOptions) {
+  const { t } = useTranslation();
+  const { workspaceId, canSave, runDisabledReason } = useTaskActionPermissions(shared, canvas);
+  const [activeAction, setActiveAction] = useState<Action>();
+  const [submission, setSubmission] = useState<{ sequence: number; snapshot: JobInfo }>();
+  const inFlight = useRef(false);
+  const inWorkspace = () => workspaceId === useWorkspaceStore.getState().currentId;
+  const getSnapshot = () => taskPayload(form.getFieldsValue(true));
+
+  const persist = async (submitted: JobInfo, action: Action) => {
+    try {
+      const saved = await saveTask(submitted);
+      shared.finishSave(saved, submitted, action === "run");
+      if (action === "save" && inWorkspace()) void messageApi.success(t("common.saveSuccess"));
+      return saved;
+    } catch {
+      if (action === "run" && inWorkspace()) void messageApi.error(t("taskEditor.saveBeforeRunFailed"));
+    }
+  };
+
+  const run = async (submitted: JobInfo, dirty: boolean) => {
+    try {
+      const target = await resolveTaskRunTarget(submitted, canvas);
+      if (!inWorkspace()) return;
+      const saved = dirty ? await persist(submitted, "run") : submitted;
+      if (!saved || !inWorkspace()) return;
+      if (saved.id !== submitted.id || saved.flowId !== target.flowId)
+        throw new TaskRunUnavailable("runNeedsPlacement");
+      await submitTaskRun(target);
+      if (!inWorkspace() || saved.id == null) return;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.runs.task(workspaceId, saved.id) });
+      setSubmission((current) => ({ sequence: (current?.sequence ?? 0) + 1, snapshot: submitted }));
+    } catch (error) {
+      if (!inWorkspace()) return;
+      void messageApi.error(
+        t(error instanceof TaskRunUnavailable ? `taskEditor.${error.reason}` : "taskEditor.runFailed"),
+      );
+    }
+  };
+
+  const perform = async (action: Action, dirty: boolean) => {
+    if (dirty && !(await validateTask(form, onInvalid))) return;
+    if (!inWorkspace()) return;
+    const submitted = getSnapshot();
+    if (action === "save") await persist(submitted, action);
+    else await run(submitted, dirty);
+  };
+
+  const apply = async (action: Action) => {
+    if (inFlight.current || !inWorkspace()) return;
+    const dirty = shared.baseline !== taskFingerprint(getSnapshot());
+    if (action === "run" ? runDisabledReason || (dirty && !canSave) : !canSave) return;
+    if (action === "save" && !dirty) {
+      void messageApi.info(t("taskForm.noChanges"));
+      return;
+    }
+    if (!shared.beginSave()) return;
+    inFlight.current = true;
+    setActiveAction(action);
+    try {
+      await perform(action, dirty);
+    } finally {
+      shared.finishSave();
+      inFlight.current = false;
+      setActiveAction(undefined);
+    }
+  };
+
+  return {
+    toolbarActions: {
+      saving: activeAction === "save",
+      running: activeAction === "run",
+      busy: shared.savingElsewhere || Boolean(activeAction),
+      canSave,
+      runDisabledReason,
+      onSave: () => void apply("save"),
+      onRun: () => void apply("run"),
+    },
+    submission,
+    workspaceId,
+  };
+}

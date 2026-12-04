@@ -29,6 +29,8 @@ export const queryKeys = {
       ["workspace", workspaceId, "runs", "list", params] as const,
     detail: (workspaceId: number | null, runId: string | null) =>
       ["workspace", workspaceId, "runs", "detail", runId] as const,
+    task: (workspaceId: number | null, taskId: number, page?: number) =>
+      ["workspace", workspaceId, "runs", "task", taskId, ...(page == null ? [] : [page])] as const,
     log: (workspaceId: number | null, jobRunId: string) => ["workspace", workspaceId, "runs", "log", jobRunId] as const,
   },
 };

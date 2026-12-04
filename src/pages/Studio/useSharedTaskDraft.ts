@@ -52,7 +52,7 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
     return true;
   };
 
-  const finishSave = (saved?: JobInfo, submitted?: JobInfo) => {
+  const finishSave = (saved?: JobInfo, submitted?: JobInfo, keepLocked = false) => {
     if (workspaceId !== useWorkspaceStore.getState().currentId) return;
     if (!saved || !submitted || saved.id == null) {
       if (key) updateTaskDraft(key, (current) => current && { ...current, saving: false });
@@ -70,12 +70,21 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
     updateTaskDraft(savedKey, () => ({
       values: { ...values, id: saved.id, status: saved.status },
       baseline: taskFingerprint(submitted),
-      saving: false,
+      saving: keepLocked,
       saved,
     }));
   };
 
-  return { initialValues, baseline, dirty, savingElsewhere: entry?.saving ?? false, publish, beginSave, finishSave };
+  return {
+    taskId,
+    initialValues,
+    baseline,
+    dirty,
+    savingElsewhere: entry?.saving ?? false,
+    publish,
+    beginSave,
+    finishSave,
+  };
 }
 
 function currentFingerprint(values: JobInfo) {
