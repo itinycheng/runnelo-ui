@@ -125,8 +125,26 @@ function invalidateDefinitions(): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(activeWorkspaceId()) });
 }
 
-async function saveTaskSettings(taskId: number | undefined, flow: Partial<JobFlow>, workspaceId: number | null) {
-  if (taskId == null) throw new Error("Save the task before editing its settings.");
+const taskWrites = new Map<string, Promise<unknown>>();
+
+/** Settings read and merge the persisted task before writing, so serialize them with editor saves. */
+function writeTask<T>(workspaceId: number | null, taskId: number, save: () => Promise<T>): Promise<T> {
+  const key = `${workspaceId}:${taskId}`;
+  const token = localStorage.getItem(STORAGE_KEYS.token);
+  const perform = () => {
+    if (workspaceId !== activeWorkspaceId() || token !== localStorage.getItem(STORAGE_KEYS.token)) {
+      throw new Error("The workspace or session changed before the task could be saved");
+    }
+    return save();
+  };
+  const write = (taskWrites.get(key) ?? Promise.resolve()).then(perform, perform);
+  taskWrites.set(key, write);
+  return write.finally(() => {
+    if (taskWrites.get(key) === write) taskWrites.delete(key);
+  });
+}
+
+async function saveTaskSettings(taskId: number, flow: Partial<JobFlow>, workspaceId: number | null) {
   const job = (await getJobInfo(taskId)) as MockTaskJobInfo;
   if (workspaceId !== activeWorkspaceId()) return;
   const settings = { ...taskSettingsAsFlow(job), ...flow };
@@ -467,7 +485,10 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
   saveJobInfo: async (nodeId, info) => {
     const node = findTaskEditorNode(get(), nodeId);
     const workspaceId = activeWorkspaceId();
-    const saved = info.id ? await updateJobInfo(info) : await createJobInfo(info, node?.pid);
+    const saved =
+      info.id == null
+        ? await createJobInfo(info, node?.pid)
+        : await writeTask(workspaceId, info.id, () => updateJobInfo(info));
     if (workspaceId !== activeWorkspaceId()) return saved;
     const patch: Partial<JobTreeNode> = {
       name: saved.name,
@@ -489,7 +510,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
   },
 
   loadJobFlow: async (nodeId) => {
-    const node = findNodeById(get().treeData, nodeId);
+    const node = findTaskEditorNode(get(), nodeId);
     if (node && node.refId == null) return null;
     try {
       const id = String(node?.refId ?? nodeId);
@@ -509,7 +530,9 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     const workspaceId = activeWorkspaceId();
     const node = findTaskEditorNode(get(), nodeId);
     if (node?.kind === "task") {
-      return saveTaskSettings(node.refId, flow, workspaceId);
+      const taskId = node.refId;
+      if (taskId == null) throw new Error("Save the task before editing its settings.");
+      return writeTask(workspaceId, taskId, () => saveTaskSettings(taskId, flow, workspaceId));
     }
     const definition = newWorkflowDefinition(flow);
     if (definition) {

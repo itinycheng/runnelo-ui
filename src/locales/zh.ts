@@ -353,6 +353,7 @@ const zh = {
   },
 
   sidePanel: {
+    settingsLoadFailed: "无法加载设置。",
     saveSchedule: "保存调度",
     saveParameters: "保存参数",
     saveAlerts: "保存告警",
@@ -803,6 +804,17 @@ const zh = {
     searchTable: "搜索库 / 表",
     selectDatasourceForTables: "选择数据源以浏览其中的库表",
     noDatabases: "未找到库",
+  },
+
+  studioClose: {
+    title: "关闭「{{name}}」？",
+    task: "任务改动 · {{name}}",
+    canvas: "画布改动",
+    canvasUnsaved: "画布未保存",
+    saveAndClose: "保存并关闭",
+    discard: "放弃",
+    busy: "请等待当前的保存或运行提交完成。",
+    failed: "有改动未能保存。标签和未保存的内容仍然保留。",
   },
 
   studioCreate: {

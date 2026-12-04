@@ -5,6 +5,7 @@ import { ConfigProvider, Tabs, type TabsProps, type ThemeConfig } from "antd";
 import {
   cloneElement,
   useId,
+  useMemo,
   useState,
   type CSSProperties,
   type HTMLAttributes,
@@ -18,6 +19,8 @@ import { TaskIcon } from "@/components/TaskIcon";
 import { useJobStore, type OpenTab } from "@/stores/jobStore";
 import JobTabWrapper from "./JobTabWrapper";
 import StudioCreateButton from "./StudioCreateButton";
+import CloseStudioTabDialog from "./CloseStudioTabDialog";
+import { createTabChangeStore, StudioTabContext, useTabChanges } from "./studioTabChanges";
 import "./StudioTabs.css";
 
 const tabTheme: ThemeConfig = {
@@ -104,9 +107,19 @@ function StudioTabBar({
   );
 }
 
-function StudioTabLabel({ tab }: { tab: OpenTab }) {
+type TabChangeStore = ReturnType<typeof createTabChangeStore>;
+
+function StudioTabLabel({
+  tab,
+  store,
+  onClose,
+}: {
+  tab: OpenTab;
+  store: TabChangeStore;
+  onClose: (key: string) => void;
+}) {
   const { t } = useTranslation();
-  const closeTab = useJobStore((state) => state.closeTab);
+  const dirty = Object.values(useTabChanges(store, tab.key)).some((change) => change.dirty);
 
   return (
     <span className="studio-tab-label">
@@ -114,6 +127,14 @@ function StudioTabLabel({ tab }: { tab: OpenTab }) {
       <span className="studio-tab-name" title={tab.node.name}>
         {tab.node.name}
       </span>
+      {dirty && (
+        <span
+          className="studio-tab-dirty"
+          role="img"
+          aria-label={t("taskEditor.unsaved")}
+          title={t("taskEditor.unsaved")}
+        />
+      )}
       <button
         type="button"
         className="studio-tab-close"
@@ -122,7 +143,7 @@ function StudioTabLabel({ tab }: { tab: OpenTab }) {
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
-          closeTab(tab.key);
+          onClose(tab.key);
         }}
       >
         <CloseOutlined aria-hidden />
@@ -131,9 +152,20 @@ function StudioTabLabel({ tab }: { tab: OpenTab }) {
   );
 }
 
-function StudioTabPanel({ tab, active, id }: { tab: OpenTab; active: boolean; id: string }) {
+function StudioTabPanel({
+  tab,
+  active,
+  id,
+  store,
+}: {
+  tab: OpenTab;
+  active: boolean;
+  id: string;
+  store: TabChangeStore;
+}) {
   const [visited, setVisited] = useState(active);
   if (active && !visited) setVisited(true);
+  const context = useMemo(() => ({ store, key: tab.key }), [store, tab.key]);
 
   return (
     <div
@@ -144,7 +176,9 @@ function StudioTabPanel({ tab, active, id }: { tab: OpenTab; active: boolean; id
       tabIndex={active ? 0 : -1}
       hidden={!active}
     >
-      {visited && <JobTabWrapper node={tab.node} tabKey={tab.key} initialTask={tab.initialTask} />}
+      <StudioTabContext.Provider value={context}>
+        {visited && <JobTabWrapper node={tab.node} tabKey={tab.key} initialTask={tab.initialTask} />}
+      </StudioTabContext.Provider>
     </div>
   );
 }
@@ -160,9 +194,16 @@ export function StudioTabs({
 }) {
   const id = useId();
   const setActiveTab = useJobStore((state) => state.setActiveTab);
+  const [store] = useState(createTabChangeStore);
+  const [closingKey, setClosingKey] = useState<string>();
+  const closingTab = openTabs.find((tab) => tab.key === closingKey);
+  const onClose = (key: string) => {
+    if (Object.keys(store.getState()[key] ?? {}).length > 0) setClosingKey(key);
+    else useJobStore.getState().closeTab(key);
+  };
   const tabItems = openTabs.map((tab) => ({
     key: tab.key,
-    label: <StudioTabLabel tab={tab} />,
+    label: <StudioTabLabel tab={tab} store={store} onClose={onClose} />,
   }));
   // Keep panel order stable so moving a tab never restarts editor effects.
   const panelTabs = [...openTabs].sort((left, right) => left.key.localeCompare(right.key));
@@ -195,8 +236,16 @@ export function StudioTabs({
         />
         {panelTabs.length === 0 && emptyState}
         {panelTabs.map((tab) => (
-          <StudioTabPanel key={tab.key} tab={tab} active={tab.key === activeTabKey} id={id} />
+          <StudioTabPanel key={tab.key} tab={tab} active={tab.key === activeTabKey} id={id} store={store} />
         ))}
+        {closingTab && (
+          <CloseStudioTabDialog
+            key={closingTab.key}
+            store={store}
+            tab={closingTab}
+            onCancel={() => setClosingKey(undefined)}
+          />
+        )}
       </div>
     </ConfigProvider>
   );

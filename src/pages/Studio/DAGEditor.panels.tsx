@@ -1,4 +1,4 @@
-import { Button, Flex, Tooltip } from "antd";
+import { Button, Flex, Tooltip, Typography } from "antd";
 import { ArrowLeftOutlined, SaveOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -9,6 +9,7 @@ interface DAGToolbarProps {
   onSave: () => void;
   saving: boolean;
   canSave: boolean;
+  dirty: boolean;
   taskListOpen: boolean;
   onToggleTaskList: () => void;
   addExistingTask?: ReactNode;
@@ -19,6 +20,7 @@ export function DAGToolbar({
   onSave,
   saving,
   canSave,
+  dirty,
   taskListOpen,
   onToggleTaskList,
   addExistingTask,
@@ -29,6 +31,7 @@ export function DAGToolbar({
   return (
     <Flex
       wrap
+      align="center"
       className="workflow-canvas-toolbar"
       style={{
         background: "var(--ant-color-bg-elevated)",
@@ -47,6 +50,11 @@ export function DAGToolbar({
           {t("dag.saveCanvas")}
         </Button>
       </Tooltip>
+      {dirty && (
+        <Typography.Text type="secondary" className="app-meta-text">
+          {t("studioClose.canvasUnsaved")}
+        </Typography.Text>
+      )}
       {addExistingTask}
       <Tooltip title={t("dag.taskList")}>
         <Button type={taskListOpen ? "primary" : "text"} icon={<UnorderedListOutlined />} onClick={onToggleTaskList} />

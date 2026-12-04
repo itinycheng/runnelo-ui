@@ -91,26 +91,26 @@ export function useTaskEditorActions({ form, shared, saveTask, canvas, messageAp
   };
 
   const perform = async (action: Action, dirty: boolean) => {
-    if (dirty && !(await validateTask(form, onInvalid))) return;
-    if (!inWorkspace()) return;
+    if ((dirty && !(await validateTask(form, onInvalid))) || !inWorkspace()) return false;
     const submitted = getSnapshot();
-    if (action === "save") await persist(submitted, action);
-    else await run(submitted, dirty);
+    if (action === "run") return run(submitted, dirty).then(() => false);
+    const saved = await persist(submitted, action);
+    return saved?.id != null && inWorkspace() && taskFingerprint(getSnapshot()) === taskFingerprint(submitted);
   };
 
   const apply = async (action: Action) => {
-    if (inFlight.current || !inWorkspace()) return;
-    const dirty = shared.baseline !== taskFingerprint(getSnapshot());
-    if (action === "run" ? runDisabledReason || (dirty && !canSave) : !canSave) return;
+    if (inFlight.current || !inWorkspace()) return false;
+    const dirty = shared.readBaseline() !== taskFingerprint(getSnapshot());
+    if (action === "run" ? runDisabledReason || (dirty && !canSave) : !canSave) return false;
     if (action === "save" && !dirty) {
       void messageApi.info(t("taskForm.noChanges"));
-      return;
+      return true;
     }
-    if (!shared.beginSave()) return;
+    if (!shared.beginSave()) return false;
     inFlight.current = true;
     setActiveAction(action);
     try {
-      await perform(action, dirty);
+      return await perform(action, dirty);
     } finally {
       shared.finishSave();
       inFlight.current = false;
@@ -130,5 +130,6 @@ export function useTaskEditorActions({ form, shared, saveTask, canvas, messageAp
     },
     submission,
     workspaceId,
+    save: () => apply("save"),
   };
 }

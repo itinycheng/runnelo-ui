@@ -25,6 +25,15 @@ function matchesDefinition(node: JobTreeNode | undefined, target: DefinitionLink
   return node?.kind === target.kind && node.refId === target.refId;
 }
 
+function isActiveDefinition(
+  node: JobTreeNode | undefined,
+  target: DefinitionLinkTarget,
+  workspaceId: number | null,
+  loaded: boolean,
+) {
+  return loaded && (target.workspaceId ?? workspaceId) === workspaceId && matchesDefinition(node, target);
+}
+
 function getDefinitionToOpen(target: DefinitionLinkTarget) {
   const { openTabs, activeTabKey, selectedNode } = useJobStore.getState();
   const existing = openTabs.find((tab) => matchesDefinition(tab.node, target));
@@ -33,15 +42,20 @@ function getDefinitionToOpen(target: DefinitionLinkTarget) {
 }
 
 function useDefinitionDeepLink(activeNode: JobTreeNode | undefined) {
-  const { search } = useLocation();
+  const location = useLocation();
+  const { search } = location;
   const target = useMemo(() => parseDefinitionLink(search), [search]);
   const hasDefinition = new URLSearchParams(search).has("definition");
   const { loaded, workspaces, currentId, setCurrent } = useWorkspaceStore();
   const loadUserInfo = useAuthStore((state) => state.loadUserInfo);
   const selectNode = useJobStore((state) => state.selectNode);
   const workspaceRefresh = useRef<Promise<boolean> | null>(null);
-  const [result, setResult] = useState<{ key: string; status: "idle" | "failed" } | null>(null);
-  const key = `${currentId}:${search}`;
+  const [result, setResult] = useState<{
+    location: typeof location;
+    workspaceId: number;
+    status: "idle" | "failed";
+  } | null>(null);
+  if (result && result.location !== location) setResult(null);
 
   useEffect(() => {
     if (!hasDefinition || !target || !loaded || currentId == null) return;
@@ -64,24 +78,23 @@ function useDefinitionDeepLink(activeNode: JobTreeNode | undefined) {
 
         const node = await getDefinitionToOpen(target);
         if (alive && node) await selectNode(node);
-        if (alive) setResult({ key, status: "idle" });
+        if (alive) setResult({ location, workspaceId: currentId, status: "idle" });
       } catch {
-        if (alive) setResult({ key, status: "failed" });
+        if (alive) setResult({ location, workspaceId: currentId, status: "failed" });
       }
     })();
     return () => {
       alive = false;
     };
-  }, [hasDefinition, target, loaded, workspaces, currentId, setCurrent, loadUserInfo, selectNode, key]);
+  }, [hasDefinition, target, loaded, workspaces, currentId, setCurrent, loadUserInfo, selectNode, location]);
 
   if (!hasDefinition) return "idle";
   if (!target) return "invalid";
   if (loaded && target.workspaceId != null && !workspaces.some((workspace) => workspace.id === target.workspaceId))
     return "workspace";
   // The URL written by a tab switch already points to the editor on screen.
-  const isCurrentWorkspace = (target.workspaceId ?? currentId) === currentId;
-  if (loaded && isCurrentWorkspace && matchesDefinition(activeNode, target)) return "idle";
-  return result?.key === key ? result.status : "loading";
+  if (isActiveDefinition(activeNode, target, currentId, loaded)) return "idle";
+  return result?.location === location && result.workspaceId === currentId ? result.status : "loading";
 }
 
 export default function StudioPage() {

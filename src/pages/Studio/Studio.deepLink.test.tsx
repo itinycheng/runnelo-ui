@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getJobInfo } from "@/api/job";
 import { useJobStore } from "@/stores/jobStore";
@@ -14,7 +14,15 @@ const taskPath = "/studio?definition=job%3A123&workspace=2";
 
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="studio-url">{`${location.pathname}${location.search}`}</output>;
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="studio-url">{`${location.pathname}${location.search}`}</output>
+      <button type="button" onClick={() => void navigate(taskPath)}>
+        Open task link
+      </button>
+    </>
+  );
 }
 
 function renderStudio(path: string) {
@@ -38,7 +46,7 @@ describe("Studio deep links", () => {
     useJobStore.setState({ openTabs: [], activeTabKey: null, selectedNode: null, treeData: [] });
   });
 
-  it("opens the requested task tab after a fresh page load", async () => {
+  it("opens the requested task tab on load and when its link is revisited after closing", async () => {
     vi.mocked(getJobInfo).mockResolvedValue({
       id: 123,
       name: "Daily labels",
@@ -51,6 +59,11 @@ describe("Studio deep links", () => {
     await waitFor(() => expect(useJobStore.getState().activeTabKey).toBe("job:123"));
     expect(useJobStore.getState().selectedNode?.name).toBe("Daily labels");
     expect(getJobInfo).toHaveBeenCalledWith(123);
+    act(() => useJobStore.getState().closeTab("job:123"));
+    await waitFor(() => expect(screen.getByTestId("studio-url")).toHaveTextContent(/^\/studio$/));
+    fireEvent.click(screen.getByRole("button", { name: "Open task link" }));
+    await waitFor(() => expect(useJobStore.getState().activeTabKey).toBe("job:123"));
+    expect(getJobInfo).toHaveBeenCalledTimes(2);
   });
 
   it("does not fetch a task from an unavailable workspace", async () => {

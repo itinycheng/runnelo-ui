@@ -11,6 +11,7 @@ import { typeChangeFields } from "./JobForm.typeChange";
 import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { useTaskDraftStore } from "@/stores/taskDraftStore";
+import { createTabChangeStore, StudioTabContext } from "./studioTabChanges";
 import type { JobInfo } from "@/types/entities";
 
 vi.mock("@/stores/authStore", async (importOriginal) => ({
@@ -171,9 +172,12 @@ it("runs clean tasks directly, saves dirty tasks once, and opens logs by the sel
 });
 
 it("shares a task draft between Explorer and workflow hosts", async () => {
+  const changes = createTabChangeStore();
   render(
     <>
-      <JobForm nodeId="10" />
+      <StudioTabContext.Provider value={{ store: changes, key: "explorer" }}>
+        <JobForm nodeId="10" />
+      </StudioTabContext.Provider>
       <JobForm nodeId="job:10" fixedWorkflow />
     </>,
   );
@@ -187,6 +191,11 @@ it("shares a task draft between Explorer and workflow hosts", async () => {
   fireEvent.click(screen.getAllByRole("button", { name: /^save$/i })[0]);
   expect(await screen.findByText("No changes to save")).toBeInTheDocument();
   expect(useJobStore.getState().saveJobInfo).toHaveBeenCalledTimes(1);
+  fireEvent.change(explorer, { target: { value: "SELECT 'discarded'" } });
+  expect(workflow).toHaveValue("SELECT 'discarded'");
+  act(() => changes.getState().explorer.task.discard?.());
+  expect(explorer).toHaveValue("SELECT 'from workflow'");
+  expect(workflow).toHaveValue("SELECT 'from workflow'");
 });
 
 describe("JobForm errors and validation", () => {

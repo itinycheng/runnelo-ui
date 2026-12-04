@@ -83,7 +83,7 @@ describe("mock definition groups", () => {
 });
 
 describe("mock task settings", () => {
-  it("keeps task settings on the task instead of writing its owning workflow", async () => {
+  it("keeps task settings while the editor saves the same task", async () => {
     const rootId = await createJobGroup({ name: "Settings root" });
     try {
       const task = await createJobInfo(
@@ -99,24 +99,27 @@ describe("mock task settings", () => {
       );
       const node = (await getJobsByGroup(rootId)).find((item) => item.refId === task.id)!;
       useJobStore.setState({
-        treeData: [{ id: rootId, name: "Settings root", kind: "group", pid: "", children: [node] }],
+        treeData: [],
+        openTabs: [{ key: node.id, node }],
       });
 
       const settings = await useJobStore.getState().loadJobFlow(node.id);
       expect(settings?.name).toBe("Own settings");
-      await useJobStore.getState().saveJobFlow(node.id, {
-        ...settings!,
-        cronExpr: "0 0 9 * * ?",
-        params: { region: "east" },
-        alerts: [{ alertId: 7, statuses: ["FAILURE"] }],
-      });
+      await Promise.all([
+        useJobStore.getState().saveJobFlow(node.id, {
+          ...settings!,
+          cronExpr: "0 0 9 * * ?",
+          alerts: [{ alertId: 7, statuses: ["FAILURE"] }],
+        }),
+        useJobStore.getState().saveJobInfo(node.id, { ...task, subject: "echo latest", params: { region: "east" } }),
+      ]);
 
       expect(await useJobStore.getState().loadJobFlow(node.id)).toMatchObject({
         cronExpr: "0 0 9 * * ?",
         params: { region: "east" },
         alerts: [{ alertId: 7, statuses: ["FAILURE"] }],
       });
-      expect((await getJobInfo(task.id!)).params).toEqual({ region: "east" });
+      expect(await getJobInfo(task.id!)).toMatchObject({ subject: "echo latest", params: { region: "east" } });
 
       const seeded = [...jobTreeStore.values()].find((item) => item.kind === "task" && item.refId !== task.id)!;
       const seededInfo = await getJobInfo(seeded.refId!);

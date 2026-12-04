@@ -9,8 +9,9 @@ import SchedulePanel from "./SchedulePanel";
 import ParamsPanel from "./ParamsPanel";
 import AlertsPanel from "./AlertsPanel";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
+import type { SettingsSection } from "./useSettingsDraft";
 
-type PanelKey = "schedule" | "params" | "alerts";
+type PanelKey = SettingsSection;
 
 interface PanelDef {
   key: PanelKey;
@@ -62,16 +63,25 @@ function PanelBarItem({ label, isActive, onClick, disabled }: PanelBarItemProps 
 
 const panelComponents = { schedule: SchedulePanel, params: ParamsPanel, alerts: AlertsPanel };
 
-function SettingsDrawer({ node, panel, onClose }: { node: JobTreeNode; panel: PanelKey | null; onClose: () => void }) {
+function SettingsDrawer({
+  node,
+  panel,
+  onSelect,
+}: {
+  node: JobTreeNode;
+  panel: PanelKey | null;
+  onSelect: (panel: PanelKey | null) => void;
+}) {
   const { t } = useTranslation();
-  const Panel = panel ? panelComponents[panel] : null;
+  const [visited, setVisited] = useState<PanelKey[]>([]);
   const canEditSettings = node.kind === "workflow" || USE_MOCK_DEFINITION_GROUPS;
+  if (canEditSettings && panel && !visited.includes(panel)) setVisited([...visited, panel]);
   return (
     <Drawer
       title={panel ? t(`sidePanel.${panel}`) : ""}
       placement="right"
       open={panel !== null}
-      onClose={onClose}
+      onClose={() => onSelect(null)}
       getContainer={false}
       closable={false}
       mask={false}
@@ -85,12 +95,16 @@ function SettingsDrawer({ node, panel, onClose }: { node: JobTreeNode; panel: Pa
         },
       }}
     >
-      {Panel &&
-        (canEditSettings ? (
-          <Panel nodeId={node.id} />
-        ) : (
-          <Alert type="info" showIcon message={t("sidePanel.taskSettingsUnavailable")} />
-        ))}
+      {canEditSettings
+        ? visited.map((key) => {
+            const Panel = panelComponents[key];
+            return (
+              <div key={key} hidden={panel !== key}>
+                <Panel nodeId={node.id} onSaveFailed={() => onSelect(key)} />
+              </div>
+            );
+          })
+        : panel && <Alert type="info" showIcon message={t("sidePanel.taskSettingsUnavailable")} />}
     </Drawer>
   );
 }
@@ -136,9 +150,10 @@ export default function JobTabWrapper({
         )}
         {hasDefinitionSettings && node.refId != null && (
           <SettingsDrawer
+            key={node.id}
             node={node}
             panel={taskParameters ? null : activePanel}
-            onClose={() => setActivePanel(null)}
+            onSelect={setActivePanel}
           />
         )}
       </div>

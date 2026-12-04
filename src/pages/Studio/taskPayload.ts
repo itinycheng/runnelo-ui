@@ -44,10 +44,11 @@ function sortObjectKeys(_key: string, value: unknown) {
   );
 }
 
-/** Compare editable JSON fields. Object key order is irrelevant and array order is significant. */
+/** Object key order is irrelevant and array order is significant. */
+export function jsonFingerprint(value: unknown): string {
+  return JSON.stringify(value, sortObjectKeys);
+}
+
 export function taskFingerprint({ id: _id, status: _status, description, version, params, ...task }: JobInfo): string {
-  return JSON.stringify(
-    { ...task, description: description ?? "", version: version ?? "", params: params ?? {} },
-    sortObjectKeys,
-  );
+  return jsonFingerprint({ ...task, description: description ?? "", version: version ?? "", params: params ?? {} });
 }

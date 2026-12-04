@@ -16,6 +16,7 @@ import TaskChangeHistory from "./TaskChangeHistory";
 import { TaskEditorToolbar, type TaskEditorPanel } from "./TaskEditorToolbar";
 import { useSharedTaskDraft } from "./useSharedTaskDraft";
 import { useTaskEditorActions } from "./useTaskEditorActions";
+import { nodeChangeId, useTrackTabChange } from "./studioTabChanges";
 import "./TaskEditor.css";
 
 const sqlDialects: Partial<Record<JobType, SqlLanguage>> = {
@@ -142,9 +143,11 @@ interface TaskEditorProps {
   canvasRunContext?: CanvasTaskRunContext;
   parametersOpen?: boolean;
   onCloseParameters?: () => void;
+  onCloseSaveFailed?: () => void;
 }
 
-function useTaskEditor({ initialTask, saveTask, draftId, canvasRunContext, onCloseParameters }: TaskEditorProps) {
+function useTaskEditor(props: TaskEditorProps) {
+  const { initialTask, saveTask, draftId, canvasRunContext, onCloseParameters, onCloseSaveFailed } = props;
   const { t } = useTranslation();
   const [form] = Form.useForm<JobInfo>();
   const shared = useSharedTaskDraft(form, initialTask, draftId);
@@ -177,6 +180,19 @@ function useTaskEditor({ initialTask, saveTask, draftId, canvasRunContext, onClo
     canvas: canvasRunContext,
     messageApi,
     onInvalid: showValidationError,
+  });
+  useTrackTabChange(canvasRunContext ? nodeChangeId(canvasRunContext.vertexId) : "task", {
+    kind: "task",
+    label: initialTask?.name,
+    dirty: shared.dirty,
+    busy: actions.toolbarActions.busy,
+    canSave: actions.toolbarActions.canSave,
+    save: async () => {
+      const saved = await actions.save();
+      if (!saved) onCloseSaveFailed?.();
+      return saved;
+    },
+    discard: shared.discard,
   });
 
   const formatSql = () => {

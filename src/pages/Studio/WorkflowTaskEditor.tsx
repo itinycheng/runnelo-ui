@@ -15,6 +15,8 @@ interface WorkflowTaskEditorProps {
   canvasId: string;
   onBack: () => void;
   onSaved: (task: JobInfo) => void;
+  active: boolean;
+  onCloseSaveFailed: () => void;
 }
 
 export default function WorkflowTaskEditor({
@@ -24,6 +26,8 @@ export default function WorkflowTaskEditor({
   canvasId,
   onBack,
   onSaved,
+  active,
+  onCloseSaveFailed,
 }: WorkflowTaskEditorProps) {
   const { t } = useTranslation();
   const [opening] = useState(() =>
@@ -35,7 +39,7 @@ export default function WorkflowTaskEditor({
         },
   );
   return (
-    <Flex vertical className="workflow-task-editor">
+    <Flex vertical className="workflow-task-editor" hidden={!active}>
       <Flex align="center" gap={8} className="workflow-task-editor-context">
         <Button type="text" size="small" icon={<ArrowLeftOutlined aria-hidden />} onClick={onBack}>
           {t("dag.backToCanvas")}
@@ -56,6 +60,7 @@ export default function WorkflowTaskEditor({
           fixedWorkflow
           canvasRunContext={{ workflowId, vertexId: node.id, pendingPlacement: Boolean(node.data.pendingPlacement) }}
           onSaved={onSaved}
+          onCloseSaveFailed={onCloseSaveFailed}
         />
       </div>
     </Flex>

@@ -13,6 +13,10 @@
   background: var(--ant-color-bg-container);
 }
 
+.workflow-task-editor[hidden] {
+  display: none;
+}
+
 .workflow-task-editor-context {
   min-height: 36px;
   padding-inline: 8px 12px;

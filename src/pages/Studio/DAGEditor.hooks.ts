@@ -18,6 +18,9 @@ import { getWorkflowCanvas } from "@/api/jobFlow";
 import type { JobFlow, JobInfo } from "@/types/entities";
 import type { FlowNode } from "@/types/flow";
 import { serializeFlow, deserializeFlow, graphFingerprint } from "./dagSerialize";
+import { useTrackTabChange } from "./studioTabChanges";
+import { useAuthPermissions } from "@/stores/authStore";
+import { hasPermission } from "@/utils/permission";
 
 interface UseFlowPersistenceOpts {
   workflowId: string;
@@ -27,6 +30,7 @@ interface UseFlowPersistenceOpts {
   setEdges: Dispatch<SetStateAction<Edge[]>>;
   messageApi: MessageInstance;
   t: TFunction;
+  nodesForSave: () => Node[];
 }
 
 function markSavedPlacements(nodes: Node[], savedNodes: FlowNode[]): Node[] {
@@ -39,20 +43,12 @@ function markSavedPlacements(nodes: Node[], savedNodes: FlowNode[]): Node[] {
 }
 
 /** Load a persisted FlowGraph onto the canvas on mount, and serialize+save it on demand. */
-export function useFlowPersistence({
-  workflowId,
-  nodes,
-  edges,
-  setNodes,
-  setEdges,
-  messageApi,
-  t,
-}: UseFlowPersistenceOpts) {
+export function useFlowPersistence(options: UseFlowPersistenceOpts) {
+  const { workflowId, nodes, edges, setNodes, setEdges, messageApi, t, nodesForSave } = options;
   const saveFlowGraph = useJobStore((s) => s.saveFlowGraph);
   const [loaded, setLoaded] = useState<{ id: string; type?: JobFlow["type"]; fingerprint?: string }>();
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
-  const baseline = useRef<string>(undefined);
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -63,7 +59,6 @@ export function useFlowPersistence({
         if (!alive) return;
         const restored = deserializeFlow(graph);
         const fingerprint = graphFingerprint(serializeFlow(restored.nodes, restored.edges));
-        baseline.current = fingerprint;
         setNodes(restored.nodes);
         setEdges(restored.edges);
         setLoaded({ id: workflowId, type, fingerprint });
@@ -77,42 +72,49 @@ export function useFlowPersistence({
     };
   }, [workflowId, setNodes, setEdges, attempt]);
 
-  const canSave = Boolean(workflowId && loaded?.id === workflowId && loaded.fingerprint);
+  const canvas = loaded?.id === workflowId ? loaded : undefined;
+  const canSave = canvas?.fingerprint != null;
+  const dirty = canSave && graphFingerprint(serializeFlow(nodes, edges)) !== canvas.fingerprint;
+  const canEdit = hasPermission(useAuthPermissions(), "TASK_EDIT");
   const handleSave = async () => {
-    if (!canSave || inFlight.current) return;
-    const flow = serializeFlow(nodes, edges);
+    if (!canSave || inFlight.current) return false;
+    const flow = serializeFlow(nodesForSave(), edges);
     const fingerprint = graphFingerprint(flow);
-    if (fingerprint === baseline.current) {
+    if (fingerprint === canvas.fingerprint) {
       void messageApi.info(t("taskForm.noChanges"));
-      return;
+      return true;
     }
     const pending = flow.nodes.find((node) => node.jobId == null);
     if (pending) {
       void messageApi.warning(t("dag.saveTaskBeforeCanvas", { name: pending.label }));
-      return;
+      return false;
     }
     inFlight.current = true;
     setSaving(true);
     try {
       await saveFlowGraph(workflowId, flow);
-      baseline.current = fingerprint;
+      setLoaded((current) => (current?.id === workflowId ? { ...current, fingerprint } : current));
       setNodes((current) => markSavedPlacements(current, flow.nodes));
       void messageApi.success(t("dag.flowSaved"));
+      return true;
     } catch {
       // The request layer displays the failure. Keep the draft for retry.
+      return false;
     } finally {
       inFlight.current = false;
       setSaving(false);
     }
   };
+  useTrackTabChange("canvas", { kind: "canvas", dirty, busy: saving, canSave: canSave && canEdit, save: handleSave });
 
   return {
     handleSave,
     saving,
     canSave,
-    isDag: loaded?.id === workflowId && loaded.type === "JOB_FLOW",
-    isLoading: Boolean(workflowId && loaded?.id !== workflowId),
-    loadFailed: loaded?.id === workflowId && !loaded.fingerprint,
+    dirty,
+    isDag: canvas?.type === "JOB_FLOW",
+    isLoading: Boolean(workflowId && !canvas),
+    loadFailed: Boolean(canvas && !canSave),
     retry: () => {
       setLoaded(undefined);
       setAttempt((count) => count + 1);

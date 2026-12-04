@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Form } from "antd";
 import type { FormInstance } from "antd";
 import type { JobInfo } from "@/types/entities";
 import { taskDraftKey, updateTaskDraft, useTaskDraftStore } from "@/stores/taskDraftStore";
@@ -12,11 +11,8 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
   const [taskId, setTaskId] = useState(initialTask?.id);
   const key = taskId == null ? draftId && `${workspaceId}:draft:${draftId}` : taskDraftKey(workspaceId, taskId);
   const [initialValues] = useState(() => resolveInitialValues(key, initialTask));
-  const localBaseline = initialTask?.id == null ? undefined : taskFingerprint(taskPayload(initialTask));
   const entry = useTaskDraftStore((state) => (key === undefined ? undefined : state.drafts[key]));
-  const baseline = entry?.baseline ?? localBaseline;
-  const watched = Form.useWatch(currentFingerprint, { form, preserve: true });
-  const dirty = !baseline || watched !== baseline;
+  const { baseline, baselineValues, dirty } = taskBaseline(entry, initialTask);
 
   useEffect(() => {
     if (initialTask?.id == null) return;
@@ -24,12 +20,12 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
     const values = taskPayload(initialTask);
     updateTaskDraft(initialKey, (current) => {
       if (!current || current.saving || taskFingerprint(current.values) !== current.baseline) return current;
-      return { ...current, values, baseline: taskFingerprint(values) };
+      return { ...current, values, baselineValues: values, baseline: taskFingerprint(values) };
     });
   }, [initialTask, workspaceId]);
 
   useEffect(() => {
-    const latest = key ? useTaskDraftStore.getState().drafts[key] : undefined;
+    const latest = readDraft(key);
     if (!latest) return;
     const values = form.getFieldsValue(true);
     if (values.status === latest.values.status && currentFingerprint(values) === currentFingerprint(latest.values))
@@ -41,14 +37,20 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
   const publish = () => {
     if (!key) return;
     const values = taskPayload(form.getFieldsValue(true));
-    updateTaskDraft(key, (current) => ({ ...current, baseline, saving: current?.saving ?? false, values }));
+    updateTaskDraft(key, (current) => ({
+      baseline,
+      baselineValues,
+      ...current,
+      saving: current?.saving ?? false,
+      values,
+    }));
   };
 
   const beginSave = () => {
     if (!key) return true;
     if (useTaskDraftStore.getState().drafts[key]?.saving) return false;
     const values = taskPayload(form.getFieldsValue(true));
-    updateTaskDraft(key, (current) => ({ ...current, values, baseline, saving: true }));
+    updateTaskDraft(key, (current) => ({ baseline, baselineValues, ...current, values, saving: true }));
     return true;
   };
 
@@ -59,7 +61,7 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
       return;
     }
     const savedKey = taskDraftKey(workspaceId, saved.id);
-    const latest = key ? useTaskDraftStore.getState().drafts[key]?.values : undefined;
+    const latest = readDraft(key)?.values;
     const values = latest ?? taskPayload(form.getFieldsValue(true));
     form.setFields([
       { name: "id", value: saved.id },
@@ -70,6 +72,7 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
     updateTaskDraft(savedKey, () => ({
       values: { ...values, id: saved.id, status: saved.status },
       baseline: taskFingerprint(submitted),
+      baselineValues: { ...submitted, id: saved.id, status: saved.status },
       saving: keepLocked,
       saved,
     }));
@@ -78,13 +81,36 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
   return {
     taskId,
     initialValues,
-    baseline,
+    readBaseline: () => readDraft(key)?.baseline ?? baseline,
     dirty,
     savingElsewhere: entry?.saving ?? false,
     publish,
     beginSave,
     finishSave,
+    discard: () => discardDraft(key),
   };
+}
+
+function readDraft(key?: string) {
+  return key ? useTaskDraftStore.getState().drafts[key] : undefined;
+}
+
+function taskBaseline(entry: ReturnType<typeof readDraft>, task: JobInfo | null) {
+  const values = task?.id == null ? undefined : taskPayload(task);
+  const baseline = entry?.baseline ?? (values && taskFingerprint(values));
+  return {
+    baseline,
+    baselineValues: entry?.baselineValues ?? values,
+    dirty: !baseline || Boolean(entry && taskFingerprint(entry.values) !== baseline),
+  };
+}
+
+function discardDraft(key?: string) {
+  if (!key) return;
+  updateTaskDraft(key, (current) => {
+    if (current?.saving) return current;
+    return current?.baselineValues && { ...current, values: current.baselineValues };
+  });
 }
 
 function currentFingerprint(values: JobInfo) {
@@ -92,7 +118,7 @@ function currentFingerprint(values: JobInfo) {
 }
 
 function resolveInitialValues(key: string | undefined, task: JobInfo | null) {
-  const entry = key ? useTaskDraftStore.getState().drafts[key] : undefined;
+  const entry = readDraft(key);
   if (entry && (entry.saving || taskFingerprint(entry.values) !== entry.baseline)) return entry.values;
   return task ? taskPayload(task) : entry?.values;
 }

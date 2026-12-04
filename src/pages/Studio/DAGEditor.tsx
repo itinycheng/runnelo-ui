@@ -22,6 +22,7 @@ import { DAGToolbar } from "./DAGEditor.panels";
 import { TaskSidebar } from "./DAGEditor.sidebar";
 import WorkflowTaskEditor from "./WorkflowTaskEditor";
 import WorkflowTaskPicker from "./WorkflowTaskPicker";
+import { useWorkflowTaskEditors } from "./useWorkflowTaskEditors";
 import "./DAGEditor.css";
 
 function CanvasNotice({ loadFailed, retry }: { loadFailed: boolean; retry: () => void }) {
@@ -66,11 +67,10 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
   const [taskListOpen, setTaskListOpen] = useState(true);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = useWorkflowTaskEditors(nodes, setNodes);
   const canvasId = useId();
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const flowRef = useRef<HTMLDivElement>(null);
-  const editingNode = nodes.find((node) => node.id === editingId);
 
   useEffect(
     () =>
@@ -97,12 +97,12 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
     setEdges,
     messageApi,
     t,
-    onOpenNodeEdit: setEditingId,
+    onOpenNodeEdit: editing.open,
   });
   const placement = useNodePlacement({ reactFlowInstance, setNodes, flowRef });
 
   // Loads a persisted FlowGraph onto the canvas on mount + serializes/saves on demand.
-  const { handleSave, isLoading, loadFailed, retry, saving, canSave, isDag } = useFlowPersistence({
+  const { handleSave, isLoading, loadFailed, retry, saving, canSave, isDag, dirty } = useFlowPersistence({
     workflowId,
     nodes,
     edges,
@@ -110,6 +110,7 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
     setEdges,
     messageApi,
     t,
+    nodesForSave: editing.nodesForSave,
   });
   const hasNodes = nodes.length > 0;
   const addExistingTask = (
@@ -137,8 +138,8 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
     <div className="workflow-canvas-stage" onClick={ctx.closeContextMenu}>
       {contextHolder}
       <Flex
-        inert={Boolean(editingNode)}
-        style={{ height: "100%", minHeight: 0, visibility: editingNode ? "hidden" : "visible" }}
+        inert={Boolean(editing.activeId)}
+        style={{ height: "100%", minHeight: 0, visibility: editing.activeId ? "hidden" : "visible" }}
       >
         {taskListOpen && <TaskSidebar />}
         <Flex vertical style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
@@ -153,7 +154,7 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
             onNodeContextMenu={ctx.onNodeContextMenu}
             onEdgeContextMenu={ctx.onEdgeContextMenu}
             onPaneClick={ctx.closeContextMenu}
-            onNodeDoubleClick={(_e, node) => setEditingId(node.id)}
+            onNodeDoubleClick={(_e, node) => editing.open(node.id)}
             onInit={setReactFlowInstance}
             onDragOver={placement.onDragOver}
             onDrop={canSave ? placement.onDrop : undefined}
@@ -163,6 +164,7 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
                 onSave={() => void handleSave()}
                 canSave={canSave}
                 saving={saving}
+                dirty={dirty}
                 taskListOpen={taskListOpen}
                 onToggleTaskList={() => setTaskListOpen((open) => !open)}
                 addExistingTask={addExistingTask}
@@ -176,21 +178,20 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
           />
         </Flex>
       </Flex>
-      {editingNode && workflowId && (
-        <WorkflowTaskEditor
-          key={editingNode.id}
-          node={editingNode}
-          workflowId={Number(workflowId)}
-          workflowName={workflowName}
-          canvasId={canvasId}
-          onBack={() => setEditingId(null)}
-          onSaved={(job) =>
-            setNodes((current) =>
-              current.map((node) => (node.id === editingNode.id ? withTaskDefinition(node, job) : node)),
-            )
-          }
-        />
-      )}
+      {workflowId &&
+        editing.editors.map((node) => (
+          <WorkflowTaskEditor
+            key={node.id}
+            node={node}
+            workflowId={Number(workflowId)}
+            workflowName={workflowName}
+            canvasId={canvasId}
+            active={node.id === editing.activeId}
+            onBack={editing.back}
+            onCloseSaveFailed={() => editing.reveal(node.id)}
+            onSaved={(job) => editing.onSaved(node.id, job)}
+          />
+        ))}
     </div>
   );
 }

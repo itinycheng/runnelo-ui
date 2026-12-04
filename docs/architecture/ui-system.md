@@ -47,6 +47,14 @@ buttons reserve space for stable tab widths. Dragging changes the tab strip
 order while opened editor panels stay mounted in their existing order,
 preserving drafts and editor state.
 
+Studio marks tabs with unsaved task, canvas, or settings changes. Closing
+a dirty tab lists each pending scope and offers saving, discarding, or
+returning to the tab. A workflow saves task definitions before saving
+node placement, then saves each changed settings panel. Failed saves
+leave the remaining drafts open. Discarding a shared task draft restores
+its last saved values in each open editor. Switching tabs or settings
+panels preserves mounted drafts.
+
 The Studio task form compares its editable payload with the last loaded or
 successfully submitted task. Saving an unchanged task skips the update. A
 successful first save assigns the task's persisted ID while keeping the tab
@@ -56,10 +64,12 @@ Task tabs place editing actions and execution fields on a wrapping toolbar.
 The version picker loads options for the current task classification. SQL
 and Shell use the available editor height without a separate status bar.
 Jar tasks show a path field and a compact form. Basic Properties and task
-Parameters share the task form and its save action. Task and workflow tabs
-both show the Schedule, Parameters, and Alerts rail. The editor side panel
-loads Change History for a saved task with the current workspace's viewing
-permissions. The legacy adapter requests audit records for that task ID
+Parameters share the task form and its save action. Schedule, Alerts,
+and workflow-level Parameters keep their own save actions, enabled when
+their fields change. Task and workflow tabs show these settings in the
+right rail. The editor side panel loads Change History for a saved task
+with the current workspace's viewing permissions. The legacy adapter
+requests audit records for that task ID
 and verifies the workspace in each saved snapshot. The panel lists creation
 and update entries with their snapshots. AI Review displays its unavailable
 state while the review service is unavailable.

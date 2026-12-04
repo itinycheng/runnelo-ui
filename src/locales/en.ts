@@ -356,6 +356,7 @@ const en = {
   },
 
   sidePanel: {
+    settingsLoadFailed: "Could not load settings.",
     saveSchedule: "Save Schedule",
     saveParameters: "Save Parameters",
     saveAlerts: "Save Alerts",
@@ -807,6 +808,17 @@ const en = {
     searchTable: "Search tables",
     selectDatasourceForTables: "Select a data source to browse its tables",
     noDatabases: "No databases found",
+  },
+
+  studioClose: {
+    title: "Close “{{name}}”?",
+    task: "Task changes · {{name}}",
+    canvas: "Canvas changes",
+    canvasUnsaved: "Canvas unsaved",
+    saveAndClose: "Save and Close",
+    discard: "Discard",
+    busy: "Wait for the current save or run submission to finish.",
+    failed: "Some changes could not be saved. Your tab and remaining changes are still open.",
   },
 
   studioCreate: {

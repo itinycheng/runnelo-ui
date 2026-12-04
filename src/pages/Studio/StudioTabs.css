@@ -66,6 +66,20 @@
   text-overflow: ellipsis;
 }
 
+.studio-tab-dirty {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  margin-inline: 6px 2px;
+  border-radius: 50%;
+  background: var(--ant-color-text-secondary);
+}
+
+.studio-close-changes {
+  margin-block: 0 12px;
+  padding-inline-start: 20px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .studio-tab-header .ant-tabs-tab:not(.ant-tabs-tab-active, :hover, :focus-within) .studio-tab-close {
     opacity: 0;

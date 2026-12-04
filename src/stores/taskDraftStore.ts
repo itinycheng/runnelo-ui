@@ -4,6 +4,7 @@ import type { JobInfo } from "@/types/entities";
 interface TaskDraft {
   values: JobInfo;
   baseline: string | undefined;
+  baselineValues?: JobInfo;
   saving: boolean;
   saved?: JobInfo;
 }

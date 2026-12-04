@@ -17,6 +17,7 @@ interface JobFormProps {
   onSaved?: (task: JobInfo) => void;
   parametersOpen?: boolean;
   onCloseParameters?: () => void;
+  onCloseSaveFailed?: () => void;
 }
 
 export default function JobForm({
@@ -27,6 +28,7 @@ export default function JobForm({
   onSaved,
   parametersOpen,
   onCloseParameters,
+  onCloseSaveFailed,
 }: JobFormProps) {
   const { t } = useTranslation();
   const loadJobInfo = useJobStore((state) => state.loadJobInfo);
@@ -83,6 +85,7 @@ export default function JobForm({
       }}
       parametersOpen={parametersOpen}
       onCloseParameters={onCloseParameters}
+      onCloseSaveFailed={onCloseSaveFailed}
     />
   );
 }
