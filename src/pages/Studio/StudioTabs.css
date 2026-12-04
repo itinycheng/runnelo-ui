@@ -9,6 +9,10 @@
   display: none;
 }
 
+.studio-tab-header {
+  min-block-size: 36px;
+}
+
 .studio-tab-header:has(.studio-create-trigger) .ant-tabs-nav-wrap {
   flex: 0 1 auto;
 }
@@ -46,6 +50,22 @@
   position: absolute;
   inset: 0;
   border-inline: 1px solid var(--ant-color-border-secondary);
+  content: "";
+  pointer-events: none;
+}
+
+.studio-tab-header .ant-tabs-tab-active:first-child::before {
+  border-inline-start: 0;
+}
+
+/* Keep the strip divider visible above the palette, including under the active tab. */
+.job-tabs-wrapper:has(> .studio-tab-panel:not([hidden]) .workflow-task-palette:not([inert] > *))
+  .studio-tab-header::after {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: 0;
+  inline-size: var(--workflow-task-palette-width);
+  border-block-end: 1px solid var(--ant-color-border-secondary);
   content: "";
   pointer-events: none;
 }

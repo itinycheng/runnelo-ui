@@ -1,4 +1,5 @@
 import type React from "react";
+import { useId } from "react";
 import { ConfigProvider, Dropdown, type MenuProps } from "antd";
 import {
   ReactFlow,
@@ -73,6 +74,7 @@ function CanvasContextMenu({
 export interface FlowCanvasProps {
   nodes: Node[];
   edges: Edge[];
+  style?: React.CSSProperties;
   /** Read-only mode disables editing (drag/connect/context menu/toolbar) — used by the run graph. */
   readOnly?: boolean;
   onNodeClick?: NodeMouseHandler;
@@ -104,6 +106,7 @@ export interface FlowCanvasProps {
 export function FlowCanvas({
   nodes,
   edges,
+  style,
   readOnly = false,
   onNodeClick,
   showMiniMap = true,
@@ -127,6 +130,8 @@ export function FlowCanvas({
   edgeMenuItems,
   onMenuClick,
 }: FlowCanvasProps) {
+  // React Flow uses the canvas ID to scope its grid pattern and edge markers.
+  const canvasId = useId();
   // Editing-only handlers — omitted entirely in read-only mode (run graph).
   const editHandlers = readOnly
     ? {}
@@ -135,6 +140,7 @@ export function FlowCanvas({
   return (
     <div style={{ flex: 1, position: "relative", minHeight: 0 }} ref={flowRef}>
       <ReactFlow
+        id={canvasId}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
@@ -151,7 +157,7 @@ export function FlowCanvas({
         {...editHandlers}
         fitView
         fitViewOptions={{ maxZoom: 1, minZoom: 0.5 }}
-        style={{ background: "var(--ant-color-bg-container)" }}
+        style={{ backgroundColor: "var(--ant-color-bg-container)", ...style }}
       >
         {showBackground && <Background gap={16} size={1} />}
         {showControls && <Controls showInteractive={!readOnly} />}

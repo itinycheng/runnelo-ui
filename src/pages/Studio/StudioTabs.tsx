@@ -229,7 +229,7 @@ export function StudioTabs({
           )}
           size="small"
           styles={{
-            header: { background: "var(--ant-color-bg-layout)", paddingInline: 12 },
+            header: { background: "var(--ant-color-bg-layout)", paddingInlineEnd: 12 },
             item: { paddingBlock: 5, paddingInline: "8px 3px" },
             indicator: { display: "none" },
           }}

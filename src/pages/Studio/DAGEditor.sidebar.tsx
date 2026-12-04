@@ -26,15 +26,15 @@ export function TaskSidebar() {
     <Flex
       vertical
       align="center"
+      className="workflow-task-palette"
       style={{
-        width: 48,
+        width: "var(--workflow-task-palette-width)",
         flexShrink: 0,
         background: "var(--ant-color-bg-container)",
-        borderTop: "1px solid var(--ant-color-border-secondary)",
-        borderRight: "1px solid var(--ant-color-border-secondary)",
+        borderInlineEnd: "1px solid var(--ant-color-border-secondary)",
         overflowY: "auto",
         scrollbarWidth: "none",
-        padding: "5px 0",
+        paddingBlock: "var(--ant-padding-xs)",
         gap: 4,
       }}
     >

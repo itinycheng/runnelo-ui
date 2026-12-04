@@ -41,11 +41,16 @@ In Studio, the Header, activity rail, explorer, and tab strip share the
 layout background. The activity rail has a divider against its neighboring
 region. The explorer has its own divider against the editor when open.
 
-The active Studio definition tab uses quiet side dividers. It shares its
-surface with the editor and covers the strip divider beneath it. Close
-buttons reserve space for stable tab widths. Dragging changes the tab strip
-order while opened editor panels stay mounted in their existing order,
-preserving drafts and editor state.
+The Studio tab strip starts at the editor's left edge and reserves the same
+minimum height with or without open tabs. The active definition tab uses quiet
+side dividers and covers the strip divider beneath it, except above the
+visible workflow node palette. The strip draws the palette's top
+edge on the same line. The active tab, task forms, workflow canvas, and node
+palette use the editor surface. The canvas retains the dot grid, and the
+palette uses a single vertical divider against the canvas. Close buttons
+reserve space for stable tab widths. Dragging changes the tab strip order
+while opened editor panels stay mounted in their existing order, preserving
+drafts and editor state.
 
 Studio marks tabs with unsaved task, canvas, or settings changes. Closing
 a dirty tab lists each pending scope and offers saving, discarding, or
