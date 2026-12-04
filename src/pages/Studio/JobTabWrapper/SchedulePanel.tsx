@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Form, Input, InputNumber, Select, Spin, Switch, message } from "antd";
 import { SaveOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useJobStore } from "@/stores/jobStore";
 import { DurationInput } from "@/components/form";
 import { enumOptions, TIMEOUT_STRATEGIES } from "@/constants/enums";
-import type { JobFlow } from "@/types/entities";
 import CronPreview from "./CronPreview";
 
 /** Schedule settings for a workflow (JobFlow): cron, parallelism, timeout, priority. */
@@ -18,9 +17,6 @@ export default function SchedulePanel({ nodeId }: { nodeId: string }) {
   const [messageApi, ctx] = message.useMessage();
   const loadJobFlow = useJobStore((s) => s.loadJobFlow);
   const saveJobFlow = useJobStore((s) => s.saveJobFlow);
-  // The full loaded flow — merge form edits OVER it so unedited fields
-  // (type, code, description, tags, alerts, status, id, name) survive the save.
-  const loadedRef = useRef<JobFlow | null>(null);
   const cron = Form.useWatch("cronExpr", form) as string | undefined;
   const timeoutEnabled = Form.useWatch(["timeout", "enable"], form) as boolean | undefined;
 
@@ -30,7 +26,6 @@ export default function SchedulePanel({ nodeId }: { nodeId: string }) {
     void loadJobFlow(nodeId)
       .then((flow) => {
         if (alive && flow) {
-          loadedRef.current = flow;
           form.setFieldsValue(flow);
         }
       })
@@ -46,15 +41,7 @@ export default function SchedulePanel({ nodeId }: { nodeId: string }) {
     const values = await form.validateFields();
     setSaving(true);
     try {
-      const prev = loadedRef.current;
-      // Deep-merge the nested config/timeout so their un-edited sub-fields
-      // (e.g. ExecutionConfig.strategy/startJobId/scheduleTime) survive the save.
-      await saveJobFlow(nodeId, {
-        ...prev,
-        ...values,
-        config: { ...prev?.config, ...values.config },
-        timeout: { ...prev?.timeout, ...values.timeout },
-      } as JobFlow);
+      await saveJobFlow(nodeId, values);
       void messageApi.success(t("common.saveSuccess"));
     } finally {
       setSaving(false);
@@ -89,7 +76,7 @@ export default function SchedulePanel({ nodeId }: { nodeId: string }) {
           </>
         )}
         <Button type="primary" size="small" icon={<SaveOutlined />} loading={saving} onClick={() => void onSave()}>
-          {t("common.save")}
+          {t("sidePanel.saveSchedule")}
         </Button>
       </Form>
     </Spin>

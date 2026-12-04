@@ -4,6 +4,7 @@ import JobForm from "./JobForm";
 import { typeChangeFields } from "./JobForm.typeChange";
 import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { useTaskDraftStore } from "@/stores/taskDraftStore";
 import type { JobInfo } from "@/types/entities";
 
 vi.mock("@/api/picker", () => ({
@@ -23,6 +24,7 @@ vi.mock("@/components/CodeEditor", () => ({
 
 beforeEach(() => {
   useWorkspaceStore.setState({ currentId: 1 });
+  useTaskDraftStore.setState({ drafts: {} });
   useJobStore.setState({
     loadJobInfo: vi.fn().mockResolvedValue({
       id: 10,
@@ -103,6 +105,25 @@ describe("JobForm saving", () => {
     await waitFor(() => expect(saveJobInfo).toHaveBeenCalledTimes(2));
     expect(saveJobInfo).toHaveBeenLastCalledWith("10", expect.objectContaining({ name: "second edit" }));
   });
+});
+
+it("shares a task draft between Explorer and workflow hosts", async () => {
+  render(
+    <>
+      <JobForm nodeId="10" />
+      <JobForm nodeId="job:10" fixedWorkflow />
+    </>,
+  );
+  const [explorer, workflow] = await screen.findAllByRole("textbox", { name: "code-editor" });
+  fireEvent.change(explorer, { target: { value: "SELECT 'shared'" } });
+  expect(workflow).toHaveValue("SELECT 'shared'");
+  fireEvent.change(workflow, { target: { value: "SELECT 'from workflow'" } });
+  expect(explorer).toHaveValue("SELECT 'from workflow'");
+  fireEvent.click(screen.getAllByRole("button", { name: /^save$/i })[1]);
+  await screen.findByText("Saved successfully");
+  fireEvent.click(screen.getAllByRole("button", { name: /^save$/i })[0]);
+  expect(await screen.findByText("No changes to save")).toBeInTheDocument();
+  expect(useJobStore.getState().saveJobInfo).toHaveBeenCalledTimes(1);
 });
 
 describe("JobForm errors and validation", () => {

@@ -237,6 +237,12 @@ const zh = {
   },
 
   dag: {
+    saveCanvas: "保存画布",
+    backToCanvas: "返回画布",
+    unsavedTask: "任务未保存",
+    unsavedPlacement: "任务已保存，保存画布后才会保留节点位置。",
+    saveTaskBeforeCanvas: "请先保存「{{name}}」，再保存它在画布上的位置。",
+    loadCanvasFailed: "无法加载工作流画布",
     availableTasks: "可用任务",
     noAvailableTasks: "请先为该工作流创建任务",
     taskAlreadyAdded: "已加入当前工作流图",
@@ -342,6 +348,9 @@ const zh = {
   },
 
   sidePanel: {
+    saveSchedule: "保存调度",
+    saveParameters: "保存参数",
+    saveAlerts: "保存告警",
     schedule: "调度配置",
     params: "参数配置",
     cronExpression: "Cron 表达式",

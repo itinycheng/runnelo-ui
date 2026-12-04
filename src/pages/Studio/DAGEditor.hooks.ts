@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type React from "react";
-import { Form, type MenuProps } from "antd";
-import { useTranslation } from "react-i18next";
+import type { MenuProps } from "antd";
 import type { MessageInstance } from "antd/es/message/interface";
 import {
   type Node,
@@ -15,7 +14,7 @@ import type { TFunction } from "i18next";
 import { EDGE_STATUS_COLORS, getEdgeStyle, type EdgeStatus } from "@/components/FlowCanvas/constants";
 import { useJobStore } from "@/stores/jobStore";
 import { getFlowGraph } from "@/api/jobFlow";
-import { serializeFlow, deserializeFlow } from "./dagSerialize";
+import { serializeFlow, deserializeFlow, graphFingerprint } from "./dagSerialize";
 
 interface UseFlowPersistenceOpts {
   workflowId: string;
@@ -25,6 +24,15 @@ interface UseFlowPersistenceOpts {
   setEdges: Dispatch<SetStateAction<Edge[]>>;
   messageApi: MessageInstance;
   t: TFunction;
+}
+
+function markSavedPlacements(nodes: Node[], savedIds: string[]): Node[] {
+  const saved = new Set(savedIds);
+  return nodes.map((node) =>
+    node.data.pendingPlacement && saved.has(node.id)
+      ? { ...node, data: { ...node.data, pendingPlacement: false } }
+      : node,
+  );
 }
 
 /** Load a persisted FlowGraph onto the canvas on mount, and serialize+save it on demand. */
@@ -38,37 +46,79 @@ export function useFlowPersistence({
   t,
 }: UseFlowPersistenceOpts) {
   const saveFlowGraph = useJobStore((s) => s.saveFlowGraph);
-  const [isLoading, setIsLoading] = useState(Boolean(workflowId));
+  const [loaded, setLoaded] = useState<{ id: string; fingerprint?: string }>();
+  const [attempt, setAttempt] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const baseline = useRef<string>(undefined);
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (!workflowId) return;
     let alive = true;
-    void getFlowGraph(workflowId)
-      .then((graph) => {
+    void getFlowGraph(workflowId).then(
+      (graph) => {
         if (!alive) return;
         const restored = deserializeFlow(graph);
+        const fingerprint = graphFingerprint(serializeFlow(restored.nodes, restored.edges));
+        baseline.current = fingerprint;
         setNodes(restored.nodes);
         setEdges(restored.edges);
-      })
-      .finally(() => {
-        if (alive) setIsLoading(false);
-      });
+        setLoaded({ id: workflowId, fingerprint });
+      },
+      () => {
+        if (alive) setLoaded({ id: workflowId });
+      },
+    );
     return () => {
       alive = false;
     };
-  }, [workflowId, setNodes, setEdges]);
+  }, [workflowId, setNodes, setEdges, attempt]);
 
-  const handleSave = useCallback(async () => {
-    if (!workflowId) return;
+  const canSave = Boolean(workflowId && loaded?.id === workflowId && loaded.fingerprint);
+  const handleSave = async () => {
+    if (!canSave || inFlight.current) return;
+    const flow = serializeFlow(nodes, edges);
+    const fingerprint = graphFingerprint(flow);
+    if (fingerprint === baseline.current) {
+      void messageApi.info(t("taskForm.noChanges"));
+      return;
+    }
+    const pending = flow.nodes.find((node) => node.jobId == null);
+    if (pending) {
+      void messageApi.warning(t("dag.saveTaskBeforeCanvas", { name: pending.label }));
+      return;
+    }
+    inFlight.current = true;
+    setSaving(true);
     try {
-      await saveFlowGraph(workflowId, serializeFlow(nodes, edges));
+      await saveFlowGraph(workflowId, flow);
+      baseline.current = fingerprint;
+      setNodes((current) =>
+        markSavedPlacements(
+          current,
+          flow.nodes.map((node) => node.id),
+        ),
+      );
       void messageApi.success(t("dag.flowSaved"));
     } catch {
-      // handled by the global interceptor toast
+      // The request layer displays the failure. Keep the draft for retry.
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
-  }, [saveFlowGraph, workflowId, nodes, edges, messageApi, t]);
+  };
 
-  return { handleSave, isLoading };
+  return {
+    handleSave,
+    saving,
+    canSave,
+    isLoading: Boolean(workflowId && loaded?.id !== workflowId),
+    loadFailed: loaded?.id === workflowId && !loaded.fingerprint,
+    retry: () => {
+      setLoaded(undefined);
+      setAttempt((count) => count + 1);
+    },
+  };
 }
 
 type ContextMenuState = { type: "node" | "edge"; id: string; x: number; y: number } | null;
@@ -93,7 +143,7 @@ function applyEdgeStatus(setEdges: Dispatch<SetStateAction<Edge[]>>, edgeId: str
             style: getEdgeStyle(status),
             animated: status === "default",
             markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_STATUS_COLORS[status] },
-            data: { ...e.data, status },
+            data: { ...e.data, status, expectedStatus: undefined },
           }
         : e,
     ),
@@ -177,125 +227,13 @@ export function useContextMenu({ flowRef, setNodes, setEdges, messageApi, t, onO
   };
 }
 
-interface UseBottomPanelOpts {
-  flowRef: React.RefObject<HTMLDivElement | null>;
-}
-
-export function useBottomPanel({ flowRef }: UseBottomPanelOpts) {
-  const [bottomPanelNode, setBottomPanelNode] = useState<Node | null>(null);
-  const [bottomPanelHeight, setBottomPanelHeight] = useState(480);
-  const [isResizing, setIsResizing] = useState(false);
-  const dragging = useRef(false);
-  const dragStartY = useRef(0);
-  const dragStartH = useRef(0);
-
-  const onResizeMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      dragging.current = true;
-      setIsResizing(true);
-      dragStartY.current = e.clientY;
-      dragStartH.current = bottomPanelHeight;
-      document.body.style.cursor = "row-resize";
-      document.body.style.userSelect = "none";
-    },
-    [bottomPanelHeight],
-  );
-
-  useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
-      if (!dragging.current) return;
-      const delta = dragStartY.current - e.clientY;
-      const containerHeight = flowRef.current?.parentElement?.clientHeight ?? window.innerHeight;
-      setBottomPanelHeight(Math.max(150, Math.min(dragStartH.current + delta, containerHeight - 60)));
-    };
-    const onMouseUp = () => {
-      if (!dragging.current) return;
-      dragging.current = false;
-      setIsResizing(false);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-    document.addEventListener("mousemove", onMouseMove);
-    document.addEventListener("mouseup", onMouseUp);
-    return () => {
-      document.removeEventListener("mousemove", onMouseMove);
-      document.removeEventListener("mouseup", onMouseUp);
-    };
-  }, [flowRef]);
-
-  const closeBottomPanel = useCallback(() => setBottomPanelNode(null), []);
-
-  return {
-    bottomPanelNode,
-    setBottomPanelNode,
-    closeBottomPanel,
-    bottomPanelHeight,
-    isResizing,
-    onResizeMouseDown,
-  };
-}
-
-interface UseNodeEditModalOpts {
-  nodes: Node[];
-  setNodes: Dispatch<SetStateAction<Node[]>>;
-  messageApi: MessageInstance;
-}
-
-export function useNodeEditModal({ nodes, setNodes, messageApi }: UseNodeEditModalOpts) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [editingNode, setEditingNode] = useState<Node | null>(null);
-  const [form] = Form.useForm();
-
-  const openEditModal = useCallback(
-    (nodeId: string) => {
-      const node = nodes.find((n) => n.id === nodeId);
-      if (!node) return;
-      setEditingNode(node);
-      form.setFieldsValue({
-        label: node.data.label,
-        description: node.data.description || "",
-        priority: node.data.priority || "medium",
-      });
-      setOpen(true);
-    },
-    [nodes, form],
-  );
-
-  const handleSave = useCallback(() => {
-    if (!editingNode) return;
-    const values = form.getFieldsValue();
-    setNodes((nds) =>
-      nds.map((n) =>
-        n.id === editingNode.id
-          ? {
-              ...n,
-              data: { ...n.data, label: values.label, description: values.description, priority: values.priority },
-            }
-          : n,
-      ),
-    );
-    setOpen(false);
-    setEditingNode(null);
-    void messageApi.success(t("dag.nodeUpdated"));
-  }, [editingNode, form, setNodes, messageApi, t]);
-
-  const handleCancel = useCallback(() => {
-    setOpen(false);
-    setEditingNode(null);
-  }, []);
-
-  return { open, form, openEditModal, handleSave, handleCancel };
-}
-
 interface UseDragAndDropOpts {
   reactFlowInstance: ReactFlowInstance | null;
-  workflowId: string;
   setNodes: Dispatch<SetStateAction<Node[]>>;
 }
 
-export function useDragAndDrop({ reactFlowInstance, workflowId, setNodes }: UseDragAndDropOpts) {
-  const [nodeCount, setNodeCount] = useState(4);
+export function useDragAndDrop({ reactFlowInstance, setNodes }: UseDragAndDropOpts) {
+  const nextVertexId = useRef(1);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -308,23 +246,20 @@ export function useDragAndDrop({ reactFlowInstance, workflowId, setNodes }: UseD
       const taskType = event.dataTransfer.getData("application/reactflow-type");
       const taskLabel = event.dataTransfer.getData("application/reactflow-label");
       if (!taskType || !taskLabel || !reactFlowInstance) return;
+      const used = new Set(reactFlowInstance.getNodes().map((node) => node.id));
+      let id = nextVertexId.current;
+      while (used.has(String(id))) id++;
+      nextVertexId.current = id + 1;
       const position = reactFlowInstance.screenToFlowPosition({ x: event.clientX, y: event.clientY });
       const newNode: Node = {
-        id: `${workflowId}-task${nodeCount + 1}`,
+        id: String(id),
         type: "taskNode",
-        data: {
-          label: `${taskLabel} ${nodeCount + 1}`,
-          nodeType: "task",
-          taskType,
-          description: "",
-          priority: "medium",
-        },
+        data: { label: `${taskLabel} ${id}`, nodeType: "task", taskType, description: "", pendingPlacement: true },
         position,
       };
-      setNodes((nds) => [...nds, newNode]);
-      setNodeCount((count) => count + 1);
+      setNodes((current) => [...current, newNode]);
     },
-    [reactFlowInstance, workflowId, nodeCount, setNodes],
+    [reactFlowInstance, setNodes],
   );
 
   return { onDragOver, onDrop };

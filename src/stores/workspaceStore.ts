@@ -4,6 +4,7 @@ import { getAllWorkspaces } from "@/api/workspace";
 import { STORAGE_KEYS } from "@/constants/storage";
 import { queryClient } from "@/app/queryClient";
 import { useJobStore } from "@/stores/jobStore";
+import { useTaskDraftStore } from "@/stores/taskDraftStore";
 import { queryKeys } from "@/api/queryKeys";
 
 interface WorkspaceState {
@@ -64,6 +65,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const previousId = get().currentId;
     if (id === previousId) return;
     set({ currentId: id });
+    useTaskDraftStore.setState({ drafts: {} });
     // Prevent data from the previous tenant appearing in the new workspace.
     void queryClient.cancelQueries({ queryKey: ["workspace", previousId] }).finally(() => {
       queryClient.removeQueries({ queryKey: ["workspace", previousId] });

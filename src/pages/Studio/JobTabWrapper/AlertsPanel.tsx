@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Form, Select, Space, Spin, message } from "antd";
 import { SaveOutlined, PlusOutlined, MinusCircleOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
@@ -7,7 +7,6 @@ import type { FormListFieldData } from "antd";
 import { useJobStore } from "@/stores/jobStore";
 import { getAllAlertRules } from "@/api/alert";
 import { enumOptions, EXECUTION_STATUSES } from "@/constants/enums";
-import type { JobFlow } from "@/types/entities";
 
 interface AlertRowProps {
   field: FormListFieldData;
@@ -53,7 +52,6 @@ export default function AlertsPanel({ nodeId }: { nodeId: string }) {
   const [alertOptions, setAlertOptions] = useState<{ label: string; value: number }[]>([]);
   const loadJobFlow = useJobStore((s) => s.loadJobFlow);
   const saveJobFlow = useJobStore((s) => s.saveJobFlow);
-  const loadedRef = useRef<JobFlow | null>(null);
 
   useEffect(() => {
     void getAllAlertRules().then((rules) =>
@@ -67,7 +65,6 @@ export default function AlertsPanel({ nodeId }: { nodeId: string }) {
     void loadJobFlow(nodeId)
       .then((flow) => {
         if (alive && flow) {
-          loadedRef.current = flow;
           form.setFieldsValue({ alerts: flow.alerts ?? [] });
         }
       })
@@ -83,7 +80,7 @@ export default function AlertsPanel({ nodeId }: { nodeId: string }) {
     const values = await form.validateFields();
     setSaving(true);
     try {
-      await saveJobFlow(nodeId, { ...loadedRef.current, alerts: values.alerts ?? [] } as JobFlow);
+      await saveJobFlow(nodeId, { alerts: values.alerts ?? [] });
       void messageApi.success(t("common.saveSuccess"));
     } finally {
       setSaving(false);
@@ -126,7 +123,7 @@ export default function AlertsPanel({ nodeId }: { nodeId: string }) {
           onClick={() => void onSave()}
           style={{ marginTop: 12 }}
         >
-          {t("common.save")}
+          {t("sidePanel.saveAlerts")}
         </Button>
       </Form>
     </Spin>

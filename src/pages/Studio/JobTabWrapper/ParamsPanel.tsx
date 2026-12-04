@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Flex, Form, Spin, Typography, message } from "antd";
 import { SaveOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useJobStore } from "@/stores/jobStore";
 import { KeyValueEditor } from "@/components/form";
-import type { JobFlow } from "@/types/entities";
 
 /** Workflow-level parameters (JobFlow.params) as a key/value map. */
 export default function ParamsPanel({ nodeId }: { nodeId: string }) {
@@ -16,8 +15,6 @@ export default function ParamsPanel({ nodeId }: { nodeId: string }) {
   const [messageApi, ctx] = message.useMessage();
   const loadJobFlow = useJobStore((s) => s.loadJobFlow);
   const saveJobFlow = useJobStore((s) => s.saveJobFlow);
-  // Full loaded flow; merge param edits over it so other fields survive the save.
-  const loadedRef = useRef<JobFlow | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -25,7 +22,6 @@ export default function ParamsPanel({ nodeId }: { nodeId: string }) {
     void loadJobFlow(nodeId)
       .then((flow) => {
         if (alive && flow) {
-          loadedRef.current = flow;
           form.setFieldsValue(flow);
         }
       })
@@ -41,7 +37,7 @@ export default function ParamsPanel({ nodeId }: { nodeId: string }) {
     const values = await form.validateFields();
     setSaving(true);
     try {
-      await saveJobFlow(nodeId, { ...(loadedRef.current ?? {}), ...values } as JobFlow);
+      await saveJobFlow(nodeId, { params: values.params ?? {} });
       void messageApi.success(t("common.saveSuccess"));
     } finally {
       setSaving(false);
@@ -59,7 +55,7 @@ export default function ParamsPanel({ nodeId }: { nodeId: string }) {
           </Form.Item>
         </Form>
         <Button type="primary" size="small" icon={<SaveOutlined />} loading={saving} onClick={() => void onSave()}>
-          {t("common.save")}
+          {t("sidePanel.saveParameters")}
         </Button>
       </Flex>
     </Spin>

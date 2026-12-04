@@ -2,11 +2,7 @@ import { MarkerType, type Node, type Edge } from "@xyflow/react";
 import type { FlowGraph, FlowNode, FlowEdge } from "@/types/flow";
 import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
 
-/**
- * Serialize the new-UI XYFlow canvas into a {@link FlowGraph} for
- * `POST /jobFlow/updateFlow`. Faithful to the canvas (node data + positions +
- * edges), not the legacy vertex/jobId model — the backend accepts both.
- */
+/** Serialize canvas state for the graph API adapter. */
 function nodeData(node: Node): Record<string, unknown> {
   return (node.data ?? {}) as Record<string, unknown>;
 }
@@ -21,6 +17,9 @@ export function serializeFlow(nodes: Node[], edges: Edge[]): FlowGraph {
     return {
       id: n.id,
       jobId: typeof data.jobId === "number" ? data.jobId : undefined,
+      precondition: data.precondition as FlowNode["precondition"],
+      layoutId: str(data.layoutId) || undefined,
+      layoutType: str(data.layoutType) || undefined,
       taskType: str(data.taskType),
       label: str(data.label),
       description: str(data.description) || undefined,
@@ -37,9 +36,23 @@ export function serializeFlow(nodes: Node[], edges: Edge[]): FlowGraph {
     source: e.source,
     target: e.target,
     status: str((e.data as { status?: string } | undefined)?.status, "default"),
+    expectedStatus: e.data?.expectedStatus as FlowEdge["expectedStatus"],
   }));
 
   return { nodes: flowNodes, edges: flowEdges };
+}
+
+/** Compare graph edits independently of changes already saved to task definitions. */
+export function graphFingerprint({ nodes, edges }: FlowGraph): string {
+  return JSON.stringify({
+    nodes: nodes.map(({ id, jobId, x, y }) => [id, jobId, x, y]),
+    edges: edges.map(({ id, source, target, expectedStatus, status }) => [
+      id,
+      source,
+      target,
+      expectedStatus ?? (status.toUpperCase() === "FAILURE" ? "FAILURE" : "SUCCESS"),
+    ]),
+  });
 }
 
 /** Reconstruct XYFlow canvas nodes/edges from a persisted {@link FlowGraph}. */
@@ -51,6 +64,9 @@ export function deserializeFlow(graph: FlowGraph): { nodes: Node[]; edges: Edge[
     data: {
       label: n.label,
       jobId: n.jobId,
+      precondition: n.precondition,
+      layoutId: n.layoutId,
+      layoutType: n.layoutType,
       taskType: n.taskType,
       description: n.description,
       priority: n.priority,
@@ -67,7 +83,7 @@ export function deserializeFlow(graph: FlowGraph): { nodes: Node[]; edges: Edge[
     source: e.source,
     target: e.target,
     markerEnd,
-    data: { status: e.status },
+    data: { status: e.status, expectedStatus: e.expectedStatus },
   }));
 
   return { nodes, edges };

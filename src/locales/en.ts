@@ -239,6 +239,12 @@ const en = {
   },
 
   dag: {
+    saveCanvas: "Save Canvas",
+    backToCanvas: "Back to Canvas",
+    unsavedTask: "Unsaved task",
+    unsavedPlacement: "Task saved. Save the canvas to keep its placement.",
+    saveTaskBeforeCanvas: "Save “{{name}}” before saving its placement on the canvas.",
+    loadCanvasFailed: "Could not load the workflow canvas",
     availableTasks: "Available tasks",
     noAvailableTasks: "Create a task for this workflow first",
     taskAlreadyAdded: "Already added to this workflow graph",
@@ -345,6 +351,9 @@ const en = {
   },
 
   sidePanel: {
+    saveSchedule: "Save Schedule",
+    saveParameters: "Save Parameters",
+    saveAlerts: "Save Alerts",
     schedule: "Schedule",
     params: "Parameters",
     cronExpression: "Cron Expression",

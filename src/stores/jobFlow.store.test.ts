@@ -19,13 +19,23 @@ describe("jobStore JobFlow actions", () => {
     expect(await useJobStore.getState().loadJobFlow("x")).toBeNull();
   });
 
-  it("saveJobFlow creates without id, updates with id", async () => {
+  it("creates workflow definitions and scopes updates to the submitted settings", async () => {
     vi.mocked(api.createJobFlow).mockResolvedValue(9 as never);
     vi.mocked(api.updateJobFlow).mockResolvedValue(9 as never);
     await useJobStore.getState().saveJobFlow("tmp", { name: "n", type: "JOB_FLOW" } as never);
     expect(api.createJobFlow).toHaveBeenCalled();
     await useJobStore.getState().saveJobFlow("9", { id: 9, name: "n", type: "JOB_FLOW" } as never);
     expect(api.updateJobFlow).toHaveBeenCalled();
+
+    vi.mocked(api.getJobFlow).mockResolvedValueOnce({
+      id: 9,
+      name: "n",
+      type: "JOB_FLOW",
+      config: { parallelism: 1, startJobId: 42 },
+      flow: { vertices: [], edges: [] },
+    });
+    await useJobStore.getState().saveJobFlow("9", { config: { parallelism: 3 } });
+    expect(api.updateJobFlow).toHaveBeenLastCalledWith({ id: 9, config: { parallelism: 3, startJobId: 42 } });
   });
 
   it("runOnce triggers runFlowOnce and returns a string flowRunId", async () => {

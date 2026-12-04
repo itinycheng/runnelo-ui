@@ -30,8 +30,7 @@ describe("AlertsPanel", () => {
 
     const arg = (useJobStore.getState().saveJobFlow as ReturnType<typeof vi.fn>).mock.calls[0][1];
     expect(arg.alerts).toEqual([{ alertId: 1, statuses: ["SUCCESS"] }]);
-    // Unedited fields (type, name) must survive the save — merged over the loaded flow.
-    expect(arg.type).toBe("JOB_FLOW");
-    expect(arg.name).toBe("f");
+    expect(arg).not.toHaveProperty("name");
+    expect(arg).not.toHaveProperty("flow");
   });
 });

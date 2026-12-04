@@ -1,0 +1,21 @@
+.workflow-canvas-stage {
+  position: relative;
+  height: 100%;
+}
+
+.workflow-task-editor {
+  position: absolute;
+  inset: 0;
+  background: var(--ant-color-bg-container);
+}
+
+.workflow-task-editor-context {
+  min-height: 36px;
+  padding-inline: 8px 12px;
+  border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+
+.workflow-task-editor-body {
+  flex: 1;
+  min-height: 0;
+}

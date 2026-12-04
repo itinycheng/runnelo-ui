@@ -9,11 +9,21 @@ type LoadResult = { key: string; task: JobInfo | null } | { key: string; failed:
 
 interface JobFormProps {
   nodeId: string;
+  initialDraft?: JobInfo;
+  fixedWorkflow?: boolean;
+  onSaved?: (task: JobInfo) => void;
   parametersOpen?: boolean;
   onCloseParameters?: () => void;
 }
 
-export default function JobForm({ nodeId, parametersOpen, onCloseParameters }: JobFormProps) {
+export default function JobForm({
+  nodeId,
+  initialDraft,
+  fixedWorkflow,
+  onSaved,
+  parametersOpen,
+  onCloseParameters,
+}: JobFormProps) {
   const { t } = useTranslation();
   const loadJobInfo = useJobStore((state) => state.loadJobInfo);
   const saveJobInfo = useJobStore((state) => state.saveJobInfo);
@@ -22,6 +32,7 @@ export default function JobForm({ nodeId, parametersOpen, onCloseParameters }: J
   const key = JSON.stringify([nodeId, attempt]);
 
   useEffect(() => {
+    if (initialDraft) return;
     let alive = true;
     void loadJobInfo(nodeId).then(
       (task) => {
@@ -34,16 +45,16 @@ export default function JobForm({ nodeId, parametersOpen, onCloseParameters }: J
     return () => {
       alive = false;
     };
-  }, [key, nodeId, loadJobInfo]);
+  }, [key, nodeId, loadJobInfo, initialDraft]);
 
-  if (result?.key !== key) {
+  if (!initialDraft && result?.key !== key) {
     return (
       <Flex align="center" justify="center" style={{ height: "100%" }}>
         <Spin />
       </Flex>
     );
   }
-  if ("failed" in result) {
+  if (!initialDraft && result && "failed" in result) {
     return (
       <Alert
         type="error"
@@ -56,8 +67,14 @@ export default function JobForm({ nodeId, parametersOpen, onCloseParameters }: J
   return (
     <TaskEditor
       key={key}
-      initialTask={result.task}
-      saveTask={(task) => saveJobInfo(nodeId, task)}
+      initialTask={initialDraft ?? (result && "task" in result ? result.task : null)}
+      draftId={initialDraft ? nodeId : undefined}
+      fixedWorkflow={fixedWorkflow}
+      saveTask={async (task) => {
+        const saved = await saveJobInfo(nodeId, task);
+        onSaved?.(saved);
+        return saved;
+      }}
       parametersOpen={parametersOpen}
       onCloseParameters={onCloseParameters}
     />

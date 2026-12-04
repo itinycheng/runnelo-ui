@@ -88,7 +88,7 @@ export interface WorkflowState {
   loadJobInfo: (nodeId: string) => Promise<JobInfo | null>;
   saveJobInfo: (nodeId: string, info: JobInfo) => Promise<JobInfo>;
   loadJobFlow: (nodeId: string) => Promise<JobFlow | null>;
-  saveJobFlow: (nodeId: string, flow: JobFlow) => Promise<void>;
+  saveJobFlow: (nodeId: string, flow: Partial<JobFlow>) => Promise<void>;
   saveFlowGraph: (nodeId: string, flow: FlowGraph) => Promise<void>;
 }
 
@@ -121,6 +121,45 @@ function activeWorkspaceId(): number | null {
 
 function invalidateDefinitions(): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(activeWorkspaceId()) });
+}
+
+async function saveTaskSettings(taskId: number | undefined, flow: Partial<JobFlow>, workspaceId: number | null) {
+  if (taskId == null) throw new Error("Save the task before editing its settings.");
+  const job = (await getJobInfo(taskId)) as MockTaskJobInfo;
+  if (workspaceId !== activeWorkspaceId()) return;
+  const settings = { ...taskSettingsAsFlow(job), ...flow };
+  const updated: MockTaskJobInfo = {
+    ...job,
+    params: settings.params,
+    ...(USE_MOCK_DEFINITION_GROUPS
+      ? {
+          mockDefinitionSettings: {
+            cronExpr: settings.cronExpr,
+            config: settings.config,
+            priority: settings.priority,
+            timeout: settings.timeout,
+            alerts: settings.alerts,
+          },
+        }
+      : {}),
+  };
+  await updateJobInfo(updated);
+  await queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) });
+}
+
+async function workflowSettingsPatch(nodeId: string | number, patch: Partial<JobFlow>): Promise<Partial<JobFlow>> {
+  const latest = patch.id == null || patch.config || patch.timeout ? await getJobFlow(patch.id ?? nodeId) : undefined;
+  return {
+    ...patch,
+    id: patch.id ?? latest?.id,
+    config: patch.config && { ...latest?.config, ...patch.config },
+    timeout: patch.timeout && { ...latest?.timeout, ...patch.timeout },
+  };
+}
+
+function newWorkflowDefinition(flow: Partial<JobFlow>): JobFlow | undefined {
+  const { id, name, type } = flow;
+  if (id == null && name != null && type != null) return { ...flow, name, type };
 }
 
 export const useJobStore = create<WorkflowState>((set, get) => ({
@@ -442,41 +481,28 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
   },
 
   saveJobFlow: async (nodeId, flow) => {
-    const node = findNodeById(get().treeData, nodeId);
+    const workspaceId = activeWorkspaceId();
+    const node = findTaskEditorNode(get(), nodeId);
     if (node?.kind === "task") {
-      if (node.refId == null) throw new Error("Save the task before editing its settings.");
-      const job = (await getJobInfo(node.refId)) as MockTaskJobInfo;
-      const updated: MockTaskJobInfo = {
-        ...job,
-        params: flow.params,
-        ...(USE_MOCK_DEFINITION_GROUPS
-          ? {
-              mockDefinitionSettings: {
-                cronExpr: flow.cronExpr,
-                config: flow.config,
-                priority: flow.priority,
-                timeout: flow.timeout,
-                alerts: flow.alerts,
-              },
-            }
-          : {}),
-      };
-      await updateJobInfo(updated);
-      await invalidateDefinitions();
+      return saveTaskSettings(node.refId, flow, workspaceId);
+    }
+    const definition = newWorkflowDefinition(flow);
+    if (definition) {
+      const id = await createJobFlow(definition, node?.pid);
+      if (workspaceId === activeWorkspaceId()) get().patchNode(nodeId, { name: definition.name, refId: id });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) });
       return;
     }
-    let id = flow.id;
-    if (flow.id) {
-      await updateJobFlow(flow);
-    } else {
-      id = await createJobFlow(flow, node?.pid);
-    }
-    await invalidateDefinitions();
-    get().patchNode(nodeId, { name: flow.name, refId: id });
+    const patch = await workflowSettingsPatch(node?.refId ?? nodeId, flow);
+    if (workspaceId !== activeWorkspaceId()) return;
+    await updateJobFlow(patch);
+    if (flow.name && workspaceId === activeWorkspaceId()) get().patchNode(nodeId, { name: flow.name, refId: patch.id });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) });
   },
 
   saveFlowGraph: async (nodeId, flow) => {
+    const workspaceId = activeWorkspaceId();
     await updateFlowGraph(nodeId, flow);
-    await invalidateDefinitions();
+    await queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) });
   },
 }));

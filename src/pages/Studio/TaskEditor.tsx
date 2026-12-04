@@ -13,6 +13,7 @@ import { TaskProperties } from "./TaskEditorFields";
 import TaskEditorOutput from "./TaskEditorOutput";
 import { TaskEditorToolbar, type TaskEditorPanel } from "./TaskEditorToolbar";
 import { taskPayload, taskFingerprint } from "./taskPayload";
+import { useSharedTaskDraft } from "./useSharedTaskDraft";
 import "./TaskEditor.css";
 
 const sqlDialects: Partial<Record<JobType, SqlLanguage>> = {
@@ -94,6 +95,8 @@ function TaskSidePanel({
   panel,
   id,
   onClose,
+  fixedWorkflow,
+  onTypeChange,
 }: {
   form: FormInstance<JobInfo>;
   taskType?: JobType;
@@ -101,6 +104,8 @@ function TaskSidePanel({
   panel: TaskEditorPanel | null;
   id: string;
   onClose: () => void;
+  fixedWorkflow?: boolean;
+  onTypeChange: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -112,7 +117,7 @@ function TaskSidePanel({
       <div className="task-editor-side-body">
         {hasCode && (
           <div hidden={panel !== "properties"}>
-            <TaskProperties form={form} taskType={taskType} />
+            <TaskProperties form={form} taskType={taskType} fixedWorkflow={fixedWorkflow} onTypeChange={onTypeChange} />
           </div>
         )}
         <div hidden={panel !== "parameters"}>
@@ -134,23 +139,22 @@ function TaskSidePanel({
 interface TaskEditorProps {
   initialTask: JobInfo | null;
   saveTask: (task: JobInfo) => Promise<JobInfo>;
+  draftId?: string;
+  fixedWorkflow?: boolean;
   parametersOpen?: boolean;
   onCloseParameters?: () => void;
 }
 
-function useTaskEditor({ initialTask, saveTask, onCloseParameters }: TaskEditorProps) {
+function useTaskEditor({ initialTask, saveTask, draftId, onCloseParameters }: TaskEditorProps) {
   const { t } = useTranslation();
   const [form] = Form.useForm<JobInfo>();
-  const [initialValues] = useState(() => (initialTask ? taskPayload(initialTask) : undefined));
-  const [baseline, setBaseline] = useState(() => initialValues && taskFingerprint(initialValues));
+  const shared = useSharedTaskDraft(form, initialTask, draftId);
   const [saving, setSaving] = useState(false);
   const [panel, setPanel] = useState<TaskEditorPanel | null>(null);
   const [invalidField, setInvalidField] = useState<(string | number)[]>();
   const inFlight = useRef(false);
   const [messageApi, contextHolder] = message.useMessage();
-  const fingerprint = Form.useWatch(draftFingerprint, { form, preserve: true });
-  const dirty = !baseline || (fingerprint !== undefined && fingerprint !== baseline);
-  const taskType = Form.useWatch("type", form) ?? initialValues?.type;
+  const taskType = Form.useWatch("type", form) ?? shared.initialValues?.type;
   const sqlDialect = taskType && sqlDialects[taskType];
 
   useEffect(() => {
@@ -169,24 +173,21 @@ function useTaskEditor({ initialTask, saveTask, onCloseParameters }: TaskEditorP
 
   const save = async () => {
     if (inFlight.current) return;
-    if (baseline === draftFingerprint(form.getFieldsValue(true))) {
+    if (shared.baseline === draftFingerprint(form.getFieldsValue(true))) {
       void messageApi.info(t("taskForm.noChanges"));
       return;
     }
+    if (!shared.beginSave()) return;
     inFlight.current = true;
     setSaving(true);
     try {
       await form.validateFields();
       const submitted = taskPayload(form.getFieldsValue(true));
-      const submittedFingerprint = taskFingerprint(submitted);
       const saved = await saveTask(submitted);
-      setBaseline(submittedFingerprint);
-      form.setFields([
-        { name: "id", value: saved.id },
-        { name: "status", value: saved.status },
-      ]);
+      shared.finishSave(saved, submitted);
       void messageApi.success(t("common.saveSuccess"));
     } catch (error) {
+      shared.finishSave();
       if (error && typeof error === "object" && "errorFields" in error) showValidationError();
     } finally {
       inFlight.current = false;
@@ -208,19 +209,43 @@ function useTaskEditor({ initialTask, saveTask, onCloseParameters }: TaskEditorP
           }),
         },
       ]);
+      shared.publish();
     } catch {
       void messageApi.warning(t("query.formatFailed"));
     }
   };
 
-  return { form, initialValues, saving, dirty, panel, setPanel, taskType, sqlDialect, contextHolder, save, formatSql };
+  return {
+    form,
+    ...shared,
+    saving: saving || shared.savingElsewhere,
+    panel,
+    setPanel,
+    taskType,
+    sqlDialect,
+    contextHolder,
+    save,
+    formatSql,
+  };
 }
 
 export default function TaskEditor(props: TaskEditorProps) {
   const id = useId();
   const state = useTaskEditor(props);
-  const { form, initialValues, saving, dirty, panel, setPanel, taskType, sqlDialect, contextHolder, save, formatSql } =
-    state;
+  const {
+    form,
+    initialValues,
+    saving,
+    dirty,
+    panel,
+    setPanel,
+    taskType,
+    sqlDialect,
+    contextHolder,
+    save,
+    formatSql,
+    publish,
+  } = state;
   const hasCode = Boolean(sqlDialect || taskType === "SHELL");
   const visiblePanel = props.parametersOpen ? "parameters" : hasCode || panel !== "properties" ? panel : null;
   const togglePanel = (next: TaskEditorPanel | null) => {
@@ -232,6 +257,7 @@ export default function TaskEditor(props: TaskEditorProps) {
       name={id}
       form={form}
       initialValues={initialValues ?? { config: TASK_RETRY_DEFAULTS }}
+      onValuesChange={publish}
       layout="vertical"
       size="small"
       className="task-editor"
@@ -251,7 +277,14 @@ export default function TaskEditor(props: TaskEditorProps) {
       <div className="task-editor-stage">
         <div className="task-editor-main">
           <TaskContent taskType={taskType} hasCode={hasCode} />
-          {!hasCode && <TaskProperties form={form} taskType={taskType} />}
+          {!hasCode && (
+            <TaskProperties
+              form={form}
+              taskType={taskType}
+              fixedWorkflow={props.fixedWorkflow}
+              onTypeChange={publish}
+            />
+          )}
         </div>
         <TaskSidePanel
           id={`${id}-side`}
@@ -259,6 +292,8 @@ export default function TaskEditor(props: TaskEditorProps) {
           form={form}
           taskType={taskType}
           hasCode={hasCode}
+          fixedWorkflow={props.fixedWorkflow}
+          onTypeChange={publish}
           onClose={() => togglePanel(null)}
         />
       </div>

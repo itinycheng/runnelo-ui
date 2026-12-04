@@ -1,57 +1,125 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Empty, Flex, message, Typography } from "antd";
-import { useNodesState, useEdgesState, type Connection, type ReactFlowInstance } from "@xyflow/react";
+import { Alert, Button, Empty, Flex, message, Typography } from "antd";
+import {
+  useNodesState,
+  useEdgesState,
+  type Connection,
+  type Edge,
+  type Node,
+  type ReactFlowInstance,
+} from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useTranslation } from "react-i18next";
 import { useThemeStore } from "@/stores/themeStore";
 import { FlowCanvas } from "@/components/FlowCanvas";
 import { appendStatusEdge } from "@/components/FlowCanvas/constants";
-import { type DAGEditorProps, getInitialEdges, getInitialNodes } from "./DAGEditor.constants";
-import {
-  useBottomPanel,
-  useContextMenu,
-  useDragAndDrop,
-  useFlowPersistence,
-  useNodeEditModal,
-} from "./DAGEditor.hooks";
-import { BottomPanel, DAGToolbar } from "./DAGEditor.panels";
-import { NodeEditModal } from "./DAGEditor.modal";
+import { type DAGEditorProps } from "./DAGEditor.constants";
+import type { JobInfo } from "@/types/entities";
+import { taskDraftKey, useTaskDraftStore } from "@/stores/taskDraftStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { useContextMenu, useDragAndDrop, useFlowPersistence } from "./DAGEditor.hooks";
+import { DAGToolbar } from "./DAGEditor.panels";
 import { TaskSidebar } from "./DAGEditor.sidebar";
+import WorkflowTaskEditor from "./WorkflowTaskEditor";
+import "./DAGEditor.css";
+
+function withTaskDefinition(node: Node, job: JobInfo): Node {
+  const precondition = job.config?.type === "CONDITION" ? job.config.condition : node.data.precondition;
+  return {
+    ...node,
+    data: {
+      ...node.data,
+      jobId: job.id,
+      label: job.name,
+      taskType: job.type,
+      description: job.description,
+      config: job.config,
+      subject: job.subject,
+      precondition,
+    },
+  };
+}
+
+function CanvasNotice({ loadFailed, retry }: { loadFailed: boolean; retry: () => void }) {
+  const { t } = useTranslation();
+  if (loadFailed)
+    return (
+      <Alert
+        type="error"
+        showIcon
+        title={t("dag.loadCanvasFailed")}
+        action={
+          <Button style={{ pointerEvents: "auto" }} onClick={retry}>
+            {t("common.retry")}
+          </Button>
+        }
+      />
+    );
+  return (
+    <Empty
+      image={Empty.PRESENTED_IMAGE_SIMPLE}
+      description={
+        <Flex vertical gap={4}>
+          <Typography.Text strong>{t("dag.emptyCanvasTitle")}</Typography.Text>
+          <Typography.Text type="secondary">{t("dag.emptyCanvasHint")}</Typography.Text>
+        </Flex>
+      }
+    />
+  );
+}
 
 // The editor coordinates several small hooks; splitting the JSX orchestration
 // would obscure their shared canvas state without reducing component complexity.
 // eslint-disable-next-line max-lines-per-function
-export default function DAGEditor({ embedded = false, workflowId: embeddedWorkflowId }: DAGEditorProps) {
+export default function DAGEditor({ embedded = false, workflowId: embeddedWorkflowId, workflowName }: DAGEditorProps) {
   const { id: routeId } = useParams<{ id: string }>();
   const themePreset = useThemeStore((s) => s.preset);
   const [messageApi, contextHolder] = message.useMessage();
   const { t } = useTranslation();
 
   const workflowId = String((embedded ? embeddedWorkflowId : routeId) ?? "");
-  const initialNodes = useMemo(() => getInitialNodes(workflowId, t), [workflowId, t]);
-  const initialEdges = useMemo(() => getInitialEdges(workflowId), [workflowId]);
-
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
   const [taskListOpen, setTaskListOpen] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const canvasId = useId();
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
   const flowRef = useRef<HTMLDivElement>(null);
+  const editingNode = nodes.find((node) => node.id === editingId);
 
-  const editModal = useNodeEditModal({ nodes, setNodes, messageApi });
+  useEffect(
+    () =>
+      useTaskDraftStore.subscribe((state, previous) => {
+        setNodes((current) => {
+          let changed = false;
+          const updated = current.map((node) => {
+            if (typeof node.data.jobId !== "number") return node;
+            const key = taskDraftKey(workspaceId, node.data.jobId);
+            const saved = state.drafts[key]?.saved;
+            if (!saved || saved === previous.drafts[key]?.saved) return node;
+            changed = true;
+            return withTaskDefinition(node, saved);
+          });
+          return changed ? updated : current;
+        });
+      }),
+    [workspaceId, setNodes],
+  );
+
   const ctx = useContextMenu({
     flowRef,
     setNodes,
     setEdges,
     messageApi,
     t,
-    onOpenNodeEdit: editModal.openEditModal,
+    onOpenNodeEdit: setEditingId,
   });
-  const bottom = useBottomPanel({ flowRef });
-  const dnd = useDragAndDrop({ reactFlowInstance, workflowId, setNodes });
+  const dnd = useDragAndDrop({ reactFlowInstance, setNodes });
 
   // Loads a persisted FlowGraph onto the canvas on mount + serializes/saves on demand.
-  const { handleSave, isLoading } = useFlowPersistence({
+  const { handleSave, isLoading, loadFailed, retry, saving, canSave } = useFlowPersistence({
     workflowId,
     nodes,
     edges,
@@ -73,10 +141,12 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
   const onConnect = useCallback((params: Connection) => setEdges((eds) => appendStatusEdge(params, eds)), [setEdges]);
 
   return (
-    <Flex vertical style={{ height: "100%" }} onClick={ctx.closeContextMenu}>
+    <div className="workflow-canvas-stage" onClick={ctx.closeContextMenu}>
       {contextHolder}
-      {bottom.isResizing && <div style={{ position: "fixed", inset: 0, zIndex: 9999, cursor: "row-resize" }} />}
-      <Flex style={{ flex: 1, minHeight: 0 }}>
+      <Flex
+        inert={Boolean(editingNode)}
+        style={{ height: "100%", minHeight: 0, visibility: editingNode ? "hidden" : "visible" }}
+      >
         {taskListOpen && <TaskSidebar />}
         <Flex vertical style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
           <FlowCanvas
@@ -90,56 +160,43 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
             onNodeContextMenu={ctx.onNodeContextMenu}
             onEdgeContextMenu={ctx.onEdgeContextMenu}
             onPaneClick={ctx.closeContextMenu}
-            onNodeDoubleClick={(_e, node) => bottom.setBottomPanelNode(node)}
+            onNodeDoubleClick={(_e, node) => setEditingId(node.id)}
             onInit={setReactFlowInstance}
             onDragOver={dnd.onDragOver}
-            onDrop={dnd.onDrop}
+            onDrop={canSave ? dnd.onDrop : undefined}
             toolbar={
               <DAGToolbar
                 embedded={embedded}
                 onSave={() => void handleSave()}
+                canSave={canSave}
+                saving={saving}
                 taskListOpen={taskListOpen}
                 onToggleTaskList={() => setTaskListOpen((open) => !open)}
               />
             }
-            emptyContent={
-              !isLoading && !hasNodes ? (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description={
-                    <Flex vertical gap={4}>
-                      <Typography.Text strong>{t("dag.emptyCanvasTitle")}</Typography.Text>
-                      <Typography.Text type="secondary">{t("dag.emptyCanvasHint")}</Typography.Text>
-                    </Flex>
-                  }
-                />
-              ) : undefined
-            }
+            emptyContent={!isLoading && !hasNodes ? <CanvasNotice loadFailed={loadFailed} retry={retry} /> : undefined}
             contextMenu={ctx.contextMenu}
             nodeMenuItems={ctx.nodeMenuItems}
             edgeMenuItems={ctx.edgeMenuItems}
             onMenuClick={ctx.handleMenuClick}
           />
-          {bottom.bottomPanelNode && (
-            <BottomPanel
-              node={bottom.bottomPanelNode}
-              panelHeight={bottom.bottomPanelHeight}
-              onResizeMouseDown={bottom.onResizeMouseDown}
-              onClose={bottom.closeBottomPanel}
-              onSaveNode={(nodeId, patch) =>
-                setNodes((nds) => nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, ...patch } } : n)))
-              }
-              messageApi={messageApi}
-            />
-          )}
         </Flex>
       </Flex>
-      <NodeEditModal
-        open={editModal.open}
-        form={editModal.form}
-        onSave={editModal.handleSave}
-        onCancel={editModal.handleCancel}
-      />
-    </Flex>
+      {editingNode && workflowId && (
+        <WorkflowTaskEditor
+          key={editingNode.id}
+          node={editingNode}
+          workflowId={Number(workflowId)}
+          workflowName={workflowName}
+          canvasId={canvasId}
+          onBack={() => setEditingId(null)}
+          onSaved={(job) =>
+            setNodes((current) =>
+              current.map((node) => (node.id === editingNode.id ? withTaskDefinition(node, job) : node)),
+            )
+          }
+        />
+      )}
+    </div>
   );
 }

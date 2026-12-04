@@ -61,6 +61,14 @@ both show the Schedule, Parameters, and Alerts rail. The editor side panel
 and collapsible output identify unavailable task history, execution output,
 and AI review services.
 
+Double-clicking a workflow node or choosing its Edit Node action opens the
+same task editor inside the workflow tab. The canvas stays mounted so Back
+to Canvas restores its viewport and graph draft. Editors for the same task
+share a workspace-scoped draft. Save updates the task definition. Save
+Canvas writes graph structure only and skips an unchanged graph. New nodes
+need a saved task ID before their placement can be saved. Workflow settings
+send their respective fields without writing the graph.
+
 ## Spacing and global rules
 
 `src/constants/layout.ts` owns `PAGE_PADDING` and `SECTION_GAP`. MainLayout

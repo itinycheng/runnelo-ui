@@ -1,7 +1,7 @@
 import { http } from "@/utils/request";
 import type { JobFlow, ExecutionConfig, JobFlowDag, JobInfo } from "@/types/entities";
 import type { FlowGraph } from "@/types/flow";
-import { definitionRef, getJobInfosByIds, updateJobInfo } from "@/api/job";
+import { definitionRef, getJobInfosByIds } from "@/api/job";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 
 function isFlowGraph(flow: JobFlow["flow"]): flow is FlowGraph {
@@ -23,6 +23,9 @@ function legacyToFlowGraph(flow: JobFlowDag | undefined, jobs: JobInfo[]): FlowG
       return {
         id: String(vertex.id),
         jobId: vertex.jobId,
+        precondition: vertex.precondition,
+        layoutId: layout.id,
+        layoutType: layout.type,
         taskType: job?.type ?? "SHELL",
         label: job?.name ?? `Job ${vertex.jobId}`,
         description: job?.description,
@@ -37,46 +40,51 @@ function legacyToFlowGraph(flow: JobFlowDag | undefined, jobs: JobInfo[]): FlowG
       source: String(edge.fromVId),
       target: String(edge.toVId),
       status: edge.expectStatus === "FAILURE" ? "failure" : "success",
+      expectedStatus: edge.expectStatus,
     })),
   };
 }
 
 function flowGraphToLegacy(flow: FlowGraph): JobFlowDag {
+  const ids = mapVertexIds(flow.nodes.map((node) => node.id));
   return {
-    vertices: flow.nodes.map((node) => ({ id: Number(node.id), jobId: node.jobId!, precondition: "ALL_MATCHED" })),
+    vertices: flow.nodes.map((node) => ({
+      id: ids.get(node.id)!,
+      jobId: node.jobId!,
+      precondition: node.precondition ?? "ALL_MATCHED",
+    })),
     edges: flow.edges.map((edge) => ({
-      fromVId: Number(edge.source),
-      toVId: Number(edge.target),
-      expectStatus: edge.status.toUpperCase() === "FAILURE" ? "FAILURE" : "SUCCESS",
+      fromVId: ids.get(edge.source)!,
+      toVId: ids.get(edge.target)!,
+      expectStatus: edge.expectedStatus ?? (edge.status.toUpperCase() === "FAILURE" ? "FAILURE" : "SUCCESS"),
     })),
     nodeLayouts: Object.fromEntries(
-      flow.nodes.map((node) => [Number(node.id), { id: node.id, type: "taskNode", x: node.x, y: node.y }]),
+      flow.nodes.map((node) => [
+        ids.get(node.id)!,
+        { id: node.layoutId ?? node.id, type: node.layoutType ?? "taskNode", x: node.x, y: node.y },
+      ]),
     ),
     edgeLayouts: Object.fromEntries(flow.edges.map((edge, index) => [index, { id: edge.id }])),
   };
 }
 
-async function updateLegacyJobs(flow: FlowGraph): Promise<void> {
-  const newNode = flow.nodes.find((node) => node.jobId == null);
-  if (newNode) {
-    throw new Error(`Task "${newNode.label}" must be created before it can be added to a legacy workflow.`);
+function mapVertexIds(nodeIds: string[]): Map<string, number> {
+  const ids = new Map<string, number>();
+  const used = new Set<number>();
+  for (const key of nodeIds) {
+    const id = Number(key);
+    if (Number.isSafeInteger(id) && id > 0 && !used.has(id)) {
+      ids.set(key, id);
+      used.add(id);
+    }
   }
-  await Promise.all(
-    flow.nodes.map(async (node) => {
-      const job = await getJobFlowNode(node.jobId!);
-      await updateJobInfo({
-        ...job,
-        name: node.label,
-        description: node.description,
-        subject: node.subject ?? job.subject,
-        config: { ...job.config, ...node.config, type: job.type } as JobInfo["config"],
-      });
-    }),
-  );
-}
-
-function getJobFlowNode(jobId: number): Promise<JobInfo> {
-  return http.get<JobInfo>(`/jobInfo/get/${jobId}`);
+  let next = 1;
+  for (const key of nodeIds) {
+    if (ids.has(key)) continue;
+    while (used.has(next)) next++;
+    ids.set(key, next++);
+  }
+  return ids;
 }
 
 /** Fetch a workflow definition by id. */
@@ -97,7 +105,7 @@ export function createJobFlow(data: JobFlow, groupId?: string): Promise<number> 
 }
 
 /** Update a workflow's settings; returns its id. */
-export function updateJobFlow(data: JobFlow): Promise<number> {
+export function updateJobFlow(data: Partial<JobFlow>): Promise<number> {
   return http.post<number>("/jobFlow/update", data);
 }
 
@@ -106,9 +114,10 @@ export function copyJobFlow(id: string | number): Promise<number> {
   return http.get<number>(`/jobFlow/copy/${definitionRef(id)}`);
 }
 
-/** Persist only the DAG canvas graph (new-UI FlowGraph). Backend accepts it alongside legacy JobFlowDag. */
+/** Persist graph membership, layout, and edges through the legacy graph endpoint. */
 export async function updateFlowGraph(id: string | number, flow: FlowGraph): Promise<number> {
-  await updateLegacyJobs(flow);
+  const newNode = flow.nodes.find((node) => node.jobId == null);
+  if (newNode) throw new Error(`Task "${newNode.label}" has no saved definition`);
   return http.post<number>("/jobFlow/updateFlow", { id: definitionRef(id), flow: flowGraphToLegacy(flow) });
 }
 

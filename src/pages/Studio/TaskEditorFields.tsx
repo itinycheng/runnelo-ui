@@ -27,7 +27,13 @@ function resetForType(form: FormInstance, nextType: JobType) {
   );
 }
 
-function CommonFields({ form }: { form: FormInstance<JobInfo> }) {
+interface TaskPropertyFields {
+  form: FormInstance<JobInfo>;
+  fixedWorkflow?: boolean;
+  onTypeChange: () => void;
+}
+
+function CommonFields({ form, fixedWorkflow, onTypeChange }: TaskPropertyFields) {
   const { t } = useTranslation();
   return (
     <>
@@ -38,12 +44,18 @@ function CommonFields({ form }: { form: FormInstance<JobInfo> }) {
       </Col>
       <Col {...FIELD_COL}>
         <Form.Item name="flowId" label={t("taskForm.flowId")} rules={[{ required: true }]}>
-          <FlowSelect />
+          <FlowSelect disabled={fixedWorkflow} />
         </Form.Item>
       </Col>
       <Col {...FIELD_COL}>
         <Form.Item name="type" label={t("common.type")} rules={[{ required: true }]}>
-          <Select options={taskTypeOptions(t)} onChange={(v: JobType) => resetForType(form, v)} />
+          <Select
+            options={taskTypeOptions(t)}
+            onChange={(v: JobType) => {
+              resetForType(form, v);
+              onTypeChange();
+            }}
+          />
         </Form.Item>
       </Col>
       <Col {...FULL_COL}>
@@ -82,12 +94,12 @@ function RetryFields() {
   );
 }
 
-export function TaskProperties({ form, taskType }: { form: FormInstance<JobInfo>; taskType?: JobType }) {
+export function TaskProperties({ taskType, ...props }: TaskPropertyFields & { taskType?: JobType }) {
   const def = taskType ? getTaskTypeDef(taskType) : undefined;
   const datasourceInToolbar = taskType && JOB_TYPE_DBTYPE[taskType];
   return (
     <Row gutter={16}>
-      <CommonFields form={form} />
+      <CommonFields {...props} />
       {def && !datasourceInToolbar && <def.ConfigFields />}
       <RetryFields />
     </Row>
