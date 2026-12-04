@@ -65,10 +65,10 @@ describe("jobStore jobInfo actions", () => {
     expect(jobApi.createJobInfo).toHaveBeenCalled();
     expect(useJobStore.getState().treeData.find((n) => n.id === "job:9")?.refId).toBe(9);
     expect(useJobStore.getState().selectedNode?.id).toBe("job:9");
-    expect(useJobStore.getState().openTabs[0]?.key).toBe("job:9");
-    expect(useJobStore.getState().activeTabKey).toBe("job:9");
+    expect(useJobStore.getState().openTabs[0]).toMatchObject({ key: "tmp", node: { id: "job:9", refId: 9 } });
+    expect(useJobStore.getState().activeTabKey).toBe("tmp");
 
-    await useJobStore.getState().saveJobInfo("9", {
+    await useJobStore.getState().saveJobInfo("tmp", {
       id: 9,
       name: "n",
       type: "SHELL",

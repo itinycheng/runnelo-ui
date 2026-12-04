@@ -46,9 +46,9 @@ function PanelBarItem({ label, isActive, onClick }: PanelBarItemProps) {
         letterSpacing: 1,
         whiteSpace: "nowrap",
         borderRadius: "var(--ant-border-radius-sm)",
-        background: isActive ? "var(--ant-color-primary-bg)" : "transparent",
-        color: isActive ? "var(--ant-color-primary)" : "var(--ant-color-text-tertiary)",
-        fontWeight: isActive ? 500 : 400,
+        background: isActive ? "var(--ant-color-fill-tertiary)" : "transparent",
+        color: "var(--ant-color-text)",
+        fontWeight: 400,
         transition: "color var(--ant-motion-duration-fast), background var(--ant-motion-duration-fast)",
         userSelect: "none",
       }}
@@ -58,12 +58,47 @@ function PanelBarItem({ label, isActive, onClick }: PanelBarItemProps) {
   );
 }
 
-export default function JobTabWrapper({ node }: { node: JobTreeNode }) {
+const panelComponents = { schedule: SchedulePanel, params: ParamsPanel, alerts: AlertsPanel };
+
+function SettingsDrawer({ node, panel, onClose }: { node: JobTreeNode; panel: PanelKey | null; onClose: () => void }) {
+  const { t } = useTranslation();
+  const Panel = panel ? panelComponents[panel] : null;
+  const canEditSettings = node.kind === "workflow" || USE_MOCK_DEFINITION_GROUPS;
+  return (
+    <Drawer
+      title={panel ? t(`sidePanel.${panel}`) : ""}
+      placement="right"
+      open={panel !== null}
+      onClose={onClose}
+      getContainer={false}
+      closable={false}
+      mask={false}
+      size={320}
+      styles={{
+        body: { padding: "12px 16px" },
+        header: { padding: "12px 16px" },
+        wrapper: {
+          boxShadow: "var(--ant-box-shadow-secondary)",
+          borderLeft: "1px solid var(--ant-color-border-secondary)",
+        },
+      }}
+    >
+      {Panel &&
+        (canEditSettings ? (
+          <Panel nodeId={node.id} />
+        ) : (
+          <Alert type="info" showIcon message={t("sidePanel.taskSettingsUnavailable")} />
+        ))}
+    </Drawer>
+  );
+}
+
+export default function JobTabWrapper({ node, tabKey = node.id }: { node: JobTreeNode; tabKey?: string }) {
   const { t } = useTranslation();
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
   const isWorkflow = node.kind === "workflow";
   const hasDefinitionSettings = node.kind !== "group";
-  const canEditSettings = isWorkflow || USE_MOCK_DEFINITION_GROUPS || activePanel === "params";
+  const taskParameters = node.kind === "task" && activePanel === "params";
 
   const toggle = (key: PanelKey) => {
     setActivePanel((prev) => (prev === key ? null : key));
@@ -79,36 +114,21 @@ export default function JobTabWrapper({ node }: { node: JobTreeNode }) {
           overflow: "hidden",
         }}
       >
-        {isWorkflow ? <DAGEditor embedded workflowId={node.refId} /> : <JobForm nodeId={node.id} />}
+        {isWorkflow ? (
+          <DAGEditor embedded workflowId={node.refId} />
+        ) : (
+          <JobForm
+            nodeId={tabKey}
+            parametersOpen={taskParameters}
+            onCloseParameters={() => setActivePanel((panel) => (panel === "params" ? null : panel))}
+          />
+        )}
         {hasDefinitionSettings && (
-          <Drawer
-            title={activePanel ? t(`sidePanel.${activePanel}`) : ""}
-            placement="right"
-            open={activePanel !== null}
+          <SettingsDrawer
+            node={node}
+            panel={taskParameters ? null : activePanel}
             onClose={() => setActivePanel(null)}
-            getContainer={false}
-            closable={false}
-            mask={false}
-            size={320}
-            styles={{
-              body: { padding: "12px 16px" },
-              header: { padding: "12px 16px" },
-              wrapper: {
-                boxShadow: "var(--ant-box-shadow-secondary)",
-                borderLeft: "1px solid var(--ant-color-border-secondary)",
-              },
-            }}
-          >
-            {canEditSettings ? (
-              <>
-                {activePanel === "schedule" && <SchedulePanel nodeId={node.id} />}
-                {activePanel === "params" && <ParamsPanel nodeId={node.id} />}
-                {activePanel === "alerts" && <AlertsPanel nodeId={node.id} />}
-              </>
-            ) : (
-              <Alert type="info" showIcon message={t("sidePanel.taskSettingsUnavailable")} />
-            )}
-          </Drawer>
+          />
         )}
       </div>
 

@@ -8,18 +8,20 @@ import PickerLoadError from "./PickerLoadError";
 import { datasourceOptions } from "./pickerOptions";
 
 interface Props {
+  id?: string;
   value?: number;
   onChange?: (v: number) => void;
   jobType?: JobType;
 }
 
-export default function DatasourceSelect({ value, onChange, jobType }: Props) {
+export default function DatasourceSelect({ id, value, onChange, jobType }: Props) {
   const { t } = useTranslation();
   const fetcher = useCallback(() => listDatasources(jobType), [jobType]);
   const { data, loading, unavailable, refetch } = useRemoteOptions("datasources", fetcher, [jobType]);
   return (
     <>
       <Select
+        id={id}
         allowClear
         loading={loading}
         status={unavailable ? "error" : undefined}

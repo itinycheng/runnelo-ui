@@ -1,0 +1,136 @@
+import { Col, Flex, Form, Input, InputNumber, Row, Select } from "antd";
+import type { FormInstance } from "antd";
+import { useTranslation } from "react-i18next";
+import { FlowSelect, WorkerSelect } from "@/components/form";
+import {
+  DEPLOY_MODES,
+  EXECUTION_MODES,
+  JOB_TYPE_CLASSIFICATION,
+  JOB_TYPE_DBTYPE,
+  enumOptions,
+  type JobType,
+} from "@/constants/enums";
+import type { JobInfo } from "@/types/entities";
+import { typeChangeFields } from "./JobForm.typeChange";
+import TaskVersionSelect from "./TaskVersionSelect";
+import { SqlDatasourceField } from "./tasks/configFields";
+import { FIELD_COL, FULL_COL } from "./tasks/formLayout";
+import { getTaskTypeDef, taskTypeOptions } from "./tasks/registry";
+
+function resetForType(form: FormInstance, nextType: JobType) {
+  form.setFields(
+    typeChangeFields(
+      nextType,
+      form.getFieldValue("execMode") as string | undefined,
+      form.getFieldValue("deployMode") as string | undefined,
+    ),
+  );
+}
+
+function CommonFields({ form }: { form: FormInstance<JobInfo> }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Col {...FIELD_COL}>
+        <Form.Item name="name" label={t("common.name")} rules={[{ required: true }]}>
+          <Input />
+        </Form.Item>
+      </Col>
+      <Col {...FIELD_COL}>
+        <Form.Item name="flowId" label={t("taskForm.flowId")} rules={[{ required: true }]}>
+          <FlowSelect />
+        </Form.Item>
+      </Col>
+      <Col {...FIELD_COL}>
+        <Form.Item name="type" label={t("common.type")} rules={[{ required: true }]}>
+          <Select options={taskTypeOptions(t)} onChange={(v: JobType) => resetForType(form, v)} />
+        </Form.Item>
+      </Col>
+      <Col {...FULL_COL}>
+        <Form.Item
+          name="routeUrl"
+          label={t("taskForm.worker")}
+          rules={[{ required: true, message: t("taskForm.workerRequired") }]}
+        >
+          <WorkerSelect />
+        </Form.Item>
+      </Col>
+      <Col {...FULL_COL}>
+        <Form.Item name="description" label={t("common.description")}>
+          <Input.TextArea rows={2} />
+        </Form.Item>
+      </Col>
+    </>
+  );
+}
+
+function RetryFields() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Col {...FIELD_COL}>
+        <Form.Item name={["config", "retryTimes"]} label={t("taskForm.retryTimes")}>
+          <InputNumber min={0} style={{ width: "100%" }} />
+        </Form.Item>
+      </Col>
+      <Col {...FIELD_COL}>
+        <Form.Item name={["config", "retryInterval"]} label={t("taskForm.retryInterval")}>
+          <Input />
+        </Form.Item>
+      </Col>
+    </>
+  );
+}
+
+export function TaskProperties({ form, taskType }: { form: FormInstance<JobInfo>; taskType?: JobType }) {
+  const def = taskType ? getTaskTypeDef(taskType) : undefined;
+  const datasourceInToolbar = taskType && JOB_TYPE_DBTYPE[taskType];
+  return (
+    <Row gutter={16}>
+      <CommonFields form={form} />
+      {def && !datasourceInToolbar && <def.ConfigFields />}
+      <RetryFields />
+    </Row>
+  );
+}
+
+export function ExecutionFields({ taskType }: { taskType?: JobType }) {
+  const { t } = useTranslation();
+  const isFlink = taskType && JOB_TYPE_CLASSIFICATION[taskType] === "FLINK";
+  const deployModes = isFlink ? DEPLOY_MODES.filter((mode) => mode !== "RUN_LOCAL") : (["RUN_LOCAL"] as const);
+  return (
+    <Flex wrap gap={8} align="start" className="task-editor-execution">
+      <Form.Item
+        name="version"
+        label={t("taskForm.version")}
+        layout="horizontal"
+        colon={false}
+        normalize={(value?: string) => value ?? ""}
+      >
+        <TaskVersionSelect classification={taskType && JOB_TYPE_CLASSIFICATION[taskType]} />
+      </Form.Item>
+      {taskType && JOB_TYPE_DBTYPE[taskType] && <SqlDatasourceField compact />}
+      <Form.Item
+        name="deployMode"
+        label={t("taskForm.deployMode")}
+        layout="horizontal"
+        colon={false}
+        rules={[{ required: true }]}
+      >
+        <Select aria-label={t("taskForm.deployMode")} options={enumOptions(deployModes, "DeployMode", t)} />
+      </Form.Item>
+      <Form.Item
+        name="execMode"
+        label={t("taskForm.execMode")}
+        layout="horizontal"
+        colon={false}
+        rules={[{ required: true }]}
+      >
+        <Select
+          aria-label={t("taskForm.execMode")}
+          options={enumOptions(isFlink ? EXECUTION_MODES : (["BATCH"] as const), "ExecutionMode", t)}
+        />
+      </Form.Item>
+    </Flex>
+  );
+}

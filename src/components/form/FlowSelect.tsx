@@ -5,16 +5,18 @@ import { useRemoteOptions } from "./useRemoteOptions";
 import PickerLoadError from "./PickerLoadError";
 
 interface Props {
+  id?: string;
   value?: number;
   onChange?: (value?: number) => void;
 }
 
-export default function FlowSelect({ value, onChange }: Props) {
+export default function FlowSelect({ id, value, onChange }: Props) {
   const { t } = useTranslation();
   const { data, loading, unavailable, refetch } = useRemoteOptions("flows", listFlows, []);
   return (
     <>
       <Select
+        id={id}
         showSearch
         allowClear
         loading={loading}

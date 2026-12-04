@@ -1,6 +1,6 @@
 import { http } from "@/utils/request";
 import type { Worker, Datasource, CatalogInfo, Resource } from "@/types/entities";
-import { JOB_TYPE_DBTYPE, type JobType } from "@/constants/enums";
+import { JOB_TYPE_DBTYPE, type JobClassification, type JobType } from "@/constants/enums";
 import { isPickerList, type PickerIdentity } from "./pickerResponse";
 
 export type FlowOption = PickerIdentity;
@@ -37,4 +37,13 @@ export function listResourceFiles(ext?: string): Promise<Resource[]> {
 /** Lightweight workflow options used by task forms. */
 export function listFlows(): Promise<FlowOption[]> {
   return getPickerList("/jobFlow/idNameMapList", { status: "OFFLINE,ONLINE,SCHEDULING" });
+}
+
+/** Versions supported by the runtime for the selected task classification. */
+export async function listTaskVersions(type: JobClassification): Promise<string[]> {
+  const versions = await http.get<unknown>("/attr/versions", { params: { type } });
+  if (!Array.isArray(versions) || !versions.every((version) => typeof version === "string")) {
+    throw new Error("Invalid response from /attr/versions");
+  }
+  return [...new Set(versions)];
 }

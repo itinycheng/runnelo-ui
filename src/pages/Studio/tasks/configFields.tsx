@@ -29,18 +29,25 @@ export function JavaConfigFields() {
   return null;
 }
 
-export function SqlConfigFields() {
+export function SqlDatasourceField({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const jobType = Form.useWatch("type");
   return (
+    <Form.Item
+      name={["config", "dsId"]}
+      label={t("taskForm.datasource")}
+      rules={[{ required: true, message: t("taskForm.datasourceRequired") }]}
+      {...(compact ? { layout: "horizontal", colon: false } : {})}
+    >
+      <DatasourceSelect jobType={jobType} />
+    </Form.Item>
+  );
+}
+
+export function SqlConfigFields() {
+  return (
     <Col {...FIELD_COL}>
-      <Form.Item
-        name={["config", "dsId"]}
-        label={t("taskForm.datasource")}
-        rules={[{ required: true, message: t("taskForm.datasourceRequired") }]}
-      >
-        <DatasourceSelect jobType={jobType} />
-      </Form.Item>
+      <SqlDatasourceField />
     </Col>
   );
 }

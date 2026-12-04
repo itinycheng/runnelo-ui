@@ -47,6 +47,20 @@ buttons reserve space for stable tab widths. Dragging changes the tab strip
 order while opened editor panels stay mounted in their existing order,
 preserving drafts and editor state.
 
+The Studio task form compares its editable payload with the last loaded or
+successfully submitted task. Saving an unchanged task skips the update. A
+successful first save assigns the task's persisted ID while keeping the tab
+key stable, so the open editor retains changes made during the request.
+
+Task tabs place editing actions and execution fields on a wrapping toolbar.
+The version picker loads options for the current task classification. SQL
+and Shell use the available editor height without a separate status bar.
+Jar tasks show a path field and a compact form. Basic Properties and task
+Parameters share the task form and its save action. Task and workflow tabs
+both show the Schedule, Parameters, and Alerts rail. The editor side panel
+and collapsible output identify unavailable task history, execution output,
+and AI review services.
+
 ## Spacing and global rules
 
 `src/constants/layout.ts` owns `PAGE_PADDING` and `SECTION_GAP`. MainLayout

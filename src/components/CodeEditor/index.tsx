@@ -40,6 +40,8 @@ export interface CodeEditorProps {
    * the screen before scrolling internally.
    */
   maxHeight?: number;
+  /** Fill a bounded flex or grid area instead of growing with the content. */
+  fill?: boolean;
   readOnly?: boolean;
   /** Overlay text shown when the editor is empty (Monaco has no native placeholder). */
   placeholder?: string;
@@ -285,11 +287,11 @@ function useEditorHeightSync(
   }, [editorRef, notifyContentHeight]);
 }
 
-/**
- * Monaco-backed code editor that auto-grows with its content between
- * `minHeight` and `maxHeight`, then scrolls internally once content exceeds
- * the max. Matches the app's light Ant Design theme.
- */
+function editorSizing(fill: boolean | undefined, height: number) {
+  return fill ? { className: "code-editor code-editor--fill", height: "100%" } : { className: "code-editor", height };
+}
+
+/** Monaco editor that fills its container or auto-grows between its configured height limits. */
 const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEditor(
   {
     value,
@@ -298,6 +300,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
     taskType,
     minHeight = 120,
     maxHeight,
+    fill,
     readOnly = false,
     placeholder,
     onRun,
@@ -361,10 +364,11 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
     onChange(v ?? "");
   };
 
+  const sizing = editorSizing(fill, height);
   return (
-    <div className="code-editor">
+    <div className={sizing.className}>
       <Editor
-        height={height}
+        height={sizing.height}
         language={resolvedLanguage}
         theme="vs"
         defaultValue={value}

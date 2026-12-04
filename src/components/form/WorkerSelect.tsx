@@ -6,16 +6,18 @@ import PickerLoadError from "./PickerLoadError";
 import { workerOptions } from "./pickerOptions";
 
 interface Props {
+  id?: string;
   value?: number[];
   onChange?: (v: number[]) => void;
 }
 
-export default function WorkerSelect({ value, onChange }: Props) {
+export default function WorkerSelect({ id, value, onChange }: Props) {
   const { t } = useTranslation();
   const { data, loading, unavailable, refetch } = useRemoteOptions("workers", listWorkers, []);
   return (
     <>
       <Select
+        id={id}
         mode="multiple"
         loading={loading}
         status={unavailable ? "error" : undefined}

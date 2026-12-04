@@ -1,5 +1,7 @@
 import type { JobType } from "@/constants/enums";
 
+export const TASK_RETRY_DEFAULTS = { retryTimes: 0, retryInterval: "5s" };
+
 export interface TypeChangeField {
   name: string | string[];
   value: unknown;
@@ -33,8 +35,7 @@ export function typeChangeFields(nextType: JobType, prevExecMode?: string, prevD
       name: "config",
       value: {
         type: nextType,
-        retryTimes: 0,
-        retryInterval: "5s",
+        ...TASK_RETRY_DEFAULTS,
         ...(nextType === "SHELL" ? { timeout: "60s" } : {}),
       },
     },

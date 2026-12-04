@@ -13,6 +13,13 @@
   border-color: var(--ant-color-text-quaternary);
 }
 
+.code-editor--fill {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+}
+
 .code-editor:focus-within {
   border-color: var(--ant-color-primary);
   box-shadow: 0 0 0 2px var(--ant-control-outline);
@@ -24,8 +31,8 @@
   left: 62px;
   color: var(--ant-color-text-tertiary);
   font-family: var(--ant-font-family-code);
-  font-size: 13px;
-  line-height: 19px;
+  font-size: var(--ant-font-size);
+  line-height: 20px;
   pointer-events: none;
   white-space: pre;
 }
@@ -47,6 +54,4 @@
 .code-editor__language {
   color: var(--ant-color-text-secondary);
   font-family: var(--ant-font-family-code);
-  font-weight: 600;
-  letter-spacing: 0.04em;
 }

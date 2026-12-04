@@ -142,7 +142,7 @@ function StudioTabPanel({ tab, active, id }: { tab: OpenTab; active: boolean; id
       tabIndex={active ? 0 : -1}
       hidden={!active}
     >
-      {visited && <JobTabWrapper node={tab.node} />}
+      {visited && <JobTabWrapper node={tab.node} tabKey={tab.key} />}
     </div>
   );
 }

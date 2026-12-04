@@ -359,6 +359,12 @@ export const adminHandlers: RequestHandler[] = [
 
   // ---- System Configs ---- (/config/*)
 
+  http.get("/api/attr/versions", ({ request }) => {
+    const { searchParams } = new URL(request.url);
+    const versions = mockSysConfigs.filter((config) => config.type === "FLINK" && config.status === "ENABLE");
+    return ok(searchParams.get("type") === "FLINK" ? versions.map((config) => config.version) : ["FULL_VERSION"]);
+  }),
+
   http.get("/api/config/page", async ({ request }) => {
     await delay(200);
     const { page, size } = parsePageSize(new URL(request.url));

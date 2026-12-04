@@ -101,6 +101,10 @@ function persistedNodeId(node: JobTreeNode): string {
   return `${node.kind === "workflow" ? "flow" : "job"}:${node.refId}`;
 }
 
+function findTaskEditorNode(state: WorkflowState, id: string): JobTreeNode | undefined {
+  return findNodeById(state.treeData, id) ?? state.openTabs.find((tab) => tab.key === id || tab.node.id === id)?.node;
+}
+
 function removeTreeNodeWithCount(tree: JobTreeNode[], nodeId: string, target: JobTreeNode | null): JobTreeNode[] {
   const withoutNode = removeNodeById(tree, nodeId);
   if (!target?.pid) return withoutNode;
@@ -217,7 +221,9 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     set((state) => ({
       treeData: updateNodeById(state.treeData, nodeId, (node) => ({ ...node, ...patch })),
       selectedNode: state.selectedNode?.id === nodeId ? { ...state.selectedNode, ...patch } : state.selectedNode,
-      openTabs: state.openTabs.map((tab) => (tab.key === nodeId ? { ...tab, node: { ...tab.node, ...patch } } : tab)),
+      openTabs: state.openTabs.map((tab) =>
+        tab.node.id === nodeId ? { ...tab, node: { ...tab.node, ...patch } } : tab,
+      ),
     }));
   },
 
@@ -274,7 +280,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     const matchesDefinition = (node: JobTreeNode) =>
       target?.kind !== "group" && target?.refId != null && node.kind === target.kind && node.refId === target.refId;
 
-    const newTabs = openTabs.filter((tab) => !removedIds.has(tab.key) && !matchesDefinition(tab.node));
+    const newTabs = openTabs.filter((tab) => !removedIds.has(tab.node.id) && !matchesDefinition(tab.node));
     const newActiveKey =
       activeTabKey && !newTabs.some((tab) => tab.key === activeTabKey)
         ? (newTabs[newTabs.length - 1]?.key ?? null)
@@ -344,7 +350,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     const { openTabs } = get();
     const existing = openTabs.find(
       (tab) =>
-        tab.key === node.id || (node.refId != null && tab.node.kind === node.kind && tab.node.refId === node.refId),
+        tab.node.id === node.id || (node.refId != null && tab.node.kind === node.kind && tab.node.refId === node.refId),
     );
     if (!existing) {
       set({ openTabs: [...openTabs, { key: node.id, node }], activeTabKey: node.id });
@@ -387,47 +393,34 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
   },
 
   loadJobInfo: async (nodeId) => {
-    const node = findNodeById(get().treeData, nodeId);
+    const node = findTaskEditorNode(get(), nodeId);
     if (node && node.refId == null) return null;
-    try {
-      const id = String(node?.refId ?? nodeId);
-      return await queryClient.fetchQuery({
-        queryKey: queryKeys.definitions.job(activeWorkspaceId(), id),
-        queryFn: () => getJobInfo(id),
-      });
-    } catch {
-      return null;
-    }
+    const id = String(node?.refId ?? nodeId);
+    return queryClient.fetchQuery({
+      queryKey: queryKeys.definitions.job(activeWorkspaceId(), id),
+      queryFn: async () => {
+        const job = await getJobInfo(id);
+        if (job?.id == null) throw new Error("Task definition was not found");
+        return job;
+      },
+    });
   },
 
   saveJobInfo: async (nodeId, info) => {
-    const node = findNodeById(get().treeData, nodeId);
+    const node = findTaskEditorNode(get(), nodeId);
+    const workspaceId = activeWorkspaceId();
     const saved = info.id ? await updateJobInfo(info) : await createJobInfo(info, node?.pid);
-    await invalidateDefinitions();
+    if (workspaceId !== activeWorkspaceId()) return saved;
     const patch: Partial<JobTreeNode> = {
       name: saved.name,
       refId: saved.id,
       jobType: saved.type,
       lifecycleStatus: saved.status,
     };
-    if (info.id || saved.id == null) {
-      get().patchNode(nodeId, patch);
-      return saved;
-    }
-
-    const persistedId = `job:${saved.id}`;
-    set((state) => {
-      const current = findNodeById(state.treeData, nodeId);
-      const persistedNode = current ? { ...current, ...patch, id: persistedId } : null;
-      return {
-        treeData: persistedNode ? updateNodeById(state.treeData, nodeId, () => persistedNode) : state.treeData,
-        selectedNode: state.selectedNode?.id === nodeId ? persistedNode : state.selectedNode,
-        openTabs: state.openTabs.map((tab) =>
-          tab.key === nodeId && persistedNode ? { key: persistedId, node: persistedNode } : tab,
-        ),
-        activeTabKey: state.activeTabKey === nodeId ? persistedId : state.activeTabKey,
-      };
-    });
+    // Update the definition ID after creation while retaining the editor's tab key.
+    if (!info.id && saved.id != null) patch.id = `job:${saved.id}`;
+    get().patchNode(node?.id ?? nodeId, patch);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) });
     return saved;
   },
 

@@ -1,0 +1,48 @@
+import { Select } from "antd";
+import { useQuery } from "@tanstack/react-query";
+import { listTaskVersions } from "@/api/picker";
+import { queryKeys } from "@/api/queryKeys";
+import { queryClient } from "@/app/queryClient";
+import PickerLoadError from "@/components/form/PickerLoadError";
+import type { JobClassification } from "@/constants/enums";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+
+interface TaskVersionSelectProps {
+  classification?: JobClassification;
+  id?: string;
+  value?: string;
+  onChange?: (value?: string) => void;
+}
+
+export default function TaskVersionSelect({ classification, id, value, onChange }: TaskVersionSelectProps) {
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
+  const {
+    data = [],
+    isFetching,
+    isError,
+    refetch,
+  } = useQuery(
+    {
+      queryKey: queryKeys.options(workspaceId, "task-versions", [classification]),
+      queryFn: classification ? () => listTaskVersions(classification) : undefined,
+      enabled: workspaceId != null && Boolean(classification),
+      staleTime: 60_000,
+    },
+    queryClient,
+  );
+
+  return (
+    <>
+      <Select
+        id={id}
+        allowClear
+        disabled={!classification}
+        loading={isFetching}
+        value={value || undefined}
+        onChange={onChange}
+        options={data.map((version) => ({ label: version, value: version }))}
+      />
+      {isError && <PickerLoadError refetch={refetch} />}
+    </>
+  );
+}
