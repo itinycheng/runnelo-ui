@@ -148,6 +148,8 @@ const zh = {
 
   dashboard: {
     title: "仪表盘",
+    goodMorning: "早上好，{{username}}",
+    hello: "你好，{{username}}",
     overview: "运行概览",
     last24h: "最近24小时",
     now: "当前",
@@ -171,9 +173,11 @@ const zh = {
     trendUnavailable: "当前后端暂未提供趋势数据",
     other: "其他",
     recentFailed: "最近失败",
+    recentRuns: "最近运行",
     runningNow: "正在运行",
     viewAll: "查看全部",
     noFailures: "近期无失败",
+    noRecentRuns: "暂无运行记录",
     nothingRunning: "当前无运行中任务",
     listLoadError: "列表加载失败",
   },

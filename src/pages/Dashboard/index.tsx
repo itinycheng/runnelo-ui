@@ -1,71 +1,88 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { Card, Col, Empty, Flex, Row, Segmented, Statistic, Typography } from "antd";
-import { AppstoreOutlined, CheckCircleOutlined, CloseCircleOutlined, SyncOutlined } from "@ant-design/icons";
+import { CalendarOutlined, CaretRightOutlined, CheckOutlined, SyncOutlined, WarningFilled } from "@ant-design/icons";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getStats, getTrend, type DashboardStats, type TrendDataPoint } from "@/api/dashboard";
 import { StatusDonut, RunListCard } from "./panels";
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { useAuthStore } from "@/stores/authStore";
 import { queryKeys } from "@/api/queryKeys";
-import { executionStatusVisualColor, STATUS_TOKEN_COLOR } from "@/utils/statusColor";
+import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
 import { SECTION_GAP } from "@/constants/layout";
 import type { ExecutionStatus } from "@/constants/enums";
+import { chartTooltip } from "./chartTooltip";
 import "./Dashboard.css";
 
 const TREND_SERIES = [
   { key: "success", status: "SUCCESS", color: STATUS_TOKEN_COLOR.success },
-  { key: "failed", status: "FAILURE", color: executionStatusVisualColor("FAILURE") },
-  { key: "running", status: "RUNNING", color: executionStatusVisualColor("RUNNING") },
+  { key: "failed", status: "FAILURE", color: STATUS_TOKEN_COLOR.error },
+  { key: "running", status: "RUNNING", color: STATUS_TOKEN_COLOR.info },
 ] as const;
 
 type TimeRange = "7d" | "14d" | "30d";
+type MetricTrend = TrendDataPoint & { total: number };
 
 interface StatCardProps {
   title: string;
   scope: string;
   value: number | string;
   icon: ReactNode;
-  iconColor: string;
-  onClick: () => void;
+  color: string;
+  to: string;
+  trend: MetricTrend[];
+  trendKey: keyof Omit<MetricTrend, "date">;
 }
 
-function StatCard({ title, scope, value, icon, iconColor, onClick }: StatCardProps) {
+function StatCard({ title, scope, value, icon, color, to, trend, trendKey }: StatCardProps) {
+  const { t } = useTranslation();
   return (
     <Col xs={24} sm={12} lg={6}>
-      <Card
-        hoverable
-        role="button"
-        aria-label={`${title} ${scope}: ${value}`}
-        tabIndex={0}
-        onClick={onClick}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onClick();
-          }
-        }}
-        style={{ height: "100%", cursor: "pointer" }}
-        styles={{ body: { position: "relative", height: "100%" } }}
-      >
-        <Statistic
-          title={
-            <Flex align="baseline" gap={8}>
-              <span>{title}</span>
-              <Typography.Text type="secondary" className="app-meta-text">
-                {scope}
-              </Typography.Text>
-            </Flex>
-          }
-          value={value}
-          styles={{ content: { fontSize: 28, fontWeight: 650, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" } }}
-        />
-        <span aria-hidden="true" style={{ position: "absolute", top: 16, right: 16, fontSize: 24, color: iconColor }}>
-          {icon}
-        </span>
-      </Card>
+      <Link className="dashboard-metric-link" to={to} aria-label={`${title} ${scope}: ${value}`}>
+        <Card
+          size="small"
+          className="dashboard-metric"
+          style={{ "--dashboard-metric-color": color } as CSSProperties}
+          styles={{ body: { paddingBlock: "var(--ant-padding-xs)" } }}
+        >
+          <Flex align="center" gap={12}>
+            <span className="dashboard-metric-icon" aria-hidden>
+              {icon}
+            </span>
+            <div>
+              <Statistic
+                title={title}
+                value={value}
+                styles={{
+                  content: { fontSize: 26, fontWeight: 650, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" },
+                }}
+              />
+              <Typography.Text type="secondary">{scope}</Typography.Text>
+            </div>
+            {trend.length > 1 && (
+              <div className="dashboard-metric-trend" aria-hidden title={t("dashboard.last7Days")}>
+                <ResponsiveContainer width="100%" height={40}>
+                  <LineChart data={trend} margin={{ top: 2, right: 2, bottom: 2, left: 2 }} accessibilityLayer={false}>
+                    <YAxis hide domain={["dataMin", "dataMax"]} />
+                    <Line
+                      type="monotone"
+                      dataKey={trendKey}
+                      stroke="currentColor"
+                      strokeWidth={1.5}
+                      dot={false}
+                      activeDot={false}
+                      isAnimationActive={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </Flex>
+        </Card>
+      </Link>
     </Col>
   );
 }
@@ -73,27 +90,33 @@ function StatCard({ title, scope, value, icon, iconColor, onClick }: StatCardPro
 function TrendChart({ trend }: { trend: TrendDataPoint[] }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  // Drill-down: clicking a series jumps to Job Runs filtered by that status.
-  const drill = (status: ExecutionStatus) => {
-    void navigate(`/runs?status=${status}`);
-  };
+  const openRuns = (status: ExecutionStatus) => void navigate(`/runs?status=${status}`);
   return trend.length === 0 ? (
     <Flex align="center" justify="center" className="dashboard-chart">
       <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("dashboard.trendUnavailable")} />
     </Flex>
   ) : (
     <>
-      <div className="dashboard-chart" aria-hidden="true">
+      <div className="dashboard-chart">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={trend} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
+          <LineChart
+            aria-label={t("dashboard.taskTrend")}
+            data={trend}
+            margin={{ top: 8, right: 12, bottom: 0, left: -16 }}
+          >
             <CartesianGrid strokeDasharray="3 3" stroke="var(--ant-color-border-secondary)" vertical={false} />
-            <XAxis dataKey="date" tick={{ fontSize: 12 }} stroke="var(--ant-color-text-tertiary)" />
+            <XAxis
+              dataKey="date"
+              tick={{ fontSize: 12 }}
+              tickFormatter={(date: string) => date.replace(/^\d{4}-/, "")}
+              stroke="var(--ant-color-text-tertiary)"
+            />
             <YAxis tick={{ fontSize: 12 }} stroke="var(--ant-color-text-tertiary)" allowDecimals={false} width={44} />
-            <Tooltip />
+            <Tooltip {...chartTooltip} cursor={{ stroke: "var(--ant-color-border)" }} />
             <Legend
               onClick={(e) => {
                 const series = TREND_SERIES.find((item) => item.key === e.dataKey);
-                if (series) drill(series.status);
+                if (series) openRuns(series.status);
               }}
               wrapperStyle={{ cursor: "pointer" }}
             />
@@ -105,9 +128,14 @@ function TrendChart({ trend }: { trend: TrendDataPoint[] }) {
                 name={t(`dashboard.${s.key}`)}
                 stroke={s.color}
                 strokeWidth={2}
-                dot={{ r: 3, cursor: "pointer" }}
-                activeDot={{ r: 5, cursor: "pointer", onClick: () => drill(s.status) }}
-                onClick={() => drill(s.status)}
+                dot={{ r: 3, fill: "var(--ant-color-bg-container)", cursor: "pointer" }}
+                activeDot={{
+                  r: 5,
+                  stroke: "var(--ant-color-bg-container)",
+                  cursor: "pointer",
+                  onClick: () => openRuns(s.status),
+                }}
+                onClick={() => openRuns(s.status)}
                 style={{ cursor: "pointer" }}
               />
             ))}
@@ -154,13 +182,13 @@ function TaskTrendCard({ trend, timeRange, onTimeRangeChange }: TaskTrendCardPro
   ];
 
   return (
-    <Col xs={24} lg={16} className="dashboard-panel">
+    <Col xs={24} lg={12} className="dashboard-panel">
       <Card
         size="small"
         style={{ height: "100%" }}
         styles={{ body: { height: "100%", minHeight: 0, display: "flex", flexDirection: "column" } }}
       >
-        <Flex justify="space-between" align="center" style={{ marginBottom: SECTION_GAP }}>
+        <Flex justify="space-between" align="center" wrap gap={8} style={{ marginBottom: SECTION_GAP }}>
           <h2 className="app-section-title" style={{ margin: 0 }}>
             {t("dashboard.taskTrend")}
           </h2>
@@ -178,9 +206,79 @@ function TaskTrendCard({ trend, timeRange, onTimeRangeChange }: TaskTrendCardPro
   );
 }
 
+function useDashboardTrend(workspaceId: number | null, timeRange: TimeRange) {
+  return useQuery({
+    queryKey: [...queryKeys.dashboard(workspaceId), "trend", timeRange],
+    queryFn: () => getTrend(timeRange),
+    enabled: workspaceId != null,
+  });
+}
+
+function DashboardSummary({ stats, history }: { stats: DashboardStats | null; history: TrendDataPoint[] }) {
+  const { t } = useTranslation();
+  const username = useAuthStore((state) => state.user?.username);
+  const hour = new Date().getHours();
+  const greeting = hour >= 5 && hour < 12 ? "dashboard.goodMorning" : "dashboard.hello";
+  const trend = history.map((point) => ({ ...point, total: point.success + point.failed + point.running }));
+  const last24h = t("dashboard.last24h");
+
+  return (
+    <header className="dashboard-summary dashboard-page__row">
+      <Flex align="center" justify="space-between" wrap gap={12} className="dashboard-summary-heading">
+        <h1 className="app-page-title">{username ? t(greeting, { username }) : t("dashboard.title")}</h1>
+        <Typography.Text type="secondary" className="dashboard-summary-period">
+          <CalendarOutlined aria-hidden />
+          {last24h}
+        </Typography.Text>
+      </Flex>
+      <Row gutter={[SECTION_GAP, SECTION_GAP]}>
+        <StatCard
+          title={t("dashboard.totalRuns")}
+          scope={last24h}
+          value={stats?.totalTasks ?? "-"}
+          icon={<CaretRightOutlined />}
+          color="var(--ant-color-primary)"
+          to="/runs"
+          trend={trend}
+          trendKey="total"
+        />
+        <StatCard
+          title={t("dashboard.successTasks")}
+          scope={last24h}
+          value={stats?.successTasks ?? "-"}
+          icon={<CheckOutlined />}
+          color={STATUS_TOKEN_COLOR.success}
+          to="/runs?status=SUCCESS"
+          trend={trend}
+          trendKey="success"
+        />
+        <StatCard
+          title={t("dashboard.failedTasks")}
+          scope={last24h}
+          value={stats?.failedTasks ?? "-"}
+          icon={<WarningFilled />}
+          color={STATUS_TOKEN_COLOR.error}
+          to="/runs?status=FAILURE"
+          trend={trend}
+          trendKey="failed"
+        />
+        <StatCard
+          title={t("dashboard.runningTasks")}
+          scope={t("dashboard.now")}
+          value={stats?.runningTasks ?? "-"}
+          icon={<SyncOutlined />}
+          color={STATUS_TOKEN_COLOR.info}
+          to="/runs?status=RUNNING"
+          trend={trend}
+          trendKey="running"
+        />
+      </Row>
+    </header>
+  );
+}
+
 export default function Dashboard() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [timeRange, setTimeRange] = useState<TimeRange>("7d");
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const { data: stats = null } = useQuery<DashboardStats>({
@@ -189,57 +287,20 @@ export default function Dashboard() {
     enabled: workspaceId != null,
     refetchInterval: 30_000,
   });
-  const { data: trend = [] } = useQuery<TrendDataPoint[]>({
-    queryKey: [...queryKeys.dashboard(workspaceId), "trend", timeRange],
-    queryFn: () => getTrend(timeRange),
-    enabled: workspaceId != null,
-  });
-
-  const toRuns = (status?: string) => () => void navigate(status ? `/runs?status=${status}` : "/runs");
+  const { data: metricHistory = [] } = useDashboardTrend(workspaceId, "7d");
+  const { data: trend = [] } = useDashboardTrend(workspaceId, timeRange);
 
   return (
     <div className="dashboard-page">
-      <h1 className="app-sr-only">{t("dashboard.title")}</h1>
-      <Row gutter={[SECTION_GAP, SECTION_GAP]} className="dashboard-page__row">
-        <StatCard
-          title={t("dashboard.totalRuns")}
-          scope={t("dashboard.last24h")}
-          value={stats?.totalTasks ?? "-"}
-          icon={<AppstoreOutlined />}
-          iconColor="var(--ant-color-primary)"
-          onClick={toRuns()}
-        />
-        <StatCard
-          title={t("dashboard.successTasks")}
-          scope={t("dashboard.last24h")}
-          value={stats?.successTasks ?? "-"}
-          icon={<CheckCircleOutlined />}
-          iconColor={STATUS_TOKEN_COLOR.success}
-          onClick={toRuns("SUCCESS")}
-        />
-        <StatCard
-          title={t("dashboard.failedTasks")}
-          scope={t("dashboard.last24h")}
-          value={stats?.failedTasks ?? "-"}
-          icon={<CloseCircleOutlined />}
-          iconColor={executionStatusVisualColor("FAILURE")}
-          onClick={toRuns("FAILURE")}
-        />
-        <StatCard
-          title={t("dashboard.runningTasks")}
-          scope={t("dashboard.now")}
-          value={stats?.runningTasks ?? "-"}
-          icon={<SyncOutlined />}
-          iconColor={executionStatusVisualColor("RUNNING")}
-          onClick={toRuns("RUNNING")}
-        />
-      </Row>
-
+      <DashboardSummary stats={stats} history={metricHistory} />
       <Row gutter={[SECTION_GAP, SECTION_GAP]} className="dashboard-page__row dashboard-page__row--charts">
-        <Col xs={24} lg={8} className="dashboard-panel">
+        <TaskTrendCard trend={trend} timeRange={timeRange} onTimeRangeChange={setTimeRange} />
+        <Col xs={24} sm={12} lg={6} className="dashboard-panel">
           <StatusDonut stats={stats} />
         </Col>
-        <TaskTrendCard trend={trend} timeRange={timeRange} onTimeRangeChange={setTimeRange} />
+        <Col xs={24} sm={12} lg={6} className="dashboard-panel">
+          <RunListCard title={t("dashboard.recentRuns")} emptyText={t("dashboard.noRecentRuns")} />
+        </Col>
       </Row>
       <Row gutter={[SECTION_GAP, SECTION_GAP]} className="dashboard-page__row dashboard-page__row--last">
         <Col xs={24} lg={12} className="dashboard-panel">

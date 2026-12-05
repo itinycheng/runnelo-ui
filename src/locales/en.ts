@@ -150,6 +150,8 @@ const en = {
 
   dashboard: {
     title: "Dashboard",
+    goodMorning: "Good morning, {{username}}",
+    hello: "Hello, {{username}}",
     overview: "Overview",
     last24h: "Last 24 Hours",
     now: "Now",
@@ -173,9 +175,11 @@ const en = {
     trendUnavailable: "Trend data is not available from the current backend",
     other: "Other",
     recentFailed: "Recent Failures",
+    recentRuns: "Recent Runs",
     runningNow: "Running Now",
     viewAll: "View all",
     noFailures: "No recent failures",
+    noRecentRuns: "No recent runs",
     nothingRunning: "Nothing running right now",
     listLoadError: "Failed to load list",
   },

@@ -1,4 +1,4 @@
-import { Button, Card, Empty, Flex, Spin, Tag, Typography } from "antd";
+import { Button, Card, Empty, Flex, Spin, Table, Tag, Typography, type TableColumnsType } from "antd";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -11,13 +11,20 @@ import { formatDuration, FAILED_EXEC_STATUSES, RUNNING_EXEC_STATUSES } from "@/p
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { queryKeys } from "@/api/queryKeys";
-import { enumColor, executionStatusVisualColor, STATUS_TOKEN_COLOR } from "@/utils/statusColor";
+import { enumColor, STATUS_TOKEN_COLOR } from "@/utils/statusColor";
 import { SECTION_GAP } from "@/constants/layout";
+import { chartTooltip } from "./chartTooltip";
 
 function CardHeader({ title, onViewAll }: { title: string; onViewAll?: () => void }) {
   const { t } = useTranslation();
   return (
-    <Flex justify="space-between" align="center" style={{ marginBottom: SECTION_GAP }}>
+    <Flex
+      justify="space-between"
+      align="center"
+      gap={8}
+      wrap
+      style={{ minHeight: "var(--ant-control-height-sm)", marginBottom: SECTION_GAP }}
+    >
       <h2 className="app-section-title" style={{ margin: 0 }}>
         {title}
       </h2>
@@ -57,9 +64,9 @@ export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
   const rate = total ? Math.round((success / total) * 100) : 0;
 
   const data: DonutSlice[] = [
-    { status: "SUCCESS", name: t("dashboard.success"), value: success, color: executionStatusVisualColor("SUCCESS") },
-    { status: "FAILURE", name: t("dashboard.failed"), value: failed, color: executionStatusVisualColor("FAILURE") },
-    { status: "RUNNING", name: t("dashboard.running"), value: running, color: executionStatusVisualColor("RUNNING") },
+    { status: "SUCCESS", name: t("dashboard.success"), value: success, color: STATUS_TOKEN_COLOR.success },
+    { status: "FAILURE", name: t("dashboard.failed"), value: failed, color: STATUS_TOKEN_COLOR.error },
+    { status: "RUNNING", name: t("dashboard.running"), value: running, color: STATUS_TOKEN_COLOR.info },
     ...(other > 0
       ? [{ status: "" as const, name: t("dashboard.other"), value: other, color: STATUS_TOKEN_COLOR.neutral }]
       : []),
@@ -87,6 +94,7 @@ export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
               innerRadius="58%"
               outerRadius="80%"
               paddingAngle={2}
+              stroke="var(--ant-color-bg-container)"
               onClick={(d: { payload?: DonutSlice }) =>
                 d.payload?.status && navigate(`/runs?status=${d.payload.status}`)
               }
@@ -95,7 +103,7 @@ export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
                 <Cell key={d.name} fill={d.color} cursor={d.status ? "pointer" : "default"} />
               ))}
             </Pie>
-            <Tooltip />
+            <Tooltip {...chartTooltip} position={{ y: 0 }} />
             <Legend />
           </PieChart>
         </ResponsiveContainer>
@@ -114,7 +122,7 @@ export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
   );
 }
 
-// ---- Reusable run list (Recent failures / Running now) ----
+// ---- Run lists ----
 
 type RunListCardStatus = Extract<ExecutionStatus, "FAILURE" | "RUNNING">;
 
@@ -126,17 +134,70 @@ const STATUS_BUCKETS: Record<RunListCardStatus, ExecutionStatus[]> = {
 };
 
 interface RunListCardProps {
-  status: RunListCardStatus;
+  status?: RunListCardStatus;
   title: string;
   emptyText: string;
+}
+
+function DashboardRunTable({ items, status }: { items: FlowRun[]; status?: RunListCardStatus }) {
+  const { t } = useTranslation();
+  const columns: TableColumnsType<FlowRun> = [
+    {
+      title: t("common.name"),
+      dataIndex: "name",
+      ellipsis: true,
+      render: (name: string, run) => (
+        <Flex align="center" gap={8}>
+          {status && (
+            <Tag color={enumColor(run.type)} style={{ margin: 0 }}>
+              {t(`enums.${JOB_FLOW_TYPES.includes(run.type as never) ? "JobFlowType" : "JobType"}.${run.type}`)}
+            </Tag>
+          )}
+          <Typography.Text ellipsis title={name}>
+            {name}
+          </Typography.Text>
+        </Flex>
+      ),
+    },
+    {
+      title: t("common.status"),
+      key: "status",
+      width: 140,
+      render: (_, run) => <RunStatusTag status={run.status} />,
+    },
+  ];
+  if (status === "FAILURE") {
+    columns.push({
+      title: t("runs.duration"),
+      key: "duration",
+      width: 92,
+      align: "right",
+      render: (_, run) => formatDuration(run.duration),
+    });
+  }
+  return (
+    <Table
+      size="small"
+      tableLayout="fixed"
+      pagination={false}
+      rowKey="id"
+      columns={columns}
+      dataSource={items}
+      scroll={status ? { x: status === "FAILURE" ? 415 : 325 } : undefined}
+    />
+  );
 }
 
 export function RunListCard({ status, title, emptyText }: RunListCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const workspaceId = useWorkspaceStore((state) => state.currentId);
-  const params = { page: 1, pageSize: 5, statuses: STATUS_BUCKETS[status] };
-  const { data, isPending: loading } = useQuery({
+  const params = { page: 1, pageSize: 5, statuses: status && STATUS_BUCKETS[status] };
+  const {
+    data,
+    isError,
+    isPending: loading,
+  } = useQuery({
     queryKey: queryKeys.runs.list(workspaceId, params),
     queryFn: () => getFlowRuns(params),
     enabled: workspaceId != null,
@@ -150,38 +211,19 @@ export function RunListCard({ status, title, emptyText }: RunListCardProps) {
       style={{ height: "100%" }}
       styles={{ body: { height: "100%", display: "flex", flexDirection: "column" } }}
     >
-      <CardHeader title={title} onViewAll={() => navigate(`/runs?status=${status}`)} />
+      <CardHeader title={title} onViewAll={() => navigate(status ? `/runs?status=${status}` : "/runs")} />
       {loading ? (
         <Flex justify="center" style={{ padding: 40 }}>
           <Spin />
         </Flex>
       ) : items.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} style={{ padding: "24px 0" }} />
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={isError ? t("dashboard.listLoadError") : emptyText}
+          style={{ padding: "24px 0" }}
+        />
       ) : (
-        <Flex vertical justify="space-between" style={{ flex: 1, minHeight: 0 }}>
-          {items.map((run, i) => (
-            <Flex
-              key={run.id}
-              align="center"
-              justify="space-between"
-              gap={8}
-              style={{ padding: "8px 0", borderTop: i ? "1px solid var(--ant-color-split)" : undefined }}
-            >
-              <Flex align="center" gap={8} style={{ minWidth: 0 }}>
-                <Tag color={enumColor(run.type)} style={{ margin: 0 }}>
-                  {t(`enums.${JOB_FLOW_TYPES.includes(run.type as never) ? "JobFlowType" : "JobType"}.${run.type}`)}
-                </Tag>
-                <Typography.Text ellipsis style={{ maxWidth: 220 }}>
-                  {run.name}
-                </Typography.Text>
-                <RunStatusTag status={run.status} />
-              </Flex>
-              <Typography.Text type="secondary" className="app-meta-text" style={{ flexShrink: 0 }}>
-                {status === "RUNNING" ? t("dashboard.running") : formatDuration(run.duration)}
-              </Typography.Text>
-            </Flex>
-          ))}
-        </Flex>
+        <DashboardRunTable items={items} status={status} />
       )}
     </Card>
   );
