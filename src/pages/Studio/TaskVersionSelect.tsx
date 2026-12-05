@@ -1,5 +1,6 @@
 import { Select } from "antd";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { listTaskVersions } from "@/api/picker";
 import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";
@@ -15,6 +16,8 @@ interface TaskVersionSelectProps {
 }
 
 export default function TaskVersionSelect({ classification, id, value, onChange }: TaskVersionSelectProps) {
+  const { t } = useTranslation();
+  const label = t("taskForm.version");
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const {
     data = [],
@@ -35,6 +38,9 @@ export default function TaskVersionSelect({ classification, id, value, onChange 
     <>
       <Select
         id={id}
+        aria-label={label}
+        placeholder={label}
+        popupMatchSelectWidth={false}
         allowClear
         disabled={!classification}
         loading={isFetching}

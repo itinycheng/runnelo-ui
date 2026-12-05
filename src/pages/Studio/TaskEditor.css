@@ -10,8 +10,8 @@
 
 .task-editor-toolbar {
   flex: none;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--ant-color-border-secondary);
+  border-block-end: 1px solid var(--ant-color-border-secondary);
+  padding: 6px var(--ant-padding-xs);
 }
 
 .task-editor-toolbar [aria-disabled="true"] {
@@ -19,45 +19,43 @@
   color: var(--ant-color-text-tertiary);
 }
 
-.task-editor-toolbar [aria-expanded="true"] {
-  background: var(--ant-color-fill-tertiary);
-}
-
-.task-editor-dirty {
+.task-editor-toolbar .ant-btn-variant-text {
   padding-inline: 4px;
-  font-size: var(--app-font-meta);
-}
-
-.task-editor-touch-hint {
-  display: none;
 }
 
 .task-editor-execution {
-  padding-inline-start: 8px;
-  border-inline-start: 1px solid var(--ant-color-border-secondary);
+  flex: 1 1 390px;
+  min-inline-size: min(390px, 100%);
+  max-inline-size: 640px;
 }
 
-.task-editor-execution .ant-form-item {
+.task-editor-execution > .ant-form-item {
+  flex: 1 1 94px;
+  min-inline-size: 0;
+  max-inline-size: 120px;
   margin-bottom: 0;
 }
 
-.task-editor-execution .ant-form-item-label > label {
-  color: var(--ant-color-text-secondary);
-  font-size: var(--app-font-meta);
+.task-editor-execution > .task-editor-version,
+.task-editor-execution > .task-editor-flink-deploy {
+  max-inline-size: 144px;
+}
+
+.task-editor-execution > .task-editor-flink-deploy {
+  flex-grow: 1.6;
+  flex-basis: 126px;
 }
 
 .task-editor-execution .ant-select {
-  min-width: 76px;
-  max-width: 170px;
+  inline-size: 100%;
 }
 
 .task-editor-panel-controls {
   margin-inline-start: auto;
 }
 
-.task-editor-toolbar .ant-btn {
-  padding-inline: 6px;
-  font-weight: 400;
+.task-editor-panel-controls .ant-btn-icon {
+  display: none;
 }
 
 .task-editor-stage {
@@ -184,7 +182,18 @@
   }
 }
 
-@container (max-width: 1320px) {
+@container (max-width: 920px) {
+  .task-editor-actions {
+    flex-basis: 100%;
+  }
+
+  .task-editor-execution {
+    flex-basis: 230px;
+    min-inline-size: min(230px, 100%);
+  }
+}
+
+@container (max-width: 560px) {
   .task-editor-panel-controls .ant-btn {
     gap: 0;
   }
@@ -192,21 +201,11 @@
   .task-editor-panel-label {
     display: none;
   }
-}
 
-@container (max-width: 720px) {
-  .task-editor-execution {
-    padding-inline-start: 0;
-    border-inline-start: 0;
+  .task-editor-panel-controls .ant-btn-icon {
+    display: inline-flex;
   }
-}
-
-@media (hover: none) {
-  .task-editor-dirty-label {
-    display: none;
-  }
-
-  .task-editor-touch-hint {
-    display: inline;
+  .task-editor-panel-controls {
+    align-self: flex-end;
   }
 }

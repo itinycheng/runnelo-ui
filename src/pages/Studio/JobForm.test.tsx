@@ -73,7 +73,7 @@ beforeEach(() => {
 });
 
 async function openProperties() {
-  fireEvent.click(await screen.findByRole("button", { name: "Basic Properties" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Basic" }));
   return screen.findByRole("textbox", { name: "Name" });
 }
 

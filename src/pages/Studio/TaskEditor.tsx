@@ -3,7 +3,7 @@ import { Button, Empty, Flex, Form, Input, Typography, message } from "antd";
 import type { FormInstance } from "antd";
 import { CloseOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { format, type SqlLanguage } from "sql-formatter";
+import type { SqlLanguage } from "sql-formatter";
 import CodeEditor from "@/components/CodeEditor";
 import { KeyValueEditor } from "@/components/form";
 import { JOB_TYPE_DBTYPE, type JobType } from "@/constants/enums";
@@ -17,6 +17,7 @@ import TaskChangeHistory from "./TaskChangeHistory";
 import { TaskEditorToolbar, type TaskEditorPanel } from "./TaskEditorToolbar";
 import { useSharedTaskDraft } from "./useSharedTaskDraft";
 import { useTaskEditorActions } from "./useTaskEditorActions";
+import { useTaskCodeFormatter } from "./useTaskCodeFormatter";
 import { nodeChangeId, useTrackTabChange } from "./studioTabChanges";
 import "./TaskEditor.css";
 
@@ -46,6 +47,7 @@ function CodeField({
       onChange={onChange ?? (() => {})}
       taskType={taskType}
       theme={appearance === "light" ? "vs" : appearance}
+      options={{ fontSize: 14, lineHeight: 20 }}
       ariaLabel={ariaLabel}
       showStatusBar={false}
       fill
@@ -162,6 +164,10 @@ function useTaskEditor(props: TaskEditorProps) {
   const taskType = Form.useWatch("type", form) ?? shared.initialValues?.type;
   const sqlDialect = taskType && sqlDialects[taskType];
 
+  const formatter = useTaskCodeFormatter(form, sqlDialect, shared.publish, () => {
+    void messageApi.warning(t(sqlDialect ? "query.formatFailed" : "taskEditor.formatShellFailed"));
+  });
+
   useEffect(() => {
     if (invalidField) form.scrollToField(invalidField, { block: "nearest", focus: true });
   }, [form, invalidField, panel]);
@@ -198,44 +204,35 @@ function useTaskEditor(props: TaskEditorProps) {
     discard: shared.discard,
   });
 
-  const formatSql = () => {
-    const code = form.getFieldValue("subject");
-    if (!sqlDialect || typeof code !== "string" || !code.trim()) return;
-    try {
-      form.setFields([
-        {
-          name: "subject",
-          value: format(code, {
-            language: sqlDialect,
-            keywordCase: "upper",
-            paramTypes: { named: [":"], custom: [{ regex: String.raw`\$\{[^}]+\}` }] },
-          }),
-        },
-      ]);
-      shared.publish();
-    } catch {
-      void messageApi.warning(t("query.formatFailed"));
-    }
-  };
-
   return {
     form,
     ...shared,
     ...actions,
+    ...formatter,
     panel,
     setPanel,
     taskType,
     sqlDialect,
     contextHolder,
-    formatSql,
   };
 }
 
 export default function TaskEditor(props: TaskEditorProps) {
   const id = useId();
   const state = useTaskEditor(props);
-  const { form, initialValues, dirty, panel, setPanel, taskType, sqlDialect, contextHolder, formatSql, publish } =
-    state;
+  const {
+    form,
+    initialValues,
+    dirty,
+    panel,
+    setPanel,
+    taskType,
+    sqlDialect,
+    contextHolder,
+    formatCode,
+    formatting,
+    publish,
+  } = state;
   const hasCode = Boolean(sqlDialect || taskType === "SHELL");
   const visiblePanel = props.parametersOpen ? "parameters" : hasCode || panel !== "properties" ? panel : null;
   const togglePanel = (next: TaskEditorPanel | null) => {
@@ -260,7 +257,8 @@ export default function TaskEditor(props: TaskEditorProps) {
         action={state.toolbarActions}
         panel={visiblePanel}
         panelId={`${id}-side`}
-        onFormat={sqlDialect ? formatSql : undefined}
+        onFormat={() => void formatCode()}
+        formatting={formatting}
         onPanel={togglePanel}
       />
       <div className="task-editor-stage">

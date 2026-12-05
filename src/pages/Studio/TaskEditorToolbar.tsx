@@ -6,7 +6,7 @@ import {
   SaveOutlined,
   SettingOutlined,
 } from "@ant-design/icons";
-import { Button, Flex, Tooltip, Typography } from "antd";
+import { Button, Flex, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 import type { JobType } from "@/constants/enums";
 import { ExecutionFields } from "./TaskEditorFields";
@@ -20,7 +20,8 @@ interface TaskEditorToolbarProps {
   action: TaskActionsProps;
   panel: TaskEditorPanel | null;
   panelId: string;
-  onFormat?: () => void;
+  onFormat: () => void;
+  formatting: boolean;
   onPanel: (panel: TaskEditorPanel) => void;
 }
 
@@ -41,11 +42,12 @@ function TaskActions({ action, dirty }: { action: TaskActionsProps; dirty: boole
     ? t(`taskEditor.${action.runDisabledReason}`)
     : t(dirty ? "taskEditor.saveAndRun" : "taskEditor.runHint");
   return (
-    <>
+    <Flex align="center" gap={4}>
       <Tooltip trigger={["hover", "focus"]} title={runHint}>
         <Button
-          type="text"
+          type={runDisabled ? "default" : "primary"}
           aria-disabled={runDisabled}
+          aria-description={runHint}
           loading={action.running}
           icon={<PlayCircleOutlined aria-hidden />}
           onClick={runDisabled ? undefined : action.onRun}
@@ -55,7 +57,6 @@ function TaskActions({ action, dirty }: { action: TaskActionsProps; dirty: boole
       </Tooltip>
       <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.saveHint")}>
         <Button
-          type="text"
           aria-disabled={action.busy || !action.canSave}
           icon={<SaveOutlined aria-hidden />}
           loading={action.saving}
@@ -64,7 +65,7 @@ function TaskActions({ action, dirty }: { action: TaskActionsProps; dirty: boole
           {t("common.save")}
         </Button>
       </Tooltip>
-    </>
+    </Flex>
   );
 }
 
@@ -81,6 +82,7 @@ function TaskPanelControls({
         <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.properties")}>
           <Button
             type="text"
+            className="studio-panel-toggle"
             icon={<SettingOutlined aria-hidden />}
             aria-label={t("taskEditor.properties")}
             aria-expanded={panel === "properties"}
@@ -94,6 +96,7 @@ function TaskPanelControls({
       <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.history")}>
         <Button
           type="text"
+          className="studio-panel-toggle"
           icon={<HistoryOutlined aria-hidden />}
           aria-label={t("taskEditor.history")}
           aria-expanded={panel === "history"}
@@ -115,40 +118,33 @@ export function TaskEditorToolbar({
   panel,
   panelId,
   onFormat,
+  formatting,
   onPanel,
 }: TaskEditorToolbarProps) {
   const { t } = useTranslation();
   return (
-    <Flex wrap align="start" gap={8} className="task-editor-toolbar">
-      <Flex wrap align="center" gap={2}>
+    <Flex wrap align="center" gap="6px var(--ant-padding-sm)" className="task-editor-toolbar">
+      <Flex wrap align="center" gap="6px var(--ant-padding-xs)" className="task-editor-actions">
         <TaskActions action={action} dirty={dirty} />
-        {onFormat && (
-          <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.formatHint")}>
-            <Button type="text" icon={<AlignLeftOutlined aria-hidden />} onClick={onFormat}>
-              {t("query.formatSql")}
-            </Button>
-          </Tooltip>
-        )}
         {hasCode && (
-          <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.reviewHint")}>
-            <Button
-              type="text"
-              icon={<BulbOutlined aria-hidden />}
-              aria-expanded={panel === "review"}
-              aria-controls={panelId}
-              onClick={() => onPanel("review")}
-            >
-              {t("taskEditor.review")}
-            </Button>
-          </Tooltip>
-        )}
-        {dirty && (
-          <Typography.Text type="secondary" className="task-editor-dirty" role="status">
-            <span className="task-editor-dirty-label">{t("taskEditor.unsaved")}</span>
-            {!action.runDisabledReason && (
-              <span className="task-editor-touch-hint">{t("taskEditor.saveBeforeRun")}</span>
-            )}
-          </Typography.Text>
+          <Flex align="center" gap={2}>
+            <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.formatHint")}>
+              <Button type="text" icon={<AlignLeftOutlined aria-hidden />} loading={formatting} onClick={onFormat}>
+                {t("taskEditor.formatCode")}
+              </Button>
+            </Tooltip>
+            <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.reviewHint")}>
+              <Button
+                type="text"
+                icon={<BulbOutlined aria-hidden />}
+                aria-expanded={panel === "review"}
+                aria-controls={panelId}
+                onClick={() => onPanel("review")}
+              >
+                {t("taskEditor.review")}
+              </Button>
+            </Tooltip>
+          </Flex>
         )}
       </Flex>
       <ExecutionFields taskType={taskType} />

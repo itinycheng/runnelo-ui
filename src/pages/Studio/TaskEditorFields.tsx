@@ -111,35 +111,29 @@ export function ExecutionFields({ taskType }: { taskType?: JobType }) {
   const isFlink = taskType && JOB_TYPE_CLASSIFICATION[taskType] === "FLINK";
   const deployModes = isFlink ? DEPLOY_MODES.filter((mode) => mode !== "RUN_LOCAL") : (["RUN_LOCAL"] as const);
   return (
-    <Flex wrap gap={8} align="start" className="task-editor-execution">
-      <Form.Item
-        name="version"
-        label={t("taskForm.version")}
-        layout="horizontal"
-        colon={false}
-        normalize={(value?: string) => value ?? ""}
-      >
+    <Flex wrap gap={6} align="start" className="task-editor-execution">
+      <Form.Item name="version" className="task-editor-version" normalize={(value?: string) => value ?? ""}>
         <TaskVersionSelect classification={taskType && JOB_TYPE_CLASSIFICATION[taskType]} />
       </Form.Item>
       {taskType && JOB_TYPE_DBTYPE[taskType] && <SqlDatasourceField compact />}
       <Form.Item
         name="deployMode"
-        label={t("taskForm.deployMode")}
-        layout="horizontal"
-        colon={false}
-        rules={[{ required: true }]}
-      >
-        <Select aria-label={t("taskForm.deployMode")} options={enumOptions(deployModes, "DeployMode", t)} />
-      </Form.Item>
-      <Form.Item
-        name="execMode"
-        label={t("taskForm.execMode")}
-        layout="horizontal"
-        colon={false}
+        messageVariables={{ label: t("taskForm.deployMode") }}
+        className={isFlink ? "task-editor-flink-deploy" : undefined}
         rules={[{ required: true }]}
       >
         <Select
+          aria-label={t("taskForm.deployMode")}
+          placeholder={`${t("taskEditor.deployLabel")} *`}
+          popupMatchSelectWidth={false}
+          options={enumOptions(deployModes, "DeployMode", t)}
+        />
+      </Form.Item>
+      <Form.Item name="execMode" messageVariables={{ label: t("taskForm.execMode") }} rules={[{ required: true }]}>
+        <Select
           aria-label={t("taskForm.execMode")}
+          placeholder={`${t("taskEditor.executionLabel")} *`}
+          popupMatchSelectWidth={false}
           options={enumOptions(isFlink ? EXECUTION_MODES : (["BATCH"] as const), "ExecutionMode", t)}
         />
       </Form.Item>

@@ -35,11 +35,15 @@ export function SqlDatasourceField({ compact = false }: { compact?: boolean }) {
   return (
     <Form.Item
       name={["config", "dsId"]}
-      label={t("taskForm.datasource")}
+      label={compact ? undefined : t("taskForm.datasource")}
       rules={[{ required: true, message: t("taskForm.datasourceRequired") }]}
-      {...(compact ? { layout: "horizontal", colon: false } : {})}
     >
-      <DatasourceSelect jobType={jobType} />
+      <DatasourceSelect
+        jobType={jobType}
+        aria-label={t("taskForm.datasource")}
+        placeholder={compact ? `${t("taskEditor.datasourceLabel")} *` : undefined}
+        popupMatchSelectWidth={compact ? false : undefined}
+      />
     </Form.Item>
   );
 }
