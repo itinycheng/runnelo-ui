@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { expect, it, vi } from "vitest";
 import { useJobStore } from "@/stores/jobStore";
 import type { JobTreeNode } from "@/types/job";
 import { StudioTabs } from "./StudioTabs";
-import { useTrackTabChange } from "./studioTabChanges";
+import { useTrackTabChange, type TabChange } from "./studioTabChanges";
 
 const { editorCleanup, saveTask, saveCanvas, saveSettings } = vi.hoisted(() => ({
   editorCleanup: vi.fn(),
@@ -13,62 +13,33 @@ const { editorCleanup, saveTask, saveCanvas, saveSettings } = vi.hoisted(() => (
   saveSettings: vi.fn<() => Promise<boolean>>(),
 }));
 
+function useDraftInput(id: string, change: Pick<TabChange, "kind" | "label" | "save">, initialValue = "") {
+  const [value, setValue] = useState(initialValue);
+  useTrackTabChange(id, {
+    ...change,
+    dirty: value !== initialValue,
+    busy: false,
+    canSave: true,
+    save: async () => {
+      if (!(await change.save())) return false;
+      setValue(initialValue);
+      return true;
+    },
+  });
+  return { value, onChange: (event: ChangeEvent<HTMLInputElement>) => setValue(event.target.value) };
+}
+
 vi.mock("./JobTabWrapper", () => ({
   default: function DefinitionEditor({ node }: { node: JobTreeNode }) {
-    const [taskText, setTaskText] = useState(node.name);
-    const [canvasText, setCanvasText] = useState("");
-    const [settingsText, setSettingsText] = useState("");
+    const task = useDraftInput("task", { kind: "task", label: node.name, save: saveTask }, node.name);
+    const canvas = useDraftInput("canvas", { kind: "canvas", save: saveCanvas });
+    const alerts = useDraftInput("settings:alerts", { kind: "settings", label: "Alerts", save: saveSettings });
     useEffect(() => () => editorCleanup(node.id), [node.id]);
-    useTrackTabChange("task", {
-      kind: "task",
-      label: node.name,
-      dirty: taskText !== node.name,
-      busy: false,
-      canSave: true,
-      save: async () => {
-        if (!(await saveTask())) return false;
-        setTaskText(node.name);
-        return true;
-      },
-    });
-    useTrackTabChange("canvas", {
-      kind: "canvas",
-      dirty: canvasText !== "",
-      busy: false,
-      canSave: true,
-      save: async () => {
-        if (!(await saveCanvas())) return false;
-        setCanvasText("");
-        return true;
-      },
-    });
-    useTrackTabChange("settings:alerts", {
-      kind: "settings",
-      label: "Alerts",
-      dirty: settingsText !== "",
-      busy: false,
-      canSave: true,
-      save: async () => {
-        if (!(await saveSettings())) return false;
-        setSettingsText("");
-        return true;
-      },
-    });
     return (
       <>
-        <input aria-label="Task editor" value={taskText} onChange={(event) => setTaskText(event.target.value)} />
-        {node.kind === "workflow" && (
-          <input
-            aria-label="Canvas editor"
-            value={canvasText}
-            onChange={(event) => setCanvasText(event.target.value)}
-          />
-        )}
-        <input
-          aria-label="Alert editor"
-          value={settingsText}
-          onChange={(event) => setSettingsText(event.target.value)}
-        />
+        <input aria-label="Task editor" {...task} />
+        {node.kind === "workflow" && <input aria-label="Canvas editor" {...canvas} />}
+        <input aria-label="Alert editor" {...alerts} />
       </>
     );
   },

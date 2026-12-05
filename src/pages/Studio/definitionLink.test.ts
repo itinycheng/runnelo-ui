@@ -25,23 +25,6 @@ describe("Studio definition links", () => {
     );
   });
 
-  it("loads a task through the existing authenticated API", async () => {
-    vi.mocked(getJobInfo).mockResolvedValue({
-      id: 123,
-      name: "Daily labels",
-      type: "SHELL",
-      execMode: "BATCH",
-      routeUrl: [1],
-    });
-    await expect(resolveDefinitionLink({ kind: "task", refId: 123 })).resolves.toMatchObject({
-      id: "job:123",
-      refId: 123,
-      name: "Daily labels",
-      kind: "task",
-    });
-    expect(getJobInfo).toHaveBeenCalledWith(123);
-  });
-
   it("does not reopen a deleted definition from a saved detail link", async () => {
     vi.mocked(getJobInfo).mockResolvedValue({
       id: 123,

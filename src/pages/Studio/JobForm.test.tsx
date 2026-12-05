@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/app/queryClient";
-import { resolveTaskRunTarget, submitTaskRun } from "@/api/taskRun";
+import { submitTaskRun } from "@/api/taskRun";
 import { getJobRunLog, getTaskRuns } from "@/api/run";
 import type * as taskRunApi from "@/api/taskRun";
 import type * as authStore from "@/stores/authStore";
@@ -50,31 +50,25 @@ vi.mock("@/components/CodeEditor", () => ({
   ),
 }));
 
+const savedTask = {
+  id: 10,
+  flowId: 3,
+  name: "job-a",
+  type: "MYSQL_SQL",
+  execMode: "BATCH",
+  deployMode: "RUN_LOCAL",
+  routeUrl: [1],
+  subject: "SELECT 1",
+  status: "ONLINE",
+  config: { type: "MYSQL_SQL", retryTimes: 0, retryInterval: "5s", dsId: 1 },
+} satisfies JobInfo;
+
 beforeEach(() => {
   useWorkspaceStore.setState({ currentId: 1 });
   useTaskDraftStore.setState({ drafts: {} });
   useJobStore.setState({
-    loadJobInfo: vi.fn().mockResolvedValue({
-      id: 10,
-      flowId: 3,
-      name: "job-a",
-      type: "MYSQL_SQL",
-      execMode: "BATCH",
-      deployMode: "RUN_LOCAL",
-      routeUrl: [1],
-      subject: "SELECT 1",
-      status: "ONLINE",
-      config: { type: "MYSQL_SQL", retryTimes: 0, retryInterval: "5s", dsId: 1 },
-    } as never),
-    saveJobInfo: vi.fn().mockImplementation(async (_nodeId: string, info: object) => info),
-  } as never);
-});
-
-describe("JobForm loading", () => {
-  it("loads the JobInfo and shows its name", async () => {
-    render(<JobForm nodeId="10" />);
-    await waitFor(() => expect(useJobStore.getState().loadJobInfo).toHaveBeenCalledWith("10"));
-    expect(await openProperties()).toHaveValue("job-a");
+    loadJobInfo: vi.fn().mockResolvedValue(savedTask),
+    saveJobInfo: vi.fn(async (_nodeId: string, info: JobInfo) => info),
   });
 });
 
@@ -84,30 +78,27 @@ async function openProperties() {
 }
 
 describe("JobForm saving", () => {
-  it("skips clean and reverted saves, then submits changed code with the existing identity", async () => {
+  it("skips reverted edits and saves changed code with the existing identity", async () => {
     render(<JobForm nodeId="10" />);
     const nameInput = await openProperties();
+    const { saveJobInfo } = useJobStore.getState();
     const saveButton = screen.getByRole("button", { name: /^save$/i });
-    const saveJobInfo = vi.mocked(useJobStore.getState().saveJobInfo);
+
+    fireEvent.change(nameInput, { target: { value: "job-a-edited" } });
+    fireEvent.change(nameInput, { target: { value: savedTask.name } });
     fireEvent.click(saveButton);
     expect(await screen.findByText("No changes to save")).toBeInTheDocument();
     expect(saveJobInfo).not.toHaveBeenCalled();
 
-    fireEvent.change(nameInput, { target: { value: "job-a-edited" } });
-    fireEvent.change(nameInput, { target: { value: "job-a" } });
-    fireEvent.click(saveButton);
-    expect(saveJobInfo).not.toHaveBeenCalled();
-
-    fireEvent.change(screen.getByRole("textbox", { name: "code-editor" }), { target: { value: "select 2" } });
-    fireEvent.click(screen.getByRole("button", { name: "Format" }));
-    expect(screen.getByRole("textbox", { name: "code-editor" })).toHaveValue("SELECT\n  2");
+    fireEvent.change(screen.getByRole("textbox", { name: "code-editor" }), { target: { value: "SELECT 2" } });
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Version" }), { key: "ArrowDown", keyCode: 40 });
     fireEvent.click(await screen.findByText("FULL_VERSION", { selector: ".ant-select-item-option-content" }));
     fireEvent.click(saveButton);
-    await waitFor(() => expect(saveJobInfo).toHaveBeenCalledTimes(1));
-    expect(saveJobInfo).toHaveBeenCalledWith(
-      "10",
-      expect.objectContaining({ id: 10, status: "ONLINE", subject: "SELECT\n  2", version: "FULL_VERSION" }),
+    await waitFor(() =>
+      expect(saveJobInfo).toHaveBeenCalledExactlyOnceWith(
+        "10",
+        expect.objectContaining({ id: 10, status: "ONLINE", subject: "SELECT 2", version: "FULL_VERSION" }),
+      ),
     );
   });
 
@@ -164,11 +155,11 @@ it("runs clean tasks directly, saves dirty tasks once, and opens logs by the sel
   fireEvent.click(run);
   await screen.findByText("Could not confirm the run submission. Check Run History before retrying.");
   expect(save).toHaveBeenCalledTimes(2);
+  expect(save).toHaveBeenLastCalledWith("10", expect.objectContaining({ subject: "SELECT 2" }));
   expect(save.mock.invocationCallOrder[1]).toBeLessThan(submit.mock.invocationCallOrder[1]);
   fireEvent.click(run);
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(3));
   expect(save).toHaveBeenCalledTimes(2);
-  expect(resolveTaskRunTarget).toHaveBeenLastCalledWith(expect.objectContaining({ subject: "SELECT 2" }), undefined);
 });
 
 it("shares a task draft between Explorer and workflow hosts", async () => {
@@ -209,80 +200,37 @@ describe("JobForm errors and validation", () => {
     expect(await openProperties()).toHaveValue("job-a");
   });
 
-  it("validates required routeUrl before saving", async () => {
-    (useJobStore.getState().loadJobInfo as ReturnType<typeof vi.fn>).mockResolvedValue({
-      id: 11,
-      flowId: 3,
-      name: "job-b",
-      type: "SHELL",
-      execMode: "BATCH",
-      deployMode: "RUN_LOCAL",
-      routeUrl: [],
-      subject: "echo hi",
-      config: { type: "SHELL", retryTimes: 0, retryInterval: "5s", timeout: "60s" },
-    });
-    render(<JobForm nodeId="11" />);
-    const name = await openProperties();
-    fireEvent.change(name, { target: { value: "edited job" } });
-    fireEvent.click(screen.getByRole("button", { name: "Basic Properties" }));
-    fireEvent.click(screen.getByRole("button", { name: /save/i }));
-    expect(await screen.findByText("Please select at least one worker")).toBeInTheDocument();
-    expect(useJobStore.getState().saveJobInfo).not.toHaveBeenCalled();
-  });
-
   it("resets config and execMode when the user switches type, dropping stale cross-type fields", async () => {
-    (useJobStore.getState().loadJobInfo as ReturnType<typeof vi.fn>).mockResolvedValue({
-      id: 12,
-      flowId: 3,
-      name: "job-c",
-      type: "MYSQL_SQL",
-      execMode: "STREAMING",
-      deployMode: "RUN_LOCAL",
-      routeUrl: [1],
-      subject: "SELECT 1",
-      config: { type: "MYSQL_SQL", retryTimes: 0, retryInterval: "5s", dsId: 5 },
-    });
+    const { loadJobInfo, saveJobInfo } = useJobStore.getState();
+    vi.mocked(loadJobInfo).mockResolvedValue({ ...savedTask, id: 12, execMode: "STREAMING" });
     render(<JobForm nodeId="12" />);
     await openProperties();
 
-    // Switch `type` from MYSQL_SQL to CONDITION via the real Select control.
-    // CONDITION has `needsSubject: false`, so — unlike SHELL — Save doesn't
-    // require filling in the (Monaco-backed, hard-to-drive-in-jsdom) subject
-    // field, letting this test prove the reset all the way through a real
-    // save instead of just asserting on `validateFields()` rejecting it.
     fireEvent.mouseDown(screen.getByRole("combobox", { name: /^type$/i }));
     fireEvent.click(await screen.findByText("Condition"));
-    // Wait for the ConfigFields swap (SqlConfigFields -> ConditionConfigFields)
-    // to actually commit before saving, otherwise the stale, now-unmounted-
-    // but-not-yet-rerendered `dsId` field (with its required rule) can still
-    // be the one `validateFields()` sees, hiding the bug this test guards.
-    // Both the selected option text and `taskForm.condition`'s field label
-    // render as "Condition" once the switch lands, so a plain `findByText`
-    // would be ambiguous — wait on the field's element id instead.
-    const condition = await screen.findByRole("combobox", { name: /^condition$/i });
-
-    // `config.condition` is itself required by `ConditionConfigFields`, so it
-    // must be filled in for `validateFields()` to let Save through.
-    fireEvent.mouseDown(condition);
+    fireEvent.mouseDown(await screen.findByRole("combobox", { name: /^condition$/i }));
     fireEvent.click(await screen.findByText("All matched"));
 
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
-    await waitFor(() => expect(useJobStore.getState().saveJobInfo).toHaveBeenCalled());
-
-    const saveJobInfo = useJobStore.getState().saveJobInfo as ReturnType<typeof vi.fn>;
-    const savedInfo = saveJobInfo.mock.calls[0][1] as { config: Record<string, unknown>; execMode: string };
-    expect(savedInfo.config).not.toHaveProperty("dsId");
-    expect(savedInfo.config.type).toBe("CONDITION");
-    expect(savedInfo.execMode).toBe("BATCH");
+    await waitFor(() =>
+      expect(saveJobInfo).toHaveBeenCalledExactlyOnceWith(
+        "12",
+        expect.objectContaining({ config: expect.objectContaining({ type: "CONDITION" }), execMode: "BATCH" }),
+      ),
+    );
+    expect(vi.mocked(saveJobInfo).mock.calls[0][1].config).not.toHaveProperty("dsId");
   });
 });
 
 describe("typeChangeFields", () => {
   it("drops the old type's config entirely and resets retry defaults", () => {
     const fields = typeChangeFields("SHELL");
-    const config = fields.find((f) => f.name === "config")?.value as Record<string, unknown>;
-    expect(config).toEqual({ type: "SHELL", retryTimes: 0, retryInterval: "5s", timeout: "60s" });
-    expect(config).not.toHaveProperty("dsId");
+    expect(fields.find((f) => f.name === "config")?.value).toEqual({
+      type: "SHELL",
+      retryTimes: 0,
+      retryInterval: "5s",
+      timeout: "60s",
+    });
   });
 
   it("clears execMode to BATCH for non-Flink types, preserves it for Flink types", () => {

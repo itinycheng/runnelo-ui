@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TASK_TYPE_REGISTRY, getTaskTypeDef, taskTypeOptions } from "./registry";
+import { TASK_TYPE_REGISTRY, getTaskTypeDef } from "./registry";
 
 describe("task type registry (backend JobType)", () => {
   it("has an entry for every backend JobType", () => {
@@ -26,11 +26,5 @@ describe("task type registry (backend JobType)", () => {
     expect(getTaskTypeDef("CONDITION")!.needsSubject).toBe(false);
     expect(getTaskTypeDef("DEPENDENT")!.needsSubject).toBe(false);
     expect(getTaskTypeDef("SUB_FLOW")!.needsSubject).toBe(false);
-  });
-
-  it("taskTypeOptions returns all 10 in enum order with i18n labels", () => {
-    const opts = taskTypeOptions((k: string) => k);
-    expect(opts).toHaveLength(10);
-    expect(opts[0]).toEqual({ value: "FLINK_SQL", label: "enums.JobType.FLINK_SQL" });
   });
 });

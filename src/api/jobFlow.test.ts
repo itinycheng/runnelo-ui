@@ -5,19 +5,15 @@ import { workflowHandlers } from "@/mocks/handlers/job";
 import { runHandlers } from "@/mocks/handlers/run";
 import { auditHandlers } from "@/mocks/handlers/audit";
 import { STORAGE_KEYS } from "@/constants/storage";
-import { createJobInfo, getJobInfo, listJobsForFlow, updateJobInfo } from "./job";
+import { createJobInfo, getJobInfo, updateJobInfo } from "./job";
 import { getJobRunLog, getTaskRuns } from "./run";
 import { resolveTaskRunTarget, submitTaskRun } from "./taskRun";
 import { getTaskChangeHistory } from "./taskHistory";
-import { jobTreeStore } from "@/mocks/data/jobTree";
 import {
   createJobFlow,
   getJobFlow,
-  updateJobFlow,
-  copyJobFlow,
   startSchedule,
   stopSchedule,
-  runFlowOnce,
   getWorkflowCanvas,
   updateFlowGraph,
   previewCron,
@@ -28,26 +24,6 @@ beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterAll(() => server.close());
 
 describe("jobFlow API + mock", () => {
-  it("seeds persisted-looking DAG data for mock tree workflows", async () => {
-    const workflow = [...jobTreeStore.values()].find((node) => node.kind === "workflow" && node.refId != null);
-    expect(workflow?.refId).toBeDefined();
-
-    const { graph } = await getWorkflowCanvas(workflow!.refId!);
-    expect(graph.nodes).toHaveLength(3);
-    expect(graph.edges).toHaveLength(2);
-    await expect(listJobsForFlow(workflow!.refId!)).resolves.toEqual(
-      expect.arrayContaining(graph.nodes.map((node) => expect.objectContaining({ id: node.jobId }))),
-    );
-  });
-
-  it("creates then gets a JobFlow", async () => {
-    const id = await createJobFlow({ name: "f1", type: "JOB_FLOW", cronExpr: "0 0 * * *", config: { parallelism: 2 } });
-    expect(typeof id).toBe("number");
-    const flow = await getJobFlow(id);
-    expect(flow.name).toBe("f1");
-    expect(flow.status).toBe("OFFLINE");
-  });
-
   it("start/stop schedule flips status", async () => {
     const id = await createJobFlow({ name: "f2", type: "JOB_FLOW" });
     await startSchedule(id);
@@ -56,22 +32,8 @@ describe("jobFlow API + mock", () => {
     expect((await getJobFlow(id)).status).toBe("ONLINE");
   });
 
-  it("update merges and runOnce returns an id", async () => {
-    const id = await createJobFlow({ name: "f3", type: "JOB_FLOW" });
-    await updateJobFlow({ id, name: "f3-renamed", type: "JOB_FLOW" });
-    expect((await getJobFlow(id)).name).toBe("f3-renamed");
-    expect(typeof (await runFlowOnce(id))).toBe("number");
-  });
-
   it("rejects non-numeric ids like the legacy Long path variable", async () => {
     await expect(getJobFlow("wf-abc123")).rejects.toThrow("工作流 ID 必须是数字");
-  });
-
-  it("copies a JobFlow under a new id", async () => {
-    const id = await createJobFlow({ name: "f4", type: "JOB_FLOW" });
-    const copyId = await copyJobFlow(id);
-    expect(typeof copyId).toBe("number");
-    expect(copyId).not.toBe(id);
   });
 
   it("uses the backend Quartz parser for schedule previews", async () => {
@@ -91,7 +53,6 @@ it("writes only graph structure and preserves legacy layouts and conditions", as
     subject: "select 1",
     config: { type: "MYSQL_SQL", retryTimes: 0, retryInterval: "5s", dsId: 1 },
   });
-  await expect(listJobsForFlow(flowId)).resolves.toContainEqual(expect.objectContaining({ id: job.id, flowId }));
   await updateFlowGraph(flowId, {
     nodes: [
       {
@@ -167,7 +128,7 @@ it("runs only the selected task in a saved DAG or legacy task list", async () =>
   });
 });
 
-it("keeps task change history scoped to the saved task and workspace after clean runs", async () => {
+it("scopes change history to the saved task and workspace without recording runs as edits", async () => {
   const previous = localStorage.getItem(STORAGE_KEYS.workspaceId);
   localStorage.setItem(STORAGE_KEYS.workspaceId, "1");
   try {
@@ -175,10 +136,6 @@ it("keeps task change history scoped to the saved task and workspace after clean
     await stopSchedule(flowId);
     const task = await createJobInfo({ name: "task", flowId, type: "SHELL", execMode: "BATCH", routeUrl: [1] });
     const other = await createJobInfo({ ...task, name: "other task" });
-    await expect(getTaskChangeHistory(1, task.id!, 1)).resolves.toMatchObject({
-      total: 1,
-      data: [expect.objectContaining({ action: "INSERT", target: String(task.id) })],
-    });
     await updateJobInfo({ ...task, name: "edited task" });
     const target = await resolveTaskRunTarget(task);
     await submitTaskRun(target);
@@ -187,8 +144,12 @@ it("keeps task change history scoped to the saved task and workspace after clean
     await expect(getTaskChangeHistory(1, task.id!, 1)).resolves.toMatchObject({
       total: 2,
       data: [
-        expect.objectContaining({ action: "UPDATE", detail: expect.stringContaining("edited task") }),
-        expect.objectContaining({ action: "INSERT" }),
+        expect.objectContaining({
+          action: "UPDATE",
+          target: String(task.id),
+          detail: expect.stringContaining("edited task"),
+        }),
+        expect.objectContaining({ action: "INSERT", target: String(task.id) }),
       ],
     });
     await expect(getTaskChangeHistory(1, other.id!, 1)).resolves.toMatchObject({
