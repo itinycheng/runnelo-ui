@@ -13,6 +13,15 @@ function numId(idParam: string): number {
   return Number(idParam);
 }
 
+function workflowFolderPath(id: number): string[] {
+  const workflow = [...jobTreeStore.values()].find((node) => node.kind === "workflow" && node.refId === id);
+  const path: string[] = [];
+  for (let folder = jobGroupStore.get(workflow?.pid ?? ""); folder; folder = jobGroupStore.get(folder.pid)) {
+    path.unshift(folder.name);
+  }
+  return path;
+}
+
 /** Get-or-synthesize a stored flow so subsequent updates/reopens see the same object. */
 function isSeededWorkflow(id: number): boolean {
   return [...jobTreeStore.values()].some((node) => node.id.startsWith("wf-") && node.refId === id);
@@ -142,7 +151,9 @@ export const jobFlowHandlers: RequestHandler[] = [
   mswHttp.get("/api/jobFlow/get/:id", async ({ params }) => {
     await delay(150);
     const id = numId(params.id as string);
-    return Number.isFinite(id) ? ok(ensureFlow(id, true)) : fail(1001, "工作流 ID 必须是数字");
+    return Number.isFinite(id)
+      ? ok({ ...ensureFlow(id, true), mockFolderPath: workflowFolderPath(id) })
+      : fail(1001, "工作流 ID 必须是数字");
   }),
 
   mswHttp.get("/api/jobFlow/copy/:id", async ({ params }) => {

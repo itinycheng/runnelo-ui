@@ -6,6 +6,7 @@ import type { ExecutionStatus } from "@/constants/enums";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 
 export const LEGACY_DEFINITIONS_ROOT_ID = "legacy:definitions";
+export const LEGACY_DEFINITIONS_ROOT_NAME = "Definitions";
 const LEGACY_DEFINITION_LIMIT = 1_000;
 
 interface LegacyJobDetailsDto extends JobInfo {
@@ -87,7 +88,7 @@ export async function getDeletedDefinitions(): Promise<JobTreeNode[]> {
 function root(children?: JobTreeNode[]): JobTreeNode {
   return {
     id: LEGACY_DEFINITIONS_ROOT_ID,
-    name: "Definitions",
+    name: LEGACY_DEFINITIONS_ROOT_NAME,
     kind: "group",
     pid: "",
     children,

@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 interface DAGToolbarProps {
   embedded: boolean;
+  workflowPath: string;
   onSave: () => void;
   saving: boolean;
   canSave: boolean;
@@ -15,8 +16,25 @@ interface DAGToolbarProps {
   addExistingTask?: ReactNode;
 }
 
+function BackToStudio() {
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+  return (
+    <Tooltip trigger={["hover", "focus"]} title={t("common.back")}>
+      <Button
+        type="text"
+        size="small"
+        icon={<ArrowLeftOutlined aria-hidden />}
+        aria-label={t("common.back")}
+        onClick={() => navigate("/studio")}
+      />
+    </Tooltip>
+  );
+}
+
 export function DAGToolbar({
   embedded,
+  workflowPath,
   onSave,
   saving,
   canSave,
@@ -25,40 +43,43 @@ export function DAGToolbar({
   onToggleTaskList,
   addExistingTask,
 }: DAGToolbarProps) {
-  const navigate = useNavigate();
   const { t } = useTranslation();
 
   return (
-    <Flex
-      wrap
-      align="center"
-      className="workflow-canvas-toolbar"
-      style={{
-        background: "var(--ant-color-bg-elevated)",
-        padding: "4px 6px",
-        boxShadow: "var(--ant-box-shadow-tertiary)",
-        borderRadius: "var(--ant-border-radius)",
-      }}
-    >
-      {!embedded && (
-        <Tooltip title={t("common.back")}>
-          <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => navigate("/studio")} />
+    <Flex wrap align="center" gap={8} className="workflow-editor-header">
+      {!embedded && <BackToStudio />}
+      <Flex align="center" gap={8} className="workflow-editor-context">
+        <Typography.Text strong className="workflow-editor-name" title={workflowPath}>
+          {workflowPath}
+        </Typography.Text>
+        <Typography.Text type="secondary" role="status">
+          {dirty && t("studioClose.canvasUnsaved")}
+        </Typography.Text>
+      </Flex>
+      <Flex wrap align="center" gap={4} className="workflow-editor-actions">
+        {addExistingTask}
+        <Tooltip trigger={["hover", "focus"]} title={t("dag.taskList")}>
+          <Button
+            type="text"
+            size="small"
+            className="studio-panel-toggle"
+            icon={<UnorderedListOutlined aria-hidden />}
+            aria-label={t("dag.taskList")}
+            aria-pressed={taskListOpen}
+            onClick={onToggleTaskList}
+          />
         </Tooltip>
-      )}
-      <Tooltip title={t("dag.saveFlow")}>
-        <Button type="text" icon={<SaveOutlined aria-hidden />} loading={saving} disabled={!canSave} onClick={onSave}>
+        <Button
+          type={dirty && canSave ? "primary" : "default"}
+          size="small"
+          icon={<SaveOutlined aria-hidden />}
+          loading={saving}
+          disabled={!canSave}
+          onClick={onSave}
+        >
           {t("dag.saveCanvas")}
         </Button>
-      </Tooltip>
-      {dirty && (
-        <Typography.Text type="secondary" className="app-meta-text">
-          {t("studioClose.canvasUnsaved")}
-        </Typography.Text>
-      )}
-      {addExistingTask}
-      <Tooltip title={t("dag.taskList")}>
-        <Button type={taskListOpen ? "primary" : "text"} icon={<UnorderedListOutlined />} onClick={onToggleTaskList} />
-      </Tooltip>
+      </Flex>
     </Flex>
   );
 }

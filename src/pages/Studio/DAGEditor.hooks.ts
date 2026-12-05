@@ -9,10 +9,9 @@ import {
   type XYPosition,
   type NodeMouseHandler,
   type EdgeMouseHandler,
-  MarkerType,
 } from "@xyflow/react";
 import type { TFunction } from "i18next";
-import { EDGE_STATUS_COLORS, getEdgeStyle, type EdgeStatus } from "@/components/FlowCanvas/constants";
+import type { EdgeStatus } from "@/components/FlowCanvas/constants";
 import { useJobStore } from "@/stores/jobStore";
 import { getWorkflowCanvas } from "@/api/jobFlow";
 import type { JobFlow, JobInfo } from "@/types/entities";
@@ -46,7 +45,12 @@ function markSavedPlacements(nodes: Node[], savedNodes: FlowNode[]): Node[] {
 export function useFlowPersistence(options: UseFlowPersistenceOpts) {
   const { workflowId, nodes, edges, setNodes, setEdges, messageApi, t, nodesForSave } = options;
   const saveFlowGraph = useJobStore((s) => s.saveFlowGraph);
-  const [loaded, setLoaded] = useState<{ id: string; type?: JobFlow["type"]; fingerprint?: string }>();
+  const [loaded, setLoaded] = useState<{
+    id: string;
+    type?: JobFlow["type"];
+    folderPath?: string[];
+    fingerprint?: string;
+  }>();
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
@@ -55,13 +59,13 @@ export function useFlowPersistence(options: UseFlowPersistenceOpts) {
     if (!workflowId) return;
     let alive = true;
     void getWorkflowCanvas(workflowId).then(
-      ({ type, graph }) => {
+      ({ type, graph, folderPath }) => {
         if (!alive) return;
         const restored = deserializeFlow(graph);
         const fingerprint = graphFingerprint(serializeFlow(restored.nodes, restored.edges));
         setNodes(restored.nodes);
         setEdges(restored.edges);
-        setLoaded({ id: workflowId, type, fingerprint });
+        setLoaded({ id: workflowId, type, folderPath, fingerprint });
       },
       () => {
         if (alive) setLoaded({ id: workflowId });
@@ -109,6 +113,7 @@ export function useFlowPersistence(options: UseFlowPersistenceOpts) {
 
   return {
     handleSave,
+    folderPath: canvas?.folderPath ?? [],
     saving,
     canSave,
     dirty,
@@ -141,9 +146,6 @@ function applyEdgeStatus(setEdges: Dispatch<SetStateAction<Edge[]>>, edgeId: str
       e.id === edgeId
         ? {
             ...e,
-            style: getEdgeStyle(status),
-            animated: status === "default",
-            markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_STATUS_COLORS[status] },
             data: { ...e.data, status, expectedStatus: undefined },
           }
         : e,

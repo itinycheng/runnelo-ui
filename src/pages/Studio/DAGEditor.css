@@ -1,21 +1,12 @@
-.job-tabs-wrapper,
 .workflow-canvas-stage {
   --workflow-task-palette-width: 48px;
-}
-
-.workflow-canvas-stage {
   position: relative;
   height: 100%;
-}
-
-.workflow-canvas-stage .react-flow__panel:has(.workflow-canvas-toolbar) {
-  max-width: calc(100% - 30px);
 }
 
 .workflow-canvas-stage .react-flow.dark {
   --xy-background-color: var(--ant-color-bg-layout);
   --xy-background-pattern-dots-color: var(--ant-color-border-secondary);
-  --xy-edge-stroke: var(--ant-color-text-quaternary);
   --xy-controls-button-background-color: var(--ant-color-bg-container);
   --xy-controls-button-background-color-hover: var(--ant-color-fill-content);
   --xy-controls-button-color: var(--ant-color-text);
@@ -35,10 +26,33 @@
   display: none;
 }
 
-.workflow-task-editor-context {
-  min-height: 36px;
-  padding-inline: 8px 12px;
-  border-bottom: 1px solid var(--ant-color-border-secondary);
+.workflow-editor-header {
+  flex: none;
+  min-block-size: 36px;
+  padding-block: 4px;
+  padding-inline: var(--ant-padding-xs);
+  background: var(--ant-color-bg-container);
+  border-block-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.workflow-editor-context {
+  flex: 1 1 min(160px, 100%);
+  min-inline-size: 0;
+}
+
+.workflow-editor-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workflow-placement-note {
+  max-inline-size: 50%;
+}
+
+.workflow-editor-actions {
+  margin-inline-start: auto;
 }
 
 .workflow-task-editor-body {

@@ -13,7 +13,7 @@ import "@xyflow/react/dist/style.css";
 import { useTranslation } from "react-i18next";
 import { useThemeStore } from "@/stores/themeStore";
 import { FlowCanvas } from "@/components/FlowCanvas";
-import { appendStatusEdge } from "@/components/FlowCanvas/constants";
+import { appendStatusEdge } from "@/components/FlowCanvas/routing";
 import { type DAGEditorProps } from "./DAGEditor.constants";
 import { taskDraftKey, useTaskDraftStore } from "@/stores/taskDraftStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -102,7 +102,7 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
   const placement = useNodePlacement({ reactFlowInstance, setNodes, flowRef });
 
   // Loads a persisted FlowGraph onto the canvas on mount + serializes/saves on demand.
-  const { handleSave, isLoading, loadFailed, retry, saving, canSave, isDag, dirty } = useFlowPersistence({
+  const { handleSave, folderPath, isLoading, loadFailed, retry, saving, canSave, isDag, dirty } = useFlowPersistence({
     workflowId,
     nodes,
     edges,
@@ -112,6 +112,7 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
     t,
     nodesForSave: editing.nodesForSave,
   });
+  const workflowPath = [...folderPath, workflowName].filter(Boolean).join(" / ");
   const hasNodes = nodes.length > 0;
   const addExistingTask = (
     <WorkflowTaskPicker
@@ -131,61 +132,69 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
     return () => window.clearTimeout(timer);
   }, [hasNodes, isLoading, reactFlowInstance]);
 
-  const onConnect = useCallback((params: Connection) => setEdges((eds) => appendStatusEdge(params, eds)), [setEdges]);
+  const onConnect = useCallback(
+    (params: Connection) => setEdges((edges) => appendStatusEdge(params, edges)),
+    [setEdges],
+  );
 
   return (
     <div className="workflow-canvas-stage" onClick={ctx.closeContextMenu}>
       {contextHolder}
       <Flex
+        vertical
         inert={Boolean(editing.activeId)}
         style={{ height: "100%", minHeight: 0, visibility: editing.activeId ? "hidden" : "visible" }}
       >
-        {taskListOpen && <TaskSidebar />}
-        <Flex vertical style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-          <FlowCanvas
-            key={`${workflowId}-${isLoading ? "loading" : "loaded"}`}
-            flowRef={flowRef}
-            colorMode={dark ? "dark" : "light"}
-            style={{ backgroundColor: "var(--xy-background-color, var(--ant-color-bg-container))" }}
-            nodes={nodes}
-            edges={edges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onNodeContextMenu={ctx.onNodeContextMenu}
-            onEdgeContextMenu={ctx.onEdgeContextMenu}
-            onPaneClick={ctx.closeContextMenu}
-            onNodeDoubleClick={(_e, node) => editing.open(node.id)}
-            onInit={setReactFlowInstance}
-            onDragOver={placement.onDragOver}
-            onDrop={canSave ? placement.onDrop : undefined}
-            toolbar={
-              <DAGToolbar
-                embedded={embedded}
-                onSave={() => void handleSave()}
-                canSave={canSave}
-                saving={saving}
-                dirty={dirty}
-                taskListOpen={taskListOpen}
-                onToggleTaskList={() => setTaskListOpen((open) => !open)}
-                addExistingTask={addExistingTask}
-              />
-            }
-            emptyContent={!isLoading && !hasNodes ? <CanvasNotice loadFailed={loadFailed} retry={retry} /> : undefined}
-            contextMenu={ctx.contextMenu}
-            nodeMenuItems={ctx.nodeMenuItems}
-            edgeMenuItems={ctx.edgeMenuItems}
-            onMenuClick={ctx.handleMenuClick}
-          />
+        <DAGToolbar
+          embedded={embedded}
+          workflowPath={workflowPath}
+          onSave={() => void handleSave()}
+          canSave={canSave}
+          saving={saving}
+          dirty={dirty}
+          taskListOpen={taskListOpen}
+          onToggleTaskList={() => setTaskListOpen((open) => !open)}
+          addExistingTask={addExistingTask}
+        />
+        <Flex style={{ flex: 1, minHeight: 0 }}>
+          {taskListOpen && <TaskSidebar />}
+          <Flex vertical style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+            <FlowCanvas
+              key={`${workflowId}-${isLoading ? "loading" : "loaded"}`}
+              flowRef={flowRef}
+              colorMode={dark ? "dark" : "light"}
+              style={{ backgroundColor: "var(--xy-background-color, var(--ant-color-bg-container))" }}
+              nodes={nodes}
+              edges={edges}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onNodeContextMenu={ctx.onNodeContextMenu}
+              onEdgeContextMenu={ctx.onEdgeContextMenu}
+              onPaneClick={ctx.closeContextMenu}
+              onNodeDoubleClick={(_e, node) => editing.open(node.id)}
+              onInit={setReactFlowInstance}
+              onDragOver={placement.onDragOver}
+              onDrop={canSave ? placement.onDrop : undefined}
+              emptyContent={
+                !isLoading && !hasNodes ? <CanvasNotice loadFailed={loadFailed} retry={retry} /> : undefined
+              }
+              contextMenu={ctx.contextMenu}
+              nodeMenuItems={ctx.nodeMenuItems}
+              edgeMenuItems={ctx.edgeMenuItems}
+              onMenuClick={ctx.handleMenuClick}
+            />
+          </Flex>
         </Flex>
       </Flex>
       {workflowId &&
-        editing.editors.map((node) => (
+        editing.editors.map(({ node, dirty }) => (
           <WorkflowTaskEditor
             key={node.id}
             node={node}
             workflowId={Number(workflowId)}
-            workflowName={workflowName}
+            workflowPath={workflowPath}
+            dirty={dirty}
             canvasId={canvasId}
             active={node.id === editing.activeId}
             onBack={editing.back}

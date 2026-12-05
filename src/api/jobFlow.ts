@@ -1,7 +1,7 @@
 import { http } from "@/utils/request";
 import type { JobFlow, ExecutionConfig, JobFlowDag, JobInfo } from "@/types/entities";
 import type { FlowGraph } from "@/types/flow";
-import { definitionRef, getJobInfosByIds } from "@/api/job";
+import { definitionRef, getJobInfosByIds, LEGACY_DEFINITIONS_ROOT_NAME } from "@/api/job";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import type { AxiosRequestConfig } from "axios";
 
@@ -96,12 +96,15 @@ export function getJobFlow(
   return http.get<JobFlow>(`/jobFlow/get/${definitionRef(id)}`, options);
 }
 
-export async function getWorkflowCanvas(id: string | number): Promise<{ type: JobFlow["type"]; graph: FlowGraph }> {
-  const jobFlow = await getJobFlow(id);
-  if (isFlowGraph(jobFlow.flow)) return { type: jobFlow.type, graph: jobFlow.flow };
+export async function getWorkflowCanvas(
+  id: string | number,
+): Promise<{ type: JobFlow["type"]; graph: FlowGraph; folderPath: string[] }> {
+  const jobFlow: JobFlow & { mockFolderPath?: string[] } = await getJobFlow(id);
+  const folderPath = USE_MOCK_DEFINITION_GROUPS ? (jobFlow.mockFolderPath ?? []) : [LEGACY_DEFINITIONS_ROOT_NAME];
+  if (isFlowGraph(jobFlow.flow)) return { type: jobFlow.type, graph: jobFlow.flow, folderPath };
   const jobIds = jobFlow.flow?.vertices.map((vertex) => vertex.jobId) ?? [];
   const graph = legacyToFlowGraph(jobFlow.flow, await getJobInfosByIds(jobIds));
-  return { type: jobFlow.type, graph };
+  return { type: jobFlow.type, graph, folderPath };
 }
 
 /** Create a workflow; the backend returns the new id (not the entity). */

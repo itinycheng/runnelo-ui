@@ -1,0 +1,5 @@
+/* Match the Tree and Menu selection tokens for controls that open Studio panels. */
+button.ant-btn.studio-panel-toggle:is([aria-pressed="true"], [aria-expanded="true"]):not(:disabled) {
+  background: var(--ant-color-primary-bg);
+  color: var(--ant-color-primary-active);
+}

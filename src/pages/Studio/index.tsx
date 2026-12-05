@@ -11,6 +11,7 @@ import type { JobTreeNode } from "@/types/job";
 import { parseDefinitionLink, resolveDefinitionLink, type DefinitionLinkTarget } from "./definitionLink";
 import { useStudioTabUrl } from "./useStudioTabUrl";
 import { StudioTabs } from "./StudioTabs";
+import "./Studio.css";
 
 type LinkState = "idle" | "loading" | "invalid" | "workspace" | "failed";
 

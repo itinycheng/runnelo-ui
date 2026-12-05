@@ -1,19 +1,20 @@
-import { useState } from "react";
+import { Fragment, useState, type CSSProperties } from "react";
 import {
   Handle,
   Position,
   BaseEdge,
   EdgeLabelRenderer,
-  getBezierPath,
+  getSmoothStepPath,
   type EdgeProps,
   type NodeProps,
 } from "@xyflow/react";
-import { EDGE_STATUS_COLORS, EDGE_STATUS_LABELS, handleStyle, type EdgeStatus } from "./constants";
+import { useTranslation } from "react-i18next";
+import { TASK_NODE_HEIGHT, TASK_NODE_MAX_WIDTH, TASK_PORTS } from "./constants";
 import { TaskIcon } from "@/components/TaskIcon";
 import { EXECUTION_STATUS_VISUALS, STATUS_TOKEN_COLOR } from "@/utils/statusColor";
-import type { ExecutionStatus } from "@/constants/enums";
+import { EXECUTION_STATUSES, type ExecutionStatus } from "@/constants/enums";
 
-/** Border/dot color when a node carries a run status (used by the read-only run graph). */
+/** Runtime status accents are used by the read-only run graph. */
 const RUN_STATUS_COLOR: Record<string, string> = {
   success: STATUS_TOKEN_COLOR.success,
   failed: STATUS_TOKEN_COLOR.error,
@@ -27,38 +28,40 @@ function resolveRunStatusColor(status: string | undefined): string | undefined {
   return EXECUTION_STATUS_VISUALS[status as ExecutionStatus]?.color ?? RUN_STATUS_COLOR[status];
 }
 
+function edgeCondition(data: EdgeProps["data"]) {
+  const raw = data?.expectedStatus ?? data?.status;
+  if (typeof raw !== "string") return undefined;
+  const status = raw.toUpperCase();
+  return EXECUTION_STATUSES.find((value) => value === status);
+}
+
 export function StatusEdge(props: EdgeProps) {
+  const { t } = useTranslation();
   const { sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, style, markerEnd, data } = props;
-  const [edgePath, labelX, labelY] = getBezierPath({
+  const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
     targetX,
     targetY,
     sourcePosition,
     targetPosition,
+    borderRadius: 0,
+    offset: 8,
   });
-  const status = (data?.status as EdgeStatus) || "default";
-  const labelInfo = EDGE_STATUS_LABELS[status];
+  const condition = edgeCondition(data);
+  const labelOffset = Math.abs(sourceX - targetX) < 8 ? "translate(6px, -50%)" : "translate(-50%, calc(-100% - 4px))";
 
   return (
     <>
       <BaseEdge path={edgePath} style={style} markerEnd={markerEnd} />
-      {labelInfo && (
+      {condition && (
         <EdgeLabelRenderer>
           <div
-            style={{
-              position: "absolute",
-              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
-              pointerEvents: "all",
-              color: EDGE_STATUS_COLORS[status],
-              background: labelInfo.bg,
-              border: `1px solid ${EDGE_STATUS_COLORS[status]}`,
-              padding: "1px 6px",
-              lineHeight: "18px",
-            }}
-            className="nodrag nopan"
+            className="flow-edge-condition"
+            data-condition={condition}
+            style={{ transform: `translate(${labelX}px, ${labelY}px) ${labelOffset}` }}
           >
-            {labelInfo.text}
+            {t("dag.branchWhen", { status: t(`enums.ExecutionStatus.${condition}`) })}
           </div>
         </EdgeLabelRenderer>
       )}
@@ -66,80 +69,66 @@ export function StatusEdge(props: EdgeProps) {
   );
 }
 
-export function TaskNode({ data, selected }: NodeProps) {
+function TaskPorts({ isConnectable }: Pick<NodeProps, "isConnectable">) {
+  return Object.values(Position).map((position) => {
+    const ports = TASK_PORTS[position];
+    return (
+      <Fragment key={position}>
+        <Handle
+          type="source"
+          position={position}
+          id={ports.source}
+          className="flow-task-port"
+          isConnectable={isConnectable && ports.interactive === "source"}
+        />
+        <Handle
+          type="target"
+          position={position}
+          id={ports.target}
+          className="flow-task-port"
+          isConnectable={isConnectable && ports.interactive === "target"}
+        />
+      </Fragment>
+    );
+  });
+}
+
+export function TaskNode({ data, isConnectable }: NodeProps) {
+  const { t } = useTranslation();
   const [hovered, setHovered] = useState(false);
+  const label = data.label as string;
   const desc = data.description as string | undefined;
   const priority = data.priority as string | undefined;
   const taskType = data.taskType as string | undefined;
-  const runStatus = data.status as string | undefined;
-  const statusColor = resolveRunStatusColor(runStatus);
-
-  const border = selected
-    ? "2px solid var(--ant-color-primary)"
-    : statusColor
-      ? `2px solid ${statusColor}`
-      : "1px solid var(--ant-color-border)";
+  const statusColor = resolveRunStatusColor(data.status as string | undefined);
 
   return (
     <div
+      className="flow-task-node"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={{
-        padding: "5px 8px",
-        border,
-        background: "var(--ant-color-bg-container)",
-        borderRadius: "var(--ant-border-radius-sm)",
-        minWidth: 60,
-        textAlign: "center",
-        fontSize: 13,
-        position: "relative",
-        display: "flex",
-        alignItems: "center",
-        gap: 4,
-      }}
+      style={
+        { height: TASK_NODE_HEIGHT, maxWidth: TASK_NODE_MAX_WIDTH, "--flow-node-status": statusColor } as CSSProperties
+      }
     >
-      <Handle type="target" position={Position.Top} style={handleStyle} />
-      <Handle type="target" position={Position.Left} id="left-in" style={handleStyle} />
-      {statusColor && (
-        <span
-          style={{
-            position: "absolute",
-            top: -5,
-            right: -5,
-            width: 9,
-            height: 9,
-            borderRadius: "50%",
-            background: statusColor,
-            border: "1.5px solid var(--ant-color-bg-container)",
-          }}
-        />
-      )}
+      <TaskPorts isConnectable={isConnectable} />
+      {statusColor && <span className="flow-task-node-status" aria-hidden />}
       <TaskIcon type={taskType} size={20} />
-      {data.label as string}
-      <Handle type="source" position={Position.Bottom} style={handleStyle} />
-      <Handle type="source" position={Position.Right} id="right-out" style={handleStyle} />
+      <span className="flow-task-node-label" title={label}>
+        {label}
+      </span>
       {hovered && (desc || priority || taskType) && (
-        <div
-          className="nodrag nopan"
-          style={{
-            position: "absolute",
-            left: "50%",
-            top: "100%",
-            transform: "translateX(-50%)",
-            marginTop: 6,
-            background: "var(--ant-color-bg-spotlight)",
-            color: "var(--ant-color-text-light-solid)",
-            borderRadius: "var(--ant-border-radius-sm)",
-            padding: "4px 8px",
-            fontSize: 12,
-            lineHeight: "18px",
-            whiteSpace: "nowrap",
-            zIndex: 10,
-            pointerEvents: "none",
-          }}
-        >
-          {taskType && <div>Type: {taskType}</div>}
-          {priority && <div>Priority: {priority}</div>}
+        <div className="flow-task-node-details nodrag nopan">
+          {taskType && (
+            <div>
+              {t("common.type")}: {t(`enums.JobType.${taskType}`, { defaultValue: taskType })}
+            </div>
+          )}
+          {priority && (
+            <div>
+              {t("dag.priority")}: {priority}
+            </div>
+          )}
           {desc && <div>{desc}</div>}
         </div>
       )}

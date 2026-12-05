@@ -1,12 +1,12 @@
 import type React from "react";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { ConfigProvider, Dropdown, type MenuProps } from "antd";
 import {
   ReactFlow,
   Background,
   Controls,
+  ConnectionLineType,
   MiniMap,
-  Panel,
   type ColorMode,
   type Connection,
   type Edge,
@@ -19,13 +19,14 @@ import {
 } from "@xyflow/react";
 import { compactMenuTheme } from "@/theme";
 import { StatusEdge, TaskNode } from "./nodes";
+import { DEFAULT_FLOW_EDGE } from "./constants";
+import { routeCanvasEdges } from "./routing";
 import "./FlowCanvas.css";
 
 /**
  * Shared DAG canvas used by both the Studio editor and the read-only run graph.
  * Node/edge styling is baked in (unified app-wide via {@link TaskNode}/{@link StatusEdge}).
- * The orchestrating page drives it through controlled props (state in) + event
- * callbacks (events out) + a `toolbar` slot; it never reaches into the canvas.
+ * The owning page controls the graph through props and event callbacks.
  */
 const edgeTypes = { status: StatusEdge };
 const nodeTypes = { taskNode: TaskNode };
@@ -77,15 +78,13 @@ export interface FlowCanvasProps {
   edges: Edge[];
   style?: React.CSSProperties;
   colorMode?: ColorMode;
-  /** Read-only mode disables editing (drag/connect/context menu/toolbar) — used by the run graph. */
+  /** Read-only mode disables dragging, connecting, and context menus in the run graph. */
   readOnly?: boolean;
   onNodeClick?: NodeMouseHandler;
   /** On-canvas widgets (defaults on). */
   showMiniMap?: boolean;
   showControls?: boolean;
   showBackground?: boolean;
-  /** Rendered top-right inside a ReactFlow Panel (editing mode only), e.g. a save toolbar. */
-  toolbar?: React.ReactNode;
   /** Centered non-interactive guidance rendered when the owning surface has no graph data. */
   emptyContent?: React.ReactNode;
   flowRef?: React.RefObject<HTMLDivElement | null>;
@@ -115,7 +114,6 @@ export function FlowCanvas({
   showMiniMap = true,
   showControls = true,
   showBackground = true,
-  toolbar,
   emptyContent,
   flowRef,
   onNodesChange,
@@ -135,6 +133,7 @@ export function FlowCanvas({
 }: FlowCanvasProps) {
   // React Flow uses the canvas ID to scope its grid pattern and edge markers.
   const canvasId = useId();
+  const routedEdges = useMemo(() => routeCanvasEdges(nodes, edges), [nodes, edges]);
   // Editing-only handlers — omitted entirely in read-only mode (run graph).
   const editHandlers = readOnly
     ? {}
@@ -145,9 +144,12 @@ export function FlowCanvas({
       <ReactFlow
         id={canvasId}
         nodes={nodes}
-        edges={edges}
+        edges={routedEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        defaultEdgeOptions={DEFAULT_FLOW_EDGE}
+        connectionLineType={ConnectionLineType.Step}
+        className="runnelo-flow-canvas"
         colorMode={colorMode}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
@@ -166,7 +168,6 @@ export function FlowCanvas({
         {showBackground && <Background gap={16} size={1} />}
         {showControls && <Controls showInteractive={!readOnly} />}
         {showMiniMap && <MiniMap nodeStrokeWidth={3} />}
-        {!readOnly && toolbar && <Panel position="top-right">{toolbar}</Panel>}
       </ReactFlow>
       <CanvasEmptyState>{emptyContent}</CanvasEmptyState>
       {!readOnly && (

@@ -36,6 +36,7 @@ function PanelBarItem({ label, isActive, onClick, disabled }: PanelBarItemProps 
   return (
     <Button
       type="text"
+      className="studio-panel-toggle"
       aria-pressed={isActive}
       disabled={disabled}
       onClick={onClick}
@@ -45,14 +46,10 @@ function PanelBarItem({ label, isActive, onClick, disabled }: PanelBarItemProps 
         width: BAR_WIDTH,
         height: "auto",
         padding: "8px 4px",
-        fontSize: "var(--app-font-meta)",
         letterSpacing: 1,
         whiteSpace: "nowrap",
         borderRadius: "var(--ant-border-radius-sm)",
-        background: isActive ? "var(--ant-color-fill-tertiary)" : "transparent",
-        color: "var(--ant-color-text)",
         fontWeight: 400,
-        transition: "color var(--ant-motion-duration-fast), background var(--ant-motion-duration-fast)",
         userSelect: "none",
       }}
     >

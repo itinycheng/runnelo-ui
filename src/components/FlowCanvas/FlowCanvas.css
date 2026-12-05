@@ -1,56 +1,121 @@
-/* React Flow exposes selected/focus/hover states through generated classes.
-   Keep these third-party internals local to the shared canvas component. */
-.react-flow__node.selected,
-.react-flow__node:focus {
-  box-shadow:
-    0 0 0 3px var(--ant-color-primary),
-    0 2px 8px color-mix(in srgb, var(--ant-color-primary) 25%, transparent);
-  border-color: var(--ant-color-primary) !important;
+.runnelo-flow-canvas {
+  --xy-edge-stroke: var(--ant-color-text-tertiary);
+  --xy-edge-stroke-width: 1.5;
 }
 
-.react-flow__edge.selected .react-flow__edge-path,
-.react-flow__edge:focus .react-flow__edge-path {
-  stroke: var(--ant-color-primary) !important;
-  stroke-width: 3 !important;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ant-color-primary) 40%, transparent));
+.flow-task-node {
+  position: relative;
+  display: flex;
+  min-inline-size: 96px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 8px;
+  border: 1px solid var(--flow-node-status, var(--ant-color-border));
+  border-radius: var(--ant-border-radius-sm);
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text);
+  font-size: var(--ant-font-size);
 }
 
-.react-flow__edge.selected .react-flow__edge-interaction,
-.react-flow__edge:focus .react-flow__edge-interaction {
+.flow-task-node-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-task-node-status {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -4px;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1px solid var(--ant-color-bg-container);
+  border-radius: 50%;
+  background: var(--flow-node-status);
+}
+
+.flow-task-node-details {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 50%;
+  z-index: 1;
+  inline-size: max-content;
+  max-inline-size: 260px;
+  padding: 4px 8px;
+  transform: translateX(-50%);
+  border-radius: var(--ant-border-radius-sm);
+  background: var(--ant-color-bg-spotlight);
+  color: var(--ant-color-text-light-solid);
+  font-size: var(--ant-font-size);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.react-flow__node:hover:not(.selected) .flow-task-node {
+  border-color: var(--flow-node-status, var(--ant-color-text-quaternary));
+}
+
+.react-flow__node.selected .flow-task-node {
+  border-color: var(--ant-color-primary);
+  box-shadow: 0 0 0 1px var(--ant-color-primary);
+}
+
+.react-flow__node:focus-visible .flow-task-node {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
+}
+
+.runnelo-flow-canvas .react-flow__edge.selected .react-flow__edge-path,
+.runnelo-flow-canvas .react-flow__edge:focus-visible .react-flow__edge-path {
   stroke: var(--ant-color-primary);
-  stroke-opacity: 0.1;
+  stroke-width: 2.5;
 }
 
-.react-flow__node:hover:not(.selected) {
-  box-shadow:
-    0 0 0 2px var(--ant-color-primary-hover),
-    0 1px 4px color-mix(in srgb, var(--ant-color-primary) 15%, transparent);
-  transition: box-shadow 0.2s ease;
+.runnelo-flow-canvas .react-flow__edge:hover:not(.selected) .react-flow__edge-path {
+  stroke-width: 2;
 }
 
-.react-flow__edge:hover .react-flow__edge-path {
-  stroke-width: 2.5 !important;
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--ant-color-primary) 30%, transparent));
-  transition:
-    stroke-width 0.2s ease,
-    filter 0.2s ease;
+.flow-edge-condition {
+  position: absolute;
+  padding-inline: 4px;
+  border-radius: var(--ant-border-radius-sm);
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text-secondary);
+  font-size: var(--ant-font-size);
+  line-height: 20px;
+  white-space: nowrap;
 }
 
-.react-flow__node:hover .react-flow__handle,
-.react-flow__node.selected .react-flow__handle {
-  opacity: 1 !important;
+.flow-edge-condition[data-condition="SUCCESS"] {
+  color: var(--ant-color-success-text);
 }
 
-.react-flow__handle:focus-visible {
-  opacity: 1 !important;
+.flow-edge-condition[data-condition="FAILURE"] {
+  color: var(--ant-color-error-text);
+}
+
+.react-flow__handle.flow-task-port {
+  inline-size: 24px;
+  block-size: 24px;
+  border: 8px solid transparent;
+  background: var(--ant-color-primary) padding-box;
+  opacity: 0;
+  transition: opacity var(--ant-motion-duration-fast);
+}
+
+.react-flow__node:is(:hover, .selected) .flow-task-port.connectable,
+.flow-task-port.connectable:focus-visible {
+  opacity: 1;
+}
+
+.flow-task-port:focus-visible {
   outline: 2px solid var(--ant-color-primary);
   outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .react-flow__node,
-  .react-flow__handle,
-  .react-flow__edge-path {
-    transition: none !important;
+  .react-flow__handle.flow-task-port {
+    transition: none;
   }
 }

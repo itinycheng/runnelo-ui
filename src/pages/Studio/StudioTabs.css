@@ -58,18 +58,6 @@
   border-inline-start: 0;
 }
 
-/* Keep the strip divider visible above the palette, including under the active tab. */
-.job-tabs-wrapper:has(> .studio-tab-panel:not([hidden]) .workflow-task-palette:not([inert] > *))
-  .studio-tab-header::after {
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-end: 0;
-  inline-size: var(--workflow-task-palette-width);
-  border-block-end: 1px solid var(--ant-color-border-secondary);
-  content: "";
-  pointer-events: none;
-}
-
 .studio-tab-label {
   display: inline-flex;
   align-items: center;

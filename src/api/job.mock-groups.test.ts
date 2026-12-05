@@ -75,6 +75,7 @@ describe("mock definition groups", () => {
       await expect(getWorkflowCanvas(flowId)).resolves.toEqual({
         type: "JOB_FLOW",
         graph: { nodes: [], edges: [] },
+        folderPath: ["Definitions for placement"],
       });
     } finally {
       await deleteJobGroup(rootId);

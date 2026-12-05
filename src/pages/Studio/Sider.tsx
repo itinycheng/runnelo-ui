@@ -7,7 +7,7 @@ import {
   FilterOutlined,
   FolderAddOutlined,
 } from "@ant-design/icons";
-import { Badge, Button, Divider, Flex, Input, Popover, Tag, Tooltip, Typography } from "antd";
+import { Badge, Button, Flex, Input, Popover, Tag, Tooltip, Typography } from "antd";
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
@@ -87,33 +87,6 @@ function usePanelWidth() {
   return { width, startResize, resizeWithKey };
 }
 
-const iconStyle: React.CSSProperties = {
-  width: "var(--studio-rail-width)",
-  height: "var(--studio-rail-width)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  cursor: "pointer",
-  fontSize: 18,
-  borderRadius: 2,
-  border: 0,
-  background: "transparent",
-  padding: 0,
-  transition: "background-color 0.15s, border-color 0.15s, color 0.15s",
-};
-
-const iconActiveStyle: React.CSSProperties = {
-  ...iconStyle,
-  borderLeft: "2px solid var(--ant-color-primary)",
-  color: "var(--ant-color-text)",
-};
-
-const iconInactiveStyle: React.CSSProperties = {
-  ...iconStyle,
-  borderLeft: "2px solid transparent",
-  color: "var(--ant-color-text-tertiary)",
-};
-
 export default function SiderPanel() {
   const { t } = useTranslation();
   const [activePanel, setActivePanel] = useState<PanelKey | null>(() =>
@@ -181,15 +154,14 @@ function ActivityBar({
     >
       {PANELS.map((panel) => (
         <Tooltip key={panel.key} title={t(panel.tooltip)} placement="right">
-          <button
-            type="button"
+          <Button
+            type="text"
+            className="studio-activity-button studio-panel-toggle"
+            icon={panel.icon}
             aria-label={t(panel.tooltip)}
             aria-pressed={activePanel === panel.key}
-            style={activePanel === panel.key ? iconActiveStyle : iconInactiveStyle}
             onClick={() => onPanelClick(panel.key)}
-          >
-            {panel.icon}
-          </button>
+          />
         </Tooltip>
       ))}
     </Flex>
@@ -298,7 +270,7 @@ function TreeFilterHeader({
 }) {
   const { t } = useTranslation();
   return (
-    <Flex align="center" justify="space-between" style={{ flexShrink: 0, paddingInline: 4 }}>
+    <Flex className="studio-sider-header" align="center" justify="space-between">
       <Typography.Text className="studio-sider-title">{t("sider.jobs")}</Typography.Text>
       <Flex align="center" gap={4}>
         {onAddRootGroup && (
@@ -366,7 +338,7 @@ function TreeFilterBar({
     <>
       <TreeFilterHeader onAddRootGroup={onAddRootGroup} onToggleFilter={toggleOpen} open={open} active={active} />
       {open && (
-        <Flex gap={4} style={{ flexShrink: 0, padding: "6px 4px 0" }}>
+        <Flex className="studio-sider-filter" gap={4}>
           <Input
             placeholder={t("workflow.searchPlaceholder")}
             prefix={<SearchOutlined />}
@@ -408,13 +380,12 @@ function TreePanel() {
   const [creatingRoot, setCreatingRoot] = useState(false);
 
   return (
-    <Flex vertical style={{ height: "100%", padding: "4px 4px 0" }}>
+    <Flex vertical style={{ height: "100%" }}>
       <TreeFilterBar
         onChange={setFilter}
         onAddRootGroup={USE_MOCK_DEFINITION_GROUPS ? () => setCreatingRoot(true) : undefined}
       />
-      <Divider style={{ margin: "2px 0 6px" }} />
-      <div style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+      <div className="studio-sider-body">
         <JobTree searchKeyword={filter.keyword} typeFilter={filter.types} statusFilter={filter.statuses} />
       </div>
       <GroupCreateModal open={creatingRoot} parentId="" onClose={() => setCreatingRoot(false)} />
@@ -433,9 +404,11 @@ function SearchPanel() {
   }, []);
 
   return (
-    <Flex vertical style={{ height: "100%", padding: "4px 4px 0" }}>
-      <Flex vertical style={{ flexShrink: 0, paddingInline: 4, gap: 8 }}>
+    <Flex vertical style={{ height: "100%" }}>
+      <Flex className="studio-sider-header" align="center">
         <Typography.Text className="studio-sider-title">{t("sider.search")}</Typography.Text>
+      </Flex>
+      <Flex className="studio-sider-filter" vertical gap={8}>
         <Input
           placeholder={t("workflow.searchPlaceholder")}
           prefix={<SearchOutlined />}
@@ -458,8 +431,7 @@ function SearchPanel() {
           ))}
         </Flex>
       </Flex>
-      <Divider style={{ margin: "6px 0" }} />
-      <div style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
+      <div className="studio-sider-body">
         {searchKeyword.trim() || typeFilter.length > 0 ? (
           <JobTree searchKeyword={searchKeyword} typeFilter={typeFilter} />
         ) : (

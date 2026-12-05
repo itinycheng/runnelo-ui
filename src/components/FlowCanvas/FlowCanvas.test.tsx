@@ -1,16 +1,15 @@
 import { render, screen } from "@testing-library/react";
-import { MarkerType, type Edge, type Node } from "@xyflow/react";
+import type { Edge, Node } from "@xyflow/react";
 import { expect, it } from "vitest";
 import { FlowCanvas } from ".";
+import { appendStatusEdge } from "./routing";
 
 it("gives each mounted canvas its own grid pattern and arrow marker", () => {
   const nodes: Node[] = [
     { id: "source", position: { x: 0, y: 0 }, data: { label: "Source" } },
     { id: "target", position: { x: 0, y: 100 }, data: { label: "Target" } },
   ];
-  const edges: Edge[] = [
-    { id: "edge", source: "source", target: "target", markerEnd: { type: MarkerType.ArrowClosed } },
-  ];
+  const edges: Edge[] = [{ id: "edge", source: "source", target: "target" }];
 
   render(
     <>
@@ -29,4 +28,25 @@ it("gives each mounted canvas its own grid pattern and arrow marker", () => {
     expect(activeId).toBeTruthy();
     expect(activeId).not.toBe(hiddenId);
   }
+});
+
+it("rejects a second dependency between the same tasks regardless of the chosen ports", () => {
+  const horizontal = {
+    source: "source",
+    target: "target",
+    sourceHandle: "right-out",
+    targetHandle: "left-in",
+  };
+  const vertical = { ...horizontal, sourceHandle: "bottom-out", targetHandle: "top-in" };
+  const edges = appendStatusEdge(horizontal, []);
+  expect(edges).toEqual([expect.objectContaining(horizontal)]);
+
+  const saved = [{ id: edges[0].id, source: horizontal.source, target: horizontal.target }];
+  expect(appendStatusEdge(vertical, edges)).toBe(edges);
+  expect(appendStatusEdge(vertical, saved)).toBe(saved);
+
+  const other = { ...saved[0], target: "another-task" };
+  const next = appendStatusEdge(horizontal, [other]);
+  expect(next).toEqual([other, expect.objectContaining(horizontal)]);
+  expect(next[1].id).not.toBe(other.id);
 });

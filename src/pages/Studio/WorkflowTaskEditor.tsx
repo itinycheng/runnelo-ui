@@ -11,7 +11,8 @@ import { newTaskDraft } from "./newTaskDraft";
 interface WorkflowTaskEditorProps {
   node: Node;
   workflowId: number;
-  workflowName?: string;
+  workflowPath: string;
+  dirty: boolean;
   canvasId: string;
   onBack: () => void;
   onSaved: (task: JobInfo) => void;
@@ -22,7 +23,8 @@ interface WorkflowTaskEditorProps {
 export default function WorkflowTaskEditor({
   node,
   workflowId,
-  workflowName,
+  workflowPath,
+  dirty,
   canvasId,
   onBack,
   onSaved,
@@ -38,27 +40,35 @@ export default function WorkflowTaskEditor({
           draft: newTaskDraft(String(node.data.label), node.data.taskType as JobType, workflowId),
         },
   );
+  const taskName = String(node.data.label);
+  const path = [workflowPath, taskName].filter(Boolean).join(" / ");
+  const pendingPlacement = Boolean(node.data.pendingPlacement);
   return (
     <Flex vertical className="workflow-task-editor" hidden={!active}>
-      <Flex align="center" gap={8} className="workflow-task-editor-context">
+      <Flex wrap align="center" gap={8} className="workflow-editor-header">
         <Button type="text" size="small" icon={<ArrowLeftOutlined aria-hidden />} onClick={onBack}>
           {t("dag.backToCanvas")}
         </Button>
-        <Typography.Text type="secondary" ellipsis>
-          {workflowName && <>{workflowName} / </>}
-          {String(node.data.label)}
-        </Typography.Text>
-        {node.data.jobId == null && <Typography.Text type="secondary">{t("dag.unsavedTask")}</Typography.Text>}
-        {node.data.jobId != null && Boolean(node.data.pendingPlacement) && (
-          <Typography.Text type="secondary">{t("dag.unsavedPlacement")}</Typography.Text>
-        )}
+        <Flex align="center" gap={8} className="workflow-editor-context">
+          <Typography.Text className="workflow-editor-name" title={path}>
+            {path}
+          </Typography.Text>
+          <Typography.Text type="secondary" role="status">
+            {(dirty || node.data.jobId == null) && t("taskEditor.unsaved")}
+          </Typography.Text>
+          {node.data.jobId != null && pendingPlacement && (
+            <Typography.Text type="secondary" role="status" className="workflow-placement-note">
+              {t("dag.unsavedPlacement")}
+            </Typography.Text>
+          )}
+        </Flex>
       </Flex>
       <div className="workflow-task-editor-body">
         <JobForm
           nodeId={opening.id}
           initialDraft={opening.draft}
           fixedWorkflow
-          canvasRunContext={{ workflowId, vertexId: node.id, pendingPlacement: Boolean(node.data.pendingPlacement) }}
+          canvasRunContext={{ workflowId, vertexId: node.id, pendingPlacement }}
           onSaved={onSaved}
           onCloseSaveFailed={onCloseSaveFailed}
         />

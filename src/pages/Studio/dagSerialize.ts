@@ -1,6 +1,5 @@
-import { MarkerType, type Node, type Edge } from "@xyflow/react";
+import type { Node, Edge } from "@xyflow/react";
 import type { FlowGraph, FlowNode, FlowEdge } from "@/types/flow";
-import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
 
 /** Serialize canvas state for the graph API adapter. */
 function nodeData(node: Node): Record<string, unknown> {
@@ -76,13 +75,11 @@ export function deserializeFlow(graph: FlowGraph): { nodes: Node[]; edges: Edge[
     },
   }));
 
-  const markerEnd = { type: MarkerType.ArrowClosed, color: STATUS_TOKEN_COLOR.neutral };
   const edges: Edge[] = graph.edges.map((e) => ({
     id: e.id,
     type: "status",
     source: e.source,
     target: e.target,
-    markerEnd,
     data: { status: e.status, expectedStatus: e.expectedStatus },
   }));
 

@@ -13,7 +13,15 @@ describe("serializeFlow (new-UI FlowGraph)", () => {
     { id: "wf-1-task2", type: "taskNode", position: { x: 400, y: 40 }, data: { label: "Shell", taskType: "SHELL" } },
   ];
   const edges: Edge[] = [
-    { id: "e1", source: "wf-1-task1", target: "wf-1-task2", type: "status", data: { status: "SUCCESS" } },
+    {
+      id: "e1",
+      source: "wf-1-task1",
+      target: "wf-1-task2",
+      sourceHandle: "right-out",
+      targetHandle: "left-in",
+      type: "status",
+      data: { status: "SUCCESS" },
+    },
   ];
 
   it("captures node data + rounded positions", () => {
@@ -33,7 +41,7 @@ describe("serializeFlow (new-UI FlowGraph)", () => {
     expect(g.nodes[1].priority).toBeUndefined();
   });
 
-  it("captures edges with their status (default when absent)", () => {
+  it("captures graph dependencies and statuses without canvas handle IDs", () => {
     const g = serializeFlow(nodes, edges);
     expect(g.edges).toEqual([{ id: "e1", source: "wf-1-task1", target: "wf-1-task2", status: "SUCCESS" }]);
     const g2 = serializeFlow(nodes, [{ id: "e2", source: "wf-1-task1", target: "wf-1-task2" } as Edge]);

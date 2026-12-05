@@ -38,6 +38,32 @@
   font-weight: 500;
 }
 
+.studio-sider .studio-activity-button {
+  inline-size: calc(var(--studio-rail-width) - 8px);
+  block-size: calc(var(--studio-rail-width) - 8px);
+  color: var(--ant-color-text-tertiary);
+  font-size: 18px;
+}
+
+.studio-sider-header {
+  flex-shrink: 0;
+  min-block-size: 36px;
+  padding-inline: var(--ant-padding-xs);
+  border-block-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.studio-sider-filter {
+  flex-shrink: 0;
+  padding: var(--ant-padding-xs) var(--ant-padding-xs) 0;
+}
+
+.studio-sider-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 4px 4px 0;
+}
+
 .studio-sider button:focus-visible,
 .sider-resizer:focus-visible {
   outline: 2px solid var(--ant-color-primary);

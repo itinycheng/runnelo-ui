@@ -91,7 +91,13 @@ export default function WorkflowTaskPicker({
   if (!isDag || workspaceId == null || !canEdit) return null;
   return (
     <>
-      <Button type="text" icon={<PlusOutlined aria-hidden />} disabled={disabled} onClick={() => setOpen(true)}>
+      <Button
+        type="text"
+        size="small"
+        icon={<PlusOutlined aria-hidden />}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
         {t("dag.addExistingTask")}
       </Button>
       {open && <PickTaskDialog {...props} workspaceId={workspaceId} onClose={() => setOpen(false)} />}
