@@ -7,7 +7,6 @@ import { useAuthStore } from "@/stores/authStore";
 import { getLoginConfig } from "@/api/auth";
 import { STORAGE_KEYS } from "@/constants/storage";
 import BrandLogo from "@/components/BrandLogo";
-import { useThemeStore } from "@/stores/themeStore";
 import { addReauthentication, readSsoCallback, safeReturnTo } from "./sso";
 import { localLoginErrorMessage } from "./loginError";
 import LoginBackground from "./LoginBackground";
@@ -156,7 +155,6 @@ export default function Login() {
   const [form] = Form.useForm<LoginFormValues>();
   const { message } = AntApp.useApp();
   const { t } = useTranslation();
-  const themePreset = useThemeStore((state) => state.preset);
   const { loading, setLoading, configLoading, authType, ssoLoginUrl, login, navigate, returnTo } = useLoginBootstrap();
 
   const rememberReturnTo = () => {
@@ -185,11 +183,7 @@ export default function Login() {
         <div className="environment-login-header">
           <EnvironmentHeader />
         </div>
-        <BrandLogo
-          preset={themePreset}
-          height={38}
-          style={{ display: "flex", justifyContent: "center", margin: "0 auto 24px" }}
-        />
+        <BrandLogo height={38} style={{ display: "flex", justifyContent: "center", margin: "0 auto 24px" }} />
         {configLoading ? (
           <Flex justify="center" style={{ padding: 24 }}>
             <Spin data-testid="login-config-loading" />

@@ -58,7 +58,7 @@ function CanvasNotice({ loadFailed, retry }: { loadFailed: boolean; retry: () =>
 // eslint-disable-next-line max-lines-per-function
 export default function DAGEditor({ embedded = false, workflowId: embeddedWorkflowId, workflowName }: DAGEditorProps) {
   const { id: routeId } = useParams<{ id: string }>();
-  const themePreset = useThemeStore((s) => s.preset);
+  const dark = useThemeStore((s) => s.studioAppearance !== "light");
   const [messageApi, contextHolder] = message.useMessage();
   const { t } = useTranslation();
 
@@ -124,13 +124,12 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
     />
   );
 
-  // Node bounds become measurable shortly after async restoration (and after
-  // a theme changes typography). Fit once at that stable point.
+  // Node bounds become measurable shortly after async restoration.
   useEffect(() => {
     if (isLoading || !hasNodes || !reactFlowInstance) return;
     const timer = window.setTimeout(() => void reactFlowInstance.fitView({ padding: 0.2, maxZoom: 1 }), 80);
     return () => window.clearTimeout(timer);
-  }, [hasNodes, isLoading, reactFlowInstance, themePreset]);
+  }, [hasNodes, isLoading, reactFlowInstance]);
 
   const onConnect = useCallback((params: Connection) => setEdges((eds) => appendStatusEdge(params, eds)), [setEdges]);
 
@@ -146,6 +145,8 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
           <FlowCanvas
             key={`${workflowId}-${isLoading ? "loading" : "loaded"}`}
             flowRef={flowRef}
+            colorMode={dark ? "dark" : "light"}
+            style={{ backgroundColor: "var(--xy-background-color, var(--ant-color-bg-container))" }}
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}

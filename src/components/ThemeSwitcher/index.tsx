@@ -1,48 +1,54 @@
 import { Button, ConfigProvider, Dropdown, Flex, Typography, type MenuProps } from "antd";
 import { BgColorsOutlined, CheckOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { appPalettes, compactMenuTheme, THEME_PRESET_KEYS, type ThemePresetKey } from "@/theme";
+import { useDarkPreviewRoute } from "@/app/useDarkPreview";
+import { appPalette, compactMenuTheme, isStudioDarkPreset, STUDIO_DARK_PRESETS, studioDarkThemes } from "@/theme";
 import { useThemeStore } from "@/stores/themeStore";
+
+function ThemeOption({ color, title, selected }: { color: string; title: string; selected: boolean }) {
+  return (
+    <Flex align="center" gap={8} style={{ minWidth: 180 }}>
+      <span aria-hidden style={{ width: 10, height: 10, borderRadius: 3, background: color, flexShrink: 0 }} />
+      <Typography.Text style={{ flex: 1 }}>{title}</Typography.Text>
+      {selected && <CheckOutlined aria-hidden />}
+    </Flex>
+  );
+}
 
 export default function ThemeSwitcher() {
   const { t } = useTranslation();
-  const preset = useThemeStore((state) => state.preset);
-  const setPreset = useThemeStore((state) => state.setPreset);
+  const previewRoute = useDarkPreviewRoute();
+  const { studioAppearance, setStudioAppearance } = useThemeStore();
+  if (!previewRoute) return null;
 
-  const items: MenuProps["items"] = THEME_PRESET_KEYS.map((key) => {
-    const palette = appPalettes[key];
-    return {
-      key,
-      label: (
-        <Flex align="center" gap={8} style={{ minWidth: 180 }}>
-          <span
-            aria-hidden
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: 3,
-              background: palette.brand,
-              flexShrink: 0,
-            }}
+  const items: MenuProps["items"] = [
+    {
+      key: "light",
+      label: <ThemeOption color={appPalette.brand} title={t("theme.light")} selected={studioAppearance === "light"} />,
+    },
+    {
+      type: "group",
+      label: t("theme.darkPreviews"),
+      children: STUDIO_DARK_PRESETS.map((key) => ({
+        key,
+        label: (
+          <ThemeOption
+            title={t(`theme.studio.${key}`)}
+            color={studioDarkThemes[key].palette.brand}
+            selected={studioAppearance === key}
           />
-          <Flex vertical style={{ flex: 1 }}>
-            <Typography.Text>{palette.label}</Typography.Text>
-            <Typography.Text type="secondary" className="app-meta-text">
-              {palette.description}
-            </Typography.Text>
-          </Flex>
-          {preset === key && <CheckOutlined />}
-        </Flex>
-      ),
-    };
-  });
-
-  const handleClick: MenuProps["onClick"] = ({ key }) => setPreset(key as ThemePresetKey);
+        ),
+      })),
+    },
+  ];
+  const handleClick: MenuProps["onClick"] = ({ key }) => {
+    if (key === "light" || isStudioDarkPreset(key)) setStudioAppearance(key);
+  };
 
   return (
     <ConfigProvider theme={compactMenuTheme}>
       <Dropdown
-        menu={{ items, onClick: handleClick, selectedKeys: [preset] }}
+        menu={{ items, onClick: handleClick, selectedKeys: [studioAppearance] }}
         trigger={["click"]}
         placement="bottomRight"
       >

@@ -7,6 +7,7 @@ import {
   Controls,
   MiniMap,
   Panel,
+  type ColorMode,
   type Connection,
   type Edge,
   type Node,
@@ -75,6 +76,7 @@ export interface FlowCanvasProps {
   nodes: Node[];
   edges: Edge[];
   style?: React.CSSProperties;
+  colorMode?: ColorMode;
   /** Read-only mode disables editing (drag/connect/context menu/toolbar) — used by the run graph. */
   readOnly?: boolean;
   onNodeClick?: NodeMouseHandler;
@@ -107,6 +109,7 @@ export function FlowCanvas({
   nodes,
   edges,
   style,
+  colorMode,
   readOnly = false,
   onNodeClick,
   showMiniMap = true,
@@ -145,6 +148,7 @@ export function FlowCanvas({
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        colorMode={colorMode}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeClick={onNodeClick}

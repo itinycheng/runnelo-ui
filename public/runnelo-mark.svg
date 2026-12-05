@@ -8,5 +8,5 @@
       <path d="M15.5 16c2.9.7 2.8 3.1 4.5 4.8 1.1 1.1 2.4 2 4 3.2" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round"/>
     </mask>
   </defs>
-  <rect x="1" y="1" width="30" height="30" rx="7" fill="#E6526F" mask="url(#runnelo-mark-cutout)"/>
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#1765A9" mask="url(#runnelo-mark-cutout)"/>
 </svg>

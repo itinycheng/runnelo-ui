@@ -397,6 +397,9 @@ const en = {
 
   theme: {
     switchTheme: "Switch Theme",
+    light: "Light",
+    darkPreviews: "Dark previews",
+    studio: { "soft-cyan": "Graphite · Soft Cyan", "ice-blue": "Blue-Black · Ice Blue" },
   },
 
   param: {

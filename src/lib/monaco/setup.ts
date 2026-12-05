@@ -21,11 +21,25 @@ import "monaco-editor/languages/definitions/sql/register";
 import "monaco-editor/languages/definitions/shell/register";
 import { loader } from "@monaco-editor/react";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
+import { STUDIO_DARK_PRESETS, studioDarkThemes } from "@/theme";
 
 self.MonacoEnvironment = {
   getWorker() {
     return new EditorWorker();
   },
 };
+
+for (const preset of STUDIO_DARK_PRESETS) {
+  const { palette } = studioDarkThemes[preset];
+  monaco.editor.defineTheme(preset, {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors: {
+      "editor.background": palette.canvas,
+      "editor.lineHighlightBackground": palette.surfaceSubtle,
+    },
+  });
+}
 
 loader.config({ monaco });

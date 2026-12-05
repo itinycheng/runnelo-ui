@@ -1,11 +1,10 @@
-import type { ThemeConfig } from "antd";
+import { theme as antTheme, type ThemeConfig } from "antd";
 import type { ProLayoutProps } from "@ant-design/pro-components";
 
-export type ThemePresetKey = "coral" | "graphite" | "moss";
+export type StudioDarkPreset = "soft-cyan" | "ice-blue";
+export type StudioAppearance = "light" | StudioDarkPreset;
 
 interface AppPalette {
-  label: string;
-  description: string;
   brand: string;
   accent: string;
   selectionIndicator: string;
@@ -26,7 +25,15 @@ interface AppPalette {
   hover: string;
 }
 
-const neutral = {
+export const appPalette: AppPalette = {
+  brand: "#1765A9",
+  accent: "#1765A9",
+  selectionIndicator: "#1765A9",
+  accentHover: "#12548E",
+  accentActive: "#104576",
+  accentSoft: "#E9F3FC",
+  accentSoftHover: "#D6E9FA",
+  focusShadow: "rgba(23, 101, 169, 0.16)",
   ink: "#18181B",
   inkSecondary: "#52525B",
   inkTertiary: "#71717A",
@@ -37,66 +44,66 @@ const neutral = {
   surface: "#FFFFFF",
   surfaceSubtle: "#FAFAFA",
   hover: "#F4F4F5",
-} as const;
+};
 
-/** Three intentionally distinct review themes. Only one will survive selection. */
-export const appPalettes: Record<ThemePresetKey, AppPalette> = {
-  coral: {
-    ...neutral,
-    label: "Runnelo Coral",
-    description: "Warm coral with a clear product signature",
-    brand: "#E6526F",
-    accent: "#C43F5B",
-    selectionIndicator: "#C43F5B",
-    accentHover: "#C94762",
-    accentActive: "#A9334D",
-    accentSoft: "#FFF0F3",
-    accentSoftHover: "#FFE1E8",
-    focusShadow: "rgba(196, 63, 91, 0.14)",
+const studioDarkPalettes: Record<StudioDarkPreset, AppPalette> = {
+  "soft-cyan": {
+    brand: "#76C7D3",
+    accent: "#76C7D3",
+    selectionIndicator: "#76C7D3",
+    accentHover: "#91D4DE",
+    accentActive: "#A9DEE6",
+    accentSoft: "#1F3440",
+    accentSoftHover: "#284451",
+    focusShadow: "rgba(118, 199, 211, 0.24)",
+    ink: "#F1F4F8",
+    inkSecondary: "#CCD6E1",
+    inkTertiary: "#AEBBC9",
+    inkQuaternary: "#738397",
+    border: "#495463",
+    borderSubtle: "#35404D",
+    canvas: "#15191F",
+    surface: "#20262E",
+    surfaceSubtle: "#181E26",
+    hover: "#2A3440",
   },
-  graphite: {
-    ...neutral,
-    label: "Graphite Mono",
-    description: "Nearly monochrome, quiet and tool-like",
-    brand: "#27272A",
-    accent: "#27272A",
-    selectionIndicator: "#7D7D86",
-    accentHover: "#3F3F46",
-    accentActive: "#18181B",
-    accentSoft: "#F4F4F5",
-    accentSoftHover: "#E4E4E7",
-    focusShadow: "rgba(39, 39, 42, 0.16)",
-  },
-  moss: {
-    ...neutral,
-    label: "Terminal Moss",
-    description: "Muted terminal green with an industrial systems feel",
-    brand: "#667C32",
-    accent: "#52672C",
-    selectionIndicator: "#74864B",
-    accentHover: "#647B37",
-    accentActive: "#3F501F",
-    accentSoft: "#F2F6EA",
-    accentSoftHover: "#E5EDD7",
-    focusShadow: "rgba(82, 103, 44, 0.16)",
+  "ice-blue": {
+    brand: "#56C8FF",
+    accent: "#56C8FF",
+    selectionIndicator: "#4C96FF",
+    accentHover: "#7AD6FF",
+    accentActive: "#9CE1FF",
+    accentSoft: "#1C2F44",
+    accentSoftHover: "#263D56",
+    focusShadow: "rgba(86, 200, 255, 0.24)",
+    ink: "#F0F4FA",
+    inkSecondary: "#C5D0E0",
+    inkTertiary: "#AAB7CA",
+    inkQuaternary: "#7486A0",
+    border: "#3C485A",
+    borderSubtle: "#2A3443",
+    canvas: "#10141C",
+    surface: "#191F2A",
+    surfaceSubtle: "#141923",
+    hover: "#242D3A",
   },
 };
 
-export const THEME_PRESET_KEYS = Object.keys(appPalettes) as ThemePresetKey[];
-export const DEFAULT_THEME_PRESET: ThemePresetKey = "coral";
+export const STUDIO_DARK_PRESETS = Object.keys(studioDarkPalettes) as StudioDarkPreset[];
 export const APP_HEADER_HEIGHT = 46;
 
-export function isThemePresetKey(value: string | null): value is ThemePresetKey {
-  return value != null && THEME_PRESET_KEYS.includes(value as ThemePresetKey);
+export function isStudioDarkPreset(value: string | null): value is StudioDarkPreset {
+  return value != null && Object.hasOwn(studioDarkPalettes, value);
 }
 
-function createControlComponents(palette: AppPalette): NonNullable<ThemeConfig["components"]> {
+function createControlComponents(palette: AppPalette, dark: boolean): NonNullable<ThemeConfig["components"]> {
   return {
     Button: {
       defaultShadow: "none",
       primaryShadow: "none",
       dangerShadow: "none",
       fontWeight: 500,
+      ...(dark ? { primaryColor: "#0E1D2C" } : {}),
       defaultHoverBg: palette.surfaceSubtle,
       defaultHoverColor: palette.ink,
       defaultHoverBorderColor: palette.inkQuaternary,
@@ -207,8 +214,9 @@ function createDataComponents(palette: AppPalette): NonNullable<ThemeConfig["com
   };
 }
 
-function createAppTheme(palette: AppPalette): ThemeConfig {
+function createAppTheme(palette: AppPalette, dark = false): ThemeConfig {
   return {
+    ...(dark ? { algorithm: antTheme.darkAlgorithm } : {}),
     cssVar: { prefix: "ant" },
     token: {
       colorPrimary: palette.accent,
@@ -218,8 +226,8 @@ function createAppTheme(palette: AppPalette): ThemeConfig {
       colorPrimaryBgHover: palette.accentSoftHover,
       colorPrimaryBorder: palette.accentSoftHover,
       colorPrimaryBorderHover: palette.accentHover,
-      colorInfo: palette.accent,
-      colorSuccess: "#389E0D",
+      colorInfo: dark ? "#86B6F5" : palette.accent,
+      colorSuccess: dark ? "#7BD6A4" : "#389E0D",
       colorLink: palette.accentActive,
       colorLinkHover: palette.accentHover,
       colorLinkActive: palette.accentActive,
@@ -266,7 +274,7 @@ function createAppTheme(palette: AppPalette): ThemeConfig {
       motionDurationMid: "0.16s",
     },
     components: {
-      ...createControlComponents(palette),
+      ...createControlComponents(palette, dark),
       ...createNavigationComponents(palette),
       ...createDataComponents(palette),
     },
@@ -300,13 +308,15 @@ function createLayoutToken(palette: AppPalette): ProLayoutProps["token"] {
   };
 }
 
-export const appThemes = Object.fromEntries(
-  THEME_PRESET_KEYS.map((key) => [key, createAppTheme(appPalettes[key])]),
-) as Record<ThemePresetKey, ThemeConfig>;
+export const appTheme = createAppTheme(appPalette);
+export const appLayoutTokens = createLayoutToken(appPalette);
 
-export const appLayoutTokens = Object.fromEntries(
-  THEME_PRESET_KEYS.map((key) => [key, createLayoutToken(appPalettes[key])]),
-) as Record<ThemePresetKey, ProLayoutProps["token"]>;
+export const studioDarkThemes = Object.fromEntries(
+  STUDIO_DARK_PRESETS.map((key) => {
+    const palette = studioDarkPalettes[key];
+    return [key, { palette, config: createAppTheme(palette, true), layoutTokens: createLayoutToken(palette) }];
+  }),
+) as Record<StudioDarkPreset, { palette: AppPalette; config: ThemeConfig; layoutTokens: ProLayoutProps["token"] }>;
 
 /** Compact popup menu rows — for dropdown / context menus (keeps nav/sidebar menus at default). */
 export const compactMenuTheme: ThemeConfig = {

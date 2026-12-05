@@ -12,6 +12,19 @@
   max-width: calc(100% - 30px);
 }
 
+.workflow-canvas-stage .react-flow.dark {
+  --xy-background-color: var(--ant-color-bg-layout);
+  --xy-background-pattern-dots-color: var(--ant-color-border-secondary);
+  --xy-edge-stroke: var(--ant-color-text-quaternary);
+  --xy-controls-button-background-color: var(--ant-color-bg-container);
+  --xy-controls-button-background-color-hover: var(--ant-color-fill-content);
+  --xy-controls-button-color: var(--ant-color-text);
+  --xy-controls-button-border-color: var(--ant-color-border-secondary);
+  --xy-minimap-background-color: var(--ant-color-bg-container);
+  --xy-minimap-node-background-color: var(--ant-color-text-tertiary);
+  --xy-minimap-mask-background-color: color-mix(in srgb, var(--ant-color-bg-layout) 72%, transparent);
+}
+
 .workflow-task-editor {
   position: absolute;
   inset: 0;

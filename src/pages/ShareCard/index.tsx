@@ -1,4 +1,4 @@
-import { Alert, Button, Card, ConfigProvider, Flex, Spin, Tag, Tooltip, Typography, message } from "antd";
+import { Alert, Button, Card, Flex, Spin, Tag, Tooltip, Typography, message } from "antd";
 import { CopyOutlined, ArrowRightOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -12,10 +12,7 @@ import { executionStatusVisualColor } from "@/utils/statusColor";
 import { TaskIcon } from "@/components/TaskIcon";
 import BrandLogo from "@/components/BrandLogo";
 import { LIFECYCLE_LABEL_KEY } from "@/pages/Studio/lifecycle";
-import { useThemeStore } from "@/stores/themeStore";
-import { appThemes, type ThemePresetKey } from "@/theme";
 import { formatCardDateTime } from "./formatCardDateTime";
-import { shareCardTheme } from "./shareCardTheme";
 import "./ShareCard.css";
 
 const LEGEND: {
@@ -180,7 +177,7 @@ function RunSummary({ summary }: { summary: ShareCardSummary }) {
   );
 }
 
-function ShareCard({ summary, preset }: { summary: ShareCardSummary; preset: ThemePresetKey }) {
+function ShareCard({ summary }: { summary: ShareCardSummary }) {
   const { t } = useTranslation();
   const detailPath = studioDefinitionPath(summary);
   return (
@@ -199,7 +196,7 @@ function ShareCard({ summary, preset }: { summary: ShareCardSummary; preset: The
       <Flex justify="space-between" align="center" gap={12} className="share-card-footer">
         <Flex align="center" gap={8} wrap className="share-card-source">
           <span className="share-card-brand-lockup">
-            <BrandLogo preset={preset} height={17} />
+            <BrandLogo height={17} />
           </span>
           <span className="share-card-source-divider" aria-hidden>
             ·
@@ -247,8 +244,6 @@ export default function ShareCardPage() {
   const refId = Number(id);
   const workspaceId = Number(search.get("workspace"));
   const embedded = search.get("embed") === "1";
-  const savedPreset = useThemeStore((state) => state.preset);
-  const preset = shareCardTheme(search.get("theme"), embedded, savedPreset);
   const valid =
     (kind === "task" || kind === "workflow") &&
     Number.isSafeInteger(refId) &&
@@ -272,18 +267,16 @@ export default function ShareCardPage() {
   };
 
   return (
-    <ConfigProvider theme={appThemes[preset]}>
-      <main className="share-card-page" data-embedded={embedded}>
-        {contextHolder}
-        <div className="share-card-page-content">
-          <SharePageHeader embedded={embedded} disabled={!query.data} onCopy={() => void copyLink()} />
-          {!valid && <Alert type="error" showIcon message={t("shareCard.invalid")} />}
-          {valid && query.isPending && <Spin className="share-card-loading" />}
-          {valid && query.isError && <Alert type="error" showIcon message={t("shareCard.unavailable")} />}
-          {query.data && <ShareCard summary={query.data} preset={preset} />}
-          <SharePageNote embedded={embedded} />
-        </div>
-      </main>
-    </ConfigProvider>
+    <main className="share-card-page" data-embedded={embedded}>
+      {contextHolder}
+      <div className="share-card-page-content">
+        <SharePageHeader embedded={embedded} disabled={!query.data} onCopy={() => void copyLink()} />
+        {!valid && <Alert type="error" showIcon message={t("shareCard.invalid")} />}
+        {valid && query.isPending && <Spin className="share-card-loading" />}
+        {valid && query.isError && <Alert type="error" showIcon message={t("shareCard.unavailable")} />}
+        {query.data && <ShareCard summary={query.data} />}
+        <SharePageNote embedded={embedded} />
+      </div>
+    </main>
   );
 }

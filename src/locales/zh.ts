@@ -394,6 +394,9 @@ const zh = {
 
   theme: {
     switchTheme: "切换主题",
+    light: "浅色",
+    darkPreviews: "暗色预览",
+    studio: { "soft-cyan": "石墨灰 · 柔青", "ice-blue": "蓝黑 · 亮冰蓝" },
   },
 
   param: {

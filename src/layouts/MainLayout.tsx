@@ -33,8 +33,8 @@ import { useAuthPermissions } from "@/stores/authStore";
 import { hasPermission } from "@/utils/permission";
 import { getRoutePermission } from "@/router/routes";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useThemeStore } from "@/stores/themeStore";
-import { APP_HEADER_HEIGHT, appLayoutTokens, appPalettes, type ThemePresetKey } from "@/theme";
+import { useDarkPreview } from "@/app/useDarkPreview";
+import { APP_HEADER_HEIGHT, appLayoutTokens, appPalette } from "@/theme";
 import { EnvironmentHeader, EnvironmentWatermark } from "@/components/EnvironmentIdentity";
 import "./MainLayout.css";
 
@@ -121,10 +121,10 @@ function currentTopLevelMenuName(route: ProLayoutProps["route"], pathname: strin
   return typeof item?.name === "string" ? item.name : undefined;
 }
 
-function renderHeaderTitle(themePreset: ThemePresetKey) {
+function renderHeaderTitle(logoColor?: string) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-      <BrandLogo preset={themePreset} height={26} />
+      <BrandLogo color={logoColor} height={26} />
       <EnvironmentHeader />
       {/* Workspace scopes everything below it — a "brand / workspace" breadcrumb reads it as context. */}
       <WorkspaceSwitcher breadcrumb />
@@ -187,6 +187,16 @@ function DashboardFooter() {
   );
 }
 
+function useLayoutTheme(useCanvasHeader: boolean) {
+  const darkPreview = useDarkPreview();
+  const palette = darkPreview?.palette ?? appPalette;
+  const baseTokens = darkPreview?.layoutTokens ?? appLayoutTokens;
+  const layoutTokens = useCanvasHeader
+    ? { ...baseTokens, header: { ...baseTokens?.header, colorBgHeader: palette.canvas } }
+    : baseTokens;
+  return { layoutTokens, selectionIndicator: palette.selectionIndicator, logoColor: darkPreview?.palette.ink };
+}
+
 export default function MainLayout() {
   const location = useLocation();
   const { t, i18n } = useTranslation();
@@ -199,12 +209,7 @@ export default function MainLayout() {
 
   const effectivePermissions = useAuthPermissions();
   const currentWorkspaceId = useWorkspaceStore((state) => state.currentId);
-  const themePreset = useThemeStore((state) => state.preset);
-  const palette = appPalettes[themePreset];
-  const defaultLayoutTokens = appLayoutTokens[themePreset];
-  const layoutTokens = isStudioPage
-    ? { ...defaultLayoutTokens, header: { ...defaultLayoutTokens?.header, colorBgHeader: palette.canvas } }
-    : defaultLayoutTokens;
+  const { layoutTokens, selectionIndicator, logoColor } = useLayoutTheme(isStudioPage || isDashboard);
 
   const layoutRoutes = buildLayoutRoutes(t);
   const filteredRoutes: ProLayoutProps["route"] = layoutRoutes
@@ -215,13 +220,13 @@ export default function MainLayout() {
   return (
     <div
       id="pro-layout-wrapper"
-      style={{ height: "100vh", "--app-selection-indicator": palette.selectionIndicator } as CSSProperties}
+      style={{ height: "100vh", "--app-selection-indicator": selectionIndicator } as CSSProperties}
     >
       <ProLayout
         key={i18n.language}
         title={title}
         logo={false}
-        headerTitleRender={() => renderHeaderTitle(themePreset)}
+        headerTitleRender={() => renderHeaderTitle(logoColor)}
         headerContentRender={(props, defaultDom) => responsiveHeaderContent(props, defaultDom, t, currentPageName)}
         layout="mix"
         splitMenus

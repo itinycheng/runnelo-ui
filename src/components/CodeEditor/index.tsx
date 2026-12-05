@@ -11,6 +11,7 @@ import {
 } from "react";
 import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
 import type { editor, IRange, languages } from "monaco-editor";
+import type { StudioDarkPreset } from "@/theme";
 import "@/lib/monaco/setup";
 import {
   basicCompletionsFor,
@@ -30,6 +31,7 @@ export interface CodeEditorProps {
   onChange: (value: string) => void;
   /** Explicit language wins over automatic task-type detection. */
   language?: CodeEditorLanguage;
+  theme?: "vs" | "vs-dark" | StudioDarkPreset;
   /** Backend task type, e.g. MYSQL_SQL, SHELL, PYTHON, or FLINK_JAR. */
   taskType?: string;
   /** Minimum editor height in px. Default 120. */
@@ -297,6 +299,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
     value,
     onChange,
     language,
+    theme = "vs",
     taskType,
     minHeight = 120,
     maxHeight,
@@ -360,8 +363,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
   }, [value]);
 
   const handleChange = (v: string | undefined) => {
-    if (suppressChangeRef.current) return;
-    onChange(v ?? "");
+    if (!suppressChangeRef.current) onChange(v ?? "");
   };
 
   const sizing = editorSizing(fill, height);
@@ -370,7 +372,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
       <Editor
         height={sizing.height}
         language={resolvedLanguage}
-        theme="vs"
+        theme={theme}
         defaultValue={value}
         onChange={handleChange}
         onMount={handleMount}
