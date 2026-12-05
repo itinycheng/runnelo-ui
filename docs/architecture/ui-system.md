@@ -19,10 +19,20 @@ Apply these criteria to the screens a task changes.
 
 ## Theme and component tokens
 
-`src/theme.ts` defines Coral, Graphite, and Moss palettes, Ant Design tokens,
-and ProLayout tokens. Coral is the default. `src/stores/themeStore.ts`
-persists the selection. `src/App.tsx` applies the theme; `MainLayout.tsx`
-applies ProLayout tokens. `compactMenuTheme` sets popup menu density.
+`src/theme.ts` defines the Runnelo light palette with `#1765A9` as its
+accent, plus the Ant Design and ProLayout tokens. `src/App.tsx` applies the
+theme, and `MainLayout.tsx` applies ProLayout tokens. `compactMenuTheme`
+sets popup menu density. Standalone and embedded share cards use the brand
+palette, including when opened from links with retired theme values.
+
+The theme menu on Studio and Dashboard offers Light, Graphite with Soft Cyan,
+and Blue-Black with Ice Blue. `src/stores/themeStore.ts` persists the shared
+appearance choice. Both routes use the selected theme for page content and
+share the ProLayout header in `MainLayout`, which uses the layout background.
+The Studio canvas controls and Monaco editor follow the appearance mode.
+In dark modes, Monaco uses the same background as the Studio canvas and
+inherits its syntax highlighting from Monaco's dark theme. Light uses the
+app theme and Monaco's light editor theme.
 
 Change shared colors, sizes, surfaces, and interaction states in their tokens.
 Components should use theme tokens or CSS variables rather than copy palette
@@ -40,17 +50,30 @@ its color when the browser automatically darkens the surrounding page.
 In Studio, the Header, activity rail, explorer, and tab strip share the
 layout background. The activity rail has a divider against its neighboring
 region. The explorer has its own divider against the editor when open.
+Explorer and Search align their title rows with the 36px tab strip.
+The activity rail, settings rail, and panel toggles use the tree's selected
+background and foreground. Selected rail icons inherit that foreground.
 
 The Studio tab strip starts at the editor's left edge and reserves the same
 minimum height with or without open tabs. The active definition tab uses quiet
-side dividers and covers the strip divider beneath it, except above the
-visible workflow node palette. The strip draws the palette's top
-edge on the same line. The active tab, task forms, workflow canvas, and node
-palette use the editor surface. The canvas retains the dot grid, and the
-palette uses a single vertical divider against the canvas. Close buttons
-reserve space for stable tab widths. Dragging changes the tab strip order
-while opened editor panels stay mounted in their existing order, preserving
-drafts and editor state.
+side dividers and covers the strip divider beneath it. The active tab, task
+forms, workflow header, and node palette use the editor surface. The canvas
+retains the dot grid, and the palette uses a single vertical divider against
+the canvas. The workflow header sits below the tabs with a single bottom
+divider. It shows the workflow's folder path and name with the canvas status
+beside Add Existing Task, the palette toggle, and Save Canvas. Mock mode uses
+the definition groups. The legacy adapter shows its Definitions root. Close
+buttons reserve space for stable tab widths. Dragging changes the tab strip
+order while opened editor panels stay mounted in their existing order,
+preserving drafts and editor state.
+
+Studio and the read-only Runs graph share fixed-height nodes and orthogonal
+edges. Long labels use ellipsis with the full name available on hover.
+Connections reroute between facing sides as nodes move. The canvas chooses
+the axis with more space between the node borders. The graph API saves node
+positions, dependencies, and conditions. The canvas derives the ports again
+when it opens a saved graph. Studio blocks new duplicate dependencies between
+the same ordered pair of tasks.
 
 Studio marks tabs with unsaved task, canvas, or settings changes. Closing
 a dirty tab lists each pending scope and offers saving, discarding, or
@@ -65,9 +88,16 @@ successfully submitted task. Saving an unchanged task skips the update. A
 successful first save assigns the task's persisted ID while keeping the tab
 key stable, so the open editor retains changes made during the request.
 
-Task tabs place editing actions and execution fields on a wrapping toolbar.
-The version picker loads options for the current task classification. SQL
-and Shell use the available editor height without a separate status bar.
+Task tabs group Run and Save, editing actions, execution fields, and panel
+controls in that order. Run uses the primary button when available. Execution
+fields show placeholders when empty and move together below the actions when
+the editor is narrow. Format formats the current SQL or Shell draft.
+Basic and Changes use icons with accessible names at smaller widths.
+Standalone tasks show their unsaved marker beside the tab name.
+Workflow node editors show task and placement status beside the task path
+in the Back to Canvas row. The version picker loads options for the current
+task classification. SQL and Shell use 14 px code text with a 20 px line
+height and fill the available editor height without a separate status bar.
 Jar tasks show a path field and a compact form. Basic Properties and task
 Parameters share the task form and its save action. Schedule, Alerts,
 and workflow-level Parameters keep their own save actions, enabled when
@@ -113,6 +143,20 @@ asynchronously. Studio opens task-filtered Run History after submission and
 shows the submitted execution settings separately. Selecting a history row
 loads logs by that execution's ID. The legacy scheduler provides logs and
 history but has no structured query results.
+
+## Dashboard
+
+The Dashboard header uses the brand accent alongside a greeting with the
+signed-in username. It shows Good morning from 05:00 to 11:59 in the browser's
+local time and Hello at other times. Its four metrics link to the relevant
+Runs view. The cards use the workspace's seven-day history for their small
+charts when available. These charts keep their range
+when the larger trend chart changes range. With counts alone, each metric
+shows its count and scope. On desktop, Task Run Trend spans two metric
+columns. Status Breakdown and Recent Runs each span one. Recent Runs shows
+the five latest entries from the workspace's Runs list across all statuses.
+It shares the compact table layout with Recent Failures and Running Now,
+which sit below these panels.
 
 ## Spacing and global rules
 
