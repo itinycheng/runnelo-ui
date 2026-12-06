@@ -136,7 +136,7 @@ export default function JobTabWrapper({
         }}
       >
         {isWorkflow ? (
-          <DAGEditor embedded workflowId={node.refId} workflowName={node.name} />
+          <DAGEditor workflowId={node.refId} workflowName={node.name} />
         ) : (
           <JobForm
             nodeId={tabKey}

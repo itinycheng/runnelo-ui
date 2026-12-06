@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
 import { Alert, Button, Empty, Flex, message, Typography } from "antd";
 import {
   useNodesState,
@@ -14,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import { useThemeStore } from "@/stores/themeStore";
 import { FlowCanvas } from "@/components/FlowCanvas";
 import { appendStatusEdge } from "@/components/FlowCanvas/routing";
-import { type DAGEditorProps } from "./DAGEditor.constants";
 import { taskDraftKey, useTaskDraftStore } from "@/stores/taskDraftStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { useContextMenu, useNodePlacement, useFlowPersistence, withTaskDefinition } from "./DAGEditor.hooks";
@@ -24,6 +22,11 @@ import WorkflowTaskEditor from "./WorkflowTaskEditor";
 import WorkflowTaskPicker from "./WorkflowTaskPicker";
 import { useWorkflowTaskEditors } from "./useWorkflowTaskEditors";
 import "./DAGEditor.css";
+
+interface DAGEditorProps {
+  workflowId: number | undefined;
+  workflowName: string;
+}
 
 function CanvasNotice({ loadFailed, retry }: { loadFailed: boolean; retry: () => void }) {
   const { t } = useTranslation();
@@ -56,13 +59,12 @@ function CanvasNotice({ loadFailed, retry }: { loadFailed: boolean; retry: () =>
 // The editor coordinates several small hooks; splitting the JSX orchestration
 // would obscure their shared canvas state without reducing component complexity.
 // eslint-disable-next-line max-lines-per-function
-export default function DAGEditor({ embedded = false, workflowId: embeddedWorkflowId, workflowName }: DAGEditorProps) {
-  const { id: routeId } = useParams<{ id: string }>();
+export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditorProps) {
   const dark = useThemeStore((s) => s.studioAppearance !== "light");
   const [messageApi, contextHolder] = message.useMessage();
   const { t } = useTranslation();
 
-  const workflowId = String((embedded ? embeddedWorkflowId : routeId) ?? "");
+  const workflowId = String(refId ?? "");
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
@@ -146,7 +148,6 @@ export default function DAGEditor({ embedded = false, workflowId: embeddedWorkfl
         style={{ height: "100%", minHeight: 0, visibility: editing.activeId ? "hidden" : "visible" }}
       >
         <DAGToolbar
-          embedded={embedded}
           workflowPath={workflowPath}
           onSave={() => void handleSave()}
           canSave={canSave}

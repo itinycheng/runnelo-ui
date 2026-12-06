@@ -9,14 +9,14 @@ vi.mock("@/api/jobFlow", () => ({
 }));
 vi.mock("@/components/FlowCanvas", () => ({ FlowCanvas: () => <div /> }));
 
-describe("embedded DAG editor", () => {
+describe("DAG editor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useJobStore.setState({ selectedNode: { id: "wf-random", refId: 17, name: "Flow", kind: "workflow", pid: "g-1" } });
   });
 
   it("loads its own workflow when another tree node becomes selected", async () => {
-    render(<DAGEditor embedded workflowId={17} />);
+    render(<DAGEditor workflowId={17} workflowName="Flow" />);
     await waitFor(() => expect(getWorkflowCanvas).toHaveBeenCalledWith("17"));
 
     act(() => {

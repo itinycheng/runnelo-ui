@@ -14,7 +14,7 @@ describe("jobFlowRun endpoints", () => {
     expect(res.total).toBeGreaterThan(0);
     expect(res.data.every((r) => typeof r.status === "string" && typeof r.type === "string")).toBe(true);
   });
-  it("filters by flowId (RunHistory)", async () => {
+  it("filters runs by workflow ID", async () => {
     const all = await getFlowRuns({ page: 1, pageSize: 50 });
     const fid = all.data[0].flowId;
     const filtered = await getFlowRuns({ page: 1, pageSize: 50, flowId: fid });

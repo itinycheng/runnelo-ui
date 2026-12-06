@@ -1,9 +1,10 @@
 import { Button, Flex, Tooltip } from "antd";
-import { SIDEBAR_ICON_SIZE } from "./DAGEditor.constants";
 import { TaskIcon } from "@/components/TaskIcon";
 import { JOB_TYPES, type JobType } from "@/constants/enums";
 import React from "react";
 import { useTranslation } from "react-i18next";
+
+const SIDEBAR_ICON_SIZE = 24;
 
 /** SVG task icon for the palette, colored via the shared registry. */
 function paletteIcon(type: string): React.ReactNode {

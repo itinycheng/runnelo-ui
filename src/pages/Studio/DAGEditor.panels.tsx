@@ -1,11 +1,9 @@
 import { Button, Flex, Tooltip, Typography } from "antd";
-import { ArrowLeftOutlined, SaveOutlined, UnorderedListOutlined } from "@ant-design/icons";
+import { SaveOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 
 interface DAGToolbarProps {
-  embedded: boolean;
   workflowPath: string;
   onSave: () => void;
   saving: boolean;
@@ -16,24 +14,7 @@ interface DAGToolbarProps {
   addExistingTask?: ReactNode;
 }
 
-function BackToStudio() {
-  const navigate = useNavigate();
-  const { t } = useTranslation();
-  return (
-    <Tooltip trigger={["hover", "focus"]} title={t("common.back")}>
-      <Button
-        type="text"
-        size="small"
-        icon={<ArrowLeftOutlined aria-hidden />}
-        aria-label={t("common.back")}
-        onClick={() => navigate("/studio")}
-      />
-    </Tooltip>
-  );
-}
-
 export function DAGToolbar({
-  embedded,
   workflowPath,
   onSave,
   saving,
@@ -47,7 +28,6 @@ export function DAGToolbar({
 
   return (
     <Flex wrap align="center" gap={8} className="workflow-editor-header">
-      {!embedded && <BackToStudio />}
       <Flex align="center" gap={8} className="workflow-editor-context">
         <Typography.Text strong className="workflow-editor-name" title={workflowPath}>
           {workflowPath}
