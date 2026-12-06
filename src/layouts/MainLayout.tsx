@@ -6,18 +6,8 @@ import { useTranslation } from "react-i18next";
 import {
   DashboardOutlined,
   SettingOutlined,
-  FolderOutlined,
-  TeamOutlined,
-  ToolOutlined,
-  DatabaseOutlined,
-  TableOutlined,
-  ClusterOutlined,
-  TagsOutlined,
   HistoryOutlined,
   PartitionOutlined,
-  BellOutlined,
-  AppstoreOutlined,
-  SlidersOutlined,
   MenuOutlined,
 } from "@ant-design/icons";
 import UserAvatar from "@/components/UserAvatar";
@@ -29,7 +19,7 @@ import { APP } from "@/config";
 import { PAGE_PADDING } from "@/constants/layout";
 import { useAuthPermissions } from "@/stores/authStore";
 import { hasPermission } from "@/utils/permission";
-import { getRoutePermission } from "@/router/routes";
+import { ADMIN_PATH, adminPath, adminRoutes, getRoutePermission } from "@/router/routes";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { useDarkPreview } from "@/app/useDarkPreview";
 import { APP_HEADER_HEIGHT, appLayoutTokens, appPalette } from "@/theme";
@@ -90,21 +80,14 @@ function buildLayoutRoutes(t: TFunc): LayoutRoute {
       { path: "/studio", name: t("menu.studio"), icon: <PartitionOutlined /> },
       { path: "/runs", name: t("menu.runs"), icon: <HistoryOutlined /> },
       {
-        path: "/admin",
+        path: ADMIN_PATH,
         name: t("menu.admin"),
         icon: <SettingOutlined />,
-        routes: [
-          { path: "/admin/resources", name: t("menu.resources"), icon: <FolderOutlined /> },
-          { path: "/admin/datasources", name: t("menu.dataSources"), icon: <DatabaseOutlined /> },
-          { path: "/admin/catalogs", name: t("menu.catalogs"), icon: <TableOutlined /> },
-          { path: "/admin/workers", name: t("menu.workers"), icon: <ClusterOutlined /> },
-          { path: "/admin/tags", name: t("menu.tags"), icon: <TagsOutlined /> },
-          { path: "/admin/sys-configs", name: t("menu.systemConfig"), icon: <SlidersOutlined /> },
-          { path: "/admin/users", name: t("menu.users"), icon: <TeamOutlined /> },
-          { path: "/admin/alert-rules", name: t("menu.alertRules"), icon: <BellOutlined /> },
-          { path: "/admin/workspaces", name: t("menu.workspaces"), icon: <AppstoreOutlined /> },
-          { path: "/admin/params", name: t("menu.customParams"), icon: <ToolOutlined /> },
-        ],
+        routes: adminRoutes.map(({ segment, labelKey, Icon }) => ({
+          path: adminPath(segment),
+          name: t(labelKey),
+          icon: <Icon />,
+        })),
       },
     ],
   };

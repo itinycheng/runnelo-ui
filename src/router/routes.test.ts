@@ -4,7 +4,7 @@ import { getRoutePermission } from "./routes";
 describe("getRoutePermission", () => {
   it("longest-prefix matches admin sub-pages over the /admin fallback", () => {
     expect(getRoutePermission("/admin/users")).toBe("WORKSPACE_MANAGE");
-    expect(getRoutePermission("/admin/users/42")).toBe("WORKSPACE_MANAGE");
+    expect(getRoutePermission("/Admin/Users/42")).toBe("WORKSPACE_MANAGE");
     expect(getRoutePermission("/admin/sys-configs")).toBe("WORKSPACE_MANAGE");
     expect(getRoutePermission("/admin/workspaces")).toBe("WORKSPACE_VIEW");
     expect(getRoutePermission("/admin/workers")).toBe("WORKSPACE_VIEW");
@@ -20,7 +20,7 @@ describe("getRoutePermission", () => {
     expect(getRoutePermission("/jobs")).toBe("TASK_VIEW");
     expect(getRoutePermission("/workflow")).toBe("TASK_VIEW");
     expect(getRoutePermission("/query")).toBe("TASK_VIEW");
-    expect(getRoutePermission("/runs")).toBe("TASK_VIEW");
+    expect(getRoutePermission("/RUNS/run-1")).toBe("TASK_VIEW");
     expect(getRoutePermission("/monitor")).toBe("TASK_VIEW");
   });
 
