@@ -14,6 +14,7 @@ import {
 } from "antd";
 import { useTranslation } from "react-i18next";
 import { getFlowRunDetail, getJobRunLog } from "@/api/run";
+import { PAGE_PADDING, SECTION_GAP } from "@/constants/layout";
 import type { FlowRunDetail, JobRun } from "@/types/run";
 import { RunStatusTag } from "./RunStatusTag";
 import { formatDuration, isFlowType } from "./runStatus";
@@ -22,15 +23,16 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { execIsRunning } from "./runStatus";
-import { enumColor } from "@/utils/statusColor";
 
 const preStyle: React.CSSProperties = {
   whiteSpace: "pre-wrap",
-  wordBreak: "break-all",
+  overflowWrap: "anywhere",
   background: "var(--ant-color-fill-quaternary)",
-  padding: 12,
+  padding: SECTION_GAP,
   borderRadius: "var(--ant-border-radius)",
-  fontSize: 13,
+  fontFamily: "var(--ant-font-family-code)",
+  fontSize: "var(--ant-font-size)",
+  lineHeight: "20px",
   margin: 0,
   maxHeight: 360,
   overflow: "auto",
@@ -58,12 +60,12 @@ function RunMeta({ run }: { run: FlowRunDetail }) {
   const typeGroup = isFlowType(run.type) ? "JobFlowType" : "JobType";
   return (
     <>
-      <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
-        <Tag color={enumColor(run.type)}>{t(`enums.${typeGroup}.${run.type}`)}</Tag>
+      <Flex align="center" gap={8} style={{ marginBottom: SECTION_GAP }}>
+        <Tag>{t(`enums.${typeGroup}.${run.type}`)}</Tag>
         <Typography.Text strong>{run.name}</Typography.Text>
         <RunStatusTag status={run.status} />
       </Flex>
-      <Descriptions size="small" column={2} style={{ marginBottom: 16 }}>
+      <Descriptions size="small" column={2} style={{ marginBottom: PAGE_PADDING }}>
         <Descriptions.Item label={t("runs.owner")}>{run.submitter}</Descriptions.Item>
         <Descriptions.Item label={t("runs.duration")}>{formatDuration(run.duration)}</Descriptions.Item>
         <Descriptions.Item label={t("runs.startTime")}>{new Date(run.startTime).toLocaleString()}</Descriptions.Item>
@@ -86,7 +88,7 @@ function FlowDetail({ run }: { run: FlowRunDetail }) {
       title: t("common.type"),
       dataIndex: "type",
       width: 90,
-      render: (v: string) => <Tag color={enumColor(v)}>{t(`enums.JobType.${v}`)}</Tag>,
+      render: (v: string) => <Tag>{t(`enums.JobType.${v}`)}</Tag>,
     },
     {
       title: t("common.status"),
@@ -99,7 +101,7 @@ function FlowDetail({ run }: { run: FlowRunDetail }) {
   ];
 
   return (
-    <Flex vertical gap={16}>
+    <Flex vertical gap={SECTION_GAP}>
       {run.graph && <RunFlowGraph graph={run.graph} onNodeClick={(id) => setNode(byId(id))} />}
       <Table<JobRun> size="small" rowKey="id" columns={columns} dataSource={run.nodes ?? []} pagination={false} />
       <Modal title={node?.name} open={!!node} footer={null} width={720} onCancel={() => setNode(null)}>

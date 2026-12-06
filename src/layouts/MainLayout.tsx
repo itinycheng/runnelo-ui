@@ -82,7 +82,7 @@ function filterMenuByPermission(
   return filtered;
 }
 
-function buildLayoutRoutes(t: TFunc): ProLayoutProps["route"] {
+function buildLayoutRoutes(t: TFunc): LayoutRoute {
   return {
     path: "/",
     routes: [
@@ -183,16 +183,6 @@ function DashboardFooter() {
   );
 }
 
-function useLayoutTheme(useCanvasHeader: boolean) {
-  const darkPreview = useDarkPreview();
-  const palette = darkPreview?.palette ?? appPalette;
-  const baseTokens = darkPreview?.layoutTokens ?? appLayoutTokens;
-  const layoutTokens = useCanvasHeader
-    ? { ...baseTokens, header: { ...baseTokens?.header, colorBgHeader: palette.canvas } }
-    : baseTokens;
-  return { layoutTokens, selectionIndicator: palette.selectionIndicator, logoColor: darkPreview?.palette.ink };
-}
-
 export default function MainLayout() {
   const location = useLocation();
   const { t, i18n } = useTranslation();
@@ -205,29 +195,28 @@ export default function MainLayout() {
 
   const effectivePermissions = useAuthPermissions();
   const currentWorkspaceId = useWorkspaceStore((state) => state.currentId);
-  const { layoutTokens, selectionIndicator, logoColor } = useLayoutTheme(isStudioPage || isDashboard);
+  const darkPreview = useDarkPreview();
+  const palette = darkPreview?.palette ?? appPalette;
 
   const layoutRoutes = buildLayoutRoutes(t);
-  const filteredRoutes: ProLayoutProps["route"] = layoutRoutes
-    ? { ...layoutRoutes, routes: filterMenuByPermission(layoutRoutes.routes, effectivePermissions) }
-    : layoutRoutes;
+  const filteredRoutes = { ...layoutRoutes, routes: filterMenuByPermission(layoutRoutes.routes, effectivePermissions) };
   const currentPageName = currentTopLevelMenuName(filteredRoutes, location.pathname);
 
   return (
     <div
       id="pro-layout-wrapper"
-      style={{ height: "100vh", "--app-selection-indicator": selectionIndicator } as CSSProperties}
+      style={{ height: "100vh", "--app-selection-indicator": palette.selectionIndicator } as CSSProperties}
     >
       <ProLayout
         key={i18n.language}
         title={title}
         logo={false}
-        headerTitleRender={() => renderHeaderTitle(logoColor)}
+        headerTitleRender={() => renderHeaderTitle(darkPreview?.palette.ink)}
         headerContentRender={(props, defaultDom) => responsiveHeaderContent(props, defaultDom, t, currentPageName)}
         layout="mix"
         splitMenus
         fixedHeader
-        token={layoutTokens}
+        token={darkPreview?.layoutTokens ?? appLayoutTokens}
         location={{ pathname: location.pathname }}
         route={filteredRoutes}
         menuItemRender={(item, dom) =>

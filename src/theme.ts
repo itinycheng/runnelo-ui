@@ -283,8 +283,10 @@ function createAppTheme(palette: AppPalette, dark = false): ThemeConfig {
 
 function createLayoutToken(palette: AppPalette): ProLayoutProps["token"] {
   return {
+    bgLayout: palette.canvas,
     header: {
-      colorBgHeader: palette.surface,
+      colorBgHeader: palette.canvas,
+      colorBgMenuElevated: palette.surface,
       colorTextMenu: palette.inkSecondary,
       colorTextMenuActive: palette.ink,
       colorTextMenuSelected: palette.accentActive,

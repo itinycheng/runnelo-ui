@@ -11,7 +11,7 @@ import { formatDuration, FAILED_EXEC_STATUSES, RUNNING_EXEC_STATUSES } from "@/p
 import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { queryKeys } from "@/api/queryKeys";
-import { enumColor, STATUS_TOKEN_COLOR } from "@/utils/statusColor";
+import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
 import { SECTION_GAP } from "@/constants/layout";
 import { chartTooltip } from "./chartTooltip";
 
@@ -149,7 +149,7 @@ function DashboardRunTable({ items, status }: { items: FlowRun[]; status?: RunLi
       render: (name: string, run) => (
         <Flex align="center" gap={8}>
           {status && (
-            <Tag color={enumColor(run.type)} style={{ margin: 0 }}>
+            <Tag style={{ margin: 0 }}>
               {t(`enums.${JOB_FLOW_TYPES.includes(run.type as never) ? "JobFlowType" : "JobType"}.${run.type}`)}
             </Tag>
           )}

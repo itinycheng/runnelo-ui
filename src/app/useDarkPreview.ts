@@ -3,9 +3,8 @@ import { studioDarkThemes } from "@/theme";
 import { useThemeStore } from "@/stores/themeStore";
 
 export function useDarkPreviewRoute() {
-  const studioRoute = useMatch("/studio/*");
-  const dashboardRoute = useMatch("/dashboard");
-  return Boolean(studioRoute || dashboardRoute);
+  const section = useMatch("/:section/*")?.params.section?.toLowerCase();
+  return section === "dashboard" || section === "studio" || section === "runs" || section === "admin";
 }
 
 export function useDarkPreview() {

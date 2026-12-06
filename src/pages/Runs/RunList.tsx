@@ -8,12 +8,12 @@ import { ProTable, type ProColumns } from "@ant-design/pro-components";
 import type { FlowRun, FlowRunListParams } from "@/types/run";
 import { getFlowRuns, killFlowRun } from "@/api/run";
 import { JOB_FLOW_TYPES, type JobFlowType, type JobType } from "@/constants/enums";
+import { SECTION_GAP } from "@/constants/layout";
 import { getExecStatusOptions, formatDuration, execIsRunning, isFlowType } from "./runStatus";
 import { RunStatusTag } from "./RunStatusTag";
 import RunDetailDrawer from "./RunDetailDrawer";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { enumColor } from "@/utils/statusColor";
 import { queryKeys } from "@/api/queryKeys";
 import PageLoadError from "@/components/PageLoadError";
 
@@ -94,7 +94,7 @@ function RunsRefreshError({ query }: { query: RunsQuery }) {
           {t("common.retry")}
         </Button>
       }
-      style={{ marginBottom: 12 }}
+      style={{ marginBottom: SECTION_GAP }}
       data-testid="runs-refresh-error"
     />
   );
@@ -163,7 +163,7 @@ function useRunColumns(openDetail: (id: string) => void, onKill: (id: string) =>
         width: 120,
         valueType: "select",
         valueEnum: buildTypeEnum(t),
-        render: (_, row) => <Tag color={enumColor(row.type)}>{typeLabel(row.type, t)}</Tag>,
+        render: (_, row) => <Tag>{typeLabel(row.type, t)}</Tag>,
       },
       {
         title: t("common.status"),
@@ -255,7 +255,7 @@ export default function RunList() {
       <RunsRefreshError query={runs.query} />
       <ProTable<FlowRun>
         headerTitle={
-          <Space align="baseline" size={12}>
+          <Space align="baseline" size={SECTION_GAP}>
             <h1 className="app-page-title" style={{ margin: 0 }}>
               {t("runs.title")}
             </h1>

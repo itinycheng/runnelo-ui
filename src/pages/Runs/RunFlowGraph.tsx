@@ -7,6 +7,7 @@ import { type Edge, type Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { FlowCanvas } from "@/components/FlowCanvas";
 import { EnvironmentWatermark } from "@/components/EnvironmentIdentity";
+import { useThemeStore } from "@/stores/themeStore";
 import type { FlowRunGraph } from "@/types/run";
 
 interface RunFlowGraphProps {
@@ -18,6 +19,7 @@ interface RunFlowGraphProps {
  *  each node colored by its run status. A fullscreen toggle helps view large DAGs. */
 export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
   const { t } = useTranslation();
+  const dark = useThemeStore((state) => state.studioAppearance !== "light");
   const [full, setFull] = useState(false);
 
   const nodes = useMemo<Node[]>(
@@ -37,7 +39,13 @@ export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
 
   const canvas = (
     <div style={{ display: "flex", position: "relative", flex: 1, minHeight: 0 }}>
-      <FlowCanvas nodes={nodes} edges={edges} readOnly onNodeClick={(_, node) => onNodeClick?.(node.id)} />
+      <FlowCanvas
+        nodes={nodes}
+        edges={edges}
+        colorMode={dark ? "dark" : "light"}
+        readOnly
+        onNodeClick={(_, node) => onNodeClick?.(node.id)}
+      />
       <Tooltip title={t(full ? "runs.exitFullscreen" : "runs.fullscreen")}>
         <Button
           size="small"
