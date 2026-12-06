@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import WorkerSelect from "./WorkerSelect";
+import { WorkerSelect } from "./RemoteMultiSelect";
 import * as picker from "@/api/picker";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
@@ -15,17 +15,10 @@ beforeEach(() => {
 });
 
 describe("WorkerSelect", () => {
-  it("fetches workers on mount and shows them as options when opened", async () => {
-    render(<WorkerSelect value={[]} onChange={() => {}} />);
-    await waitFor(() => expect(picker.listWorkers).toHaveBeenCalledTimes(1));
-    fireEvent.mouseDown(screen.getByRole("combobox"));
-    expect(await screen.findByText("alpha (10.0.0.1) · ACTIVE")).toBeInTheDocument();
-  });
-
-  it("emits selected worker ids", async () => {
+  it("fetches workers on mount and emits the selected IDs", async () => {
     const onChange = vi.fn();
     render(<WorkerSelect value={[]} onChange={onChange} />);
-    await waitFor(() => expect(picker.listWorkers).toHaveBeenCalled());
+    await waitFor(() => expect(picker.listWorkers).toHaveBeenCalledTimes(1));
     fireEvent.mouseDown(screen.getByRole("combobox"));
     fireEvent.click(await screen.findByText("beta (10.0.0.2) · ACTIVE"));
     expect(onChange).toHaveBeenCalledWith([2], expect.anything());

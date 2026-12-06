@@ -6,7 +6,7 @@ import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";
 import { ok } from "@/mocks/lib/response";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import CatalogSelect from "./CatalogSelect";
+import { CatalogSelect } from "./RemoteMultiSelect";
 import FlowSelect from "./FlowSelect";
 
 const server = setupServer();
