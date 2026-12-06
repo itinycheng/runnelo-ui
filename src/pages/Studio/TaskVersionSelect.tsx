@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { listTaskVersions } from "@/api/picker";
 import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";
-import PickerLoadError from "@/components/form/PickerLoadError";
+import { CompactPicker } from "@/components/form/PickerLoadError";
 import type { JobClassification } from "@/constants/enums";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
@@ -35,7 +35,7 @@ export default function TaskVersionSelect({ classification, id, value, onChange 
   );
 
   return (
-    <>
+    <CompactPicker refetch={isError ? refetch : undefined} retrying={isFetching}>
       <Select
         id={id}
         aria-label={label}
@@ -44,11 +44,11 @@ export default function TaskVersionSelect({ classification, id, value, onChange 
         allowClear
         disabled={!classification}
         loading={isFetching}
+        status={isError ? "error" : undefined}
         value={value || undefined}
         onChange={onChange}
         options={data.map((version) => ({ label: version, value: version }))}
       />
-      {isError && <PickerLoadError refetch={refetch} />}
-    </>
+    </CompactPicker>
   );
 }

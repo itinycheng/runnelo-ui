@@ -100,8 +100,12 @@ Basic and Changes use icons with accessible names at smaller widths.
 Standalone tasks show their unsaved marker beside the tab name.
 Workflow node editors show task and placement status beside the task path
 in the Back to Canvas row. The version picker loads options for the current
-task classification. SQL and Shell use 14 px code text with a 20 px line
-height and fill the available editor height without a separate status bar.
+task classification. If version or datasource options fail to load in the
+toolbar, the field shows an error border, a tooltip, and a retry icon in the
+same row. Required-field errors in the toolbar also use the field border and
+a tooltip, keeping the toolbar height stable. SQL and Shell use 14 px code
+text with a 20 px line height and fill the available editor height without a
+separate status bar.
 Jar tasks show a path field and a compact form. Basic Properties and task
 Parameters share the task form and its save action. Schedule, Alerts,
 and workflow-level Parameters keep their own save actions, enabled when

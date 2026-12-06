@@ -78,6 +78,21 @@ async function openProperties() {
 }
 
 describe("JobForm saving", () => {
+  it("focuses a missing deployment mode and describes the error before saving", async () => {
+    vi.mocked(useJobStore.getState().loadJobInfo).mockResolvedValue({ ...savedTask, deployMode: undefined });
+    render(<JobForm nodeId="10" />);
+    const deploy = await screen.findByRole("combobox", { name: "Deploy Mode" });
+    fireEvent.change(screen.getByRole("textbox", { name: "code-editor" }), { target: { value: "SELECT 2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(deploy).toHaveFocus();
+      expect(deploy).toHaveAttribute("aria-invalid", "true");
+      expect(deploy).toHaveAccessibleDescription("Select a deployment mode.");
+    });
+    expect(useJobStore.getState().saveJobInfo).not.toHaveBeenCalled();
+  });
+
   it("skips reverted edits and saves changed code with the existing identity", async () => {
     render(<JobForm nodeId="10" />);
     const nameInput = await openProperties();

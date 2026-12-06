@@ -1,7 +1,8 @@
 import { Col, Flex, Form, Input, InputNumber, Row, Select } from "antd";
-import type { FormInstance } from "antd";
+import type { FormInstance, SelectProps } from "antd";
 import { useTranslation } from "react-i18next";
 import { FlowSelect, WorkerSelect } from "@/components/form";
+import { CompactPicker } from "@/components/form/PickerLoadError";
 import {
   DEPLOY_MODES,
   EXECUTION_MODES,
@@ -106,6 +107,14 @@ export function TaskProperties({ taskType, ...props }: TaskPropertyFields & { ta
   );
 }
 
+function ExecutionSelect(props: SelectProps) {
+  return (
+    <CompactPicker>
+      <Select {...props} popupMatchSelectWidth={false} />
+    </CompactPicker>
+  );
+}
+
 export function ExecutionFields({ taskType }: { taskType?: JobType }) {
   const { t } = useTranslation();
   const isFlink = taskType && JOB_TYPE_CLASSIFICATION[taskType] === "FLINK";
@@ -118,22 +127,20 @@ export function ExecutionFields({ taskType }: { taskType?: JobType }) {
       {taskType && JOB_TYPE_DBTYPE[taskType] && <SqlDatasourceField compact />}
       <Form.Item
         name="deployMode"
-        messageVariables={{ label: t("taskForm.deployMode") }}
+        help={false}
         className={isFlink ? "task-editor-flink-deploy" : undefined}
-        rules={[{ required: true }]}
+        rules={[{ required: true, message: t("taskForm.deployModeRequired") }]}
       >
-        <Select
+        <ExecutionSelect
           aria-label={t("taskForm.deployMode")}
           placeholder={`${t("taskEditor.deployLabel")} *`}
-          popupMatchSelectWidth={false}
           options={enumOptions(deployModes, "DeployMode", t)}
         />
       </Form.Item>
-      <Form.Item name="execMode" messageVariables={{ label: t("taskForm.execMode") }} rules={[{ required: true }]}>
-        <Select
+      <Form.Item name="execMode" help={false} rules={[{ required: true, message: t("taskForm.execModeRequired") }]}>
+        <ExecutionSelect
           aria-label={t("taskForm.execMode")}
           placeholder={`${t("taskEditor.executionLabel")} *`}
-          popupMatchSelectWidth={false}
           options={enumOptions(isFlink ? EXECUTION_MODES : (["BATCH"] as const), "ExecutionMode", t)}
         />
       </Form.Item>
