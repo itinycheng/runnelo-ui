@@ -1,18 +1,19 @@
 import { useState, useCallback, useMemo } from "react";
-import { Alert, Button, Popconfirm, Space, Tag, Typography, message } from "antd";
+import { Alert, Button, Space, Tag, Typography } from "antd";
 import { SettingOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ProTable, type ProColumns } from "@ant-design/pro-components";
 import type { FlowRun, FlowRunListParams } from "@/types/run";
-import { getFlowRuns, killFlowRun } from "@/api/run";
+import { getFlowRuns } from "@/api/run";
 import { JOB_FLOW_TYPES, type JobFlowType, type JobType } from "@/constants/enums";
 import { SECTION_GAP } from "@/constants/layout";
-import { getExecStatusOptions, formatDuration, execIsRunning, isFlowType } from "./runStatus";
+import { getExecStatusOptions, formatDuration, isFlowType } from "./runStatus";
 import { RunStatusTag } from "./RunStatusTag";
-import RunDetailDrawer from "./RunDetailDrawer";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { RunKillButton } from "./RunKillButton";
+import { useKillFlowRun } from "./useKillFlowRun";
+import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { queryKeys } from "@/api/queryKeys";
 import PageLoadError from "@/components/PageLoadError";
@@ -41,21 +42,7 @@ const buildStatusEnum = (t: TFunction) =>
 const buildTypeEnum = (t: TFunction) =>
   Object.fromEntries([...JOB_FLOW_TYPES.map((v) => [v, { text: t(`enums.JobFlowType.${v}`) }])]);
 
-function useKillFlowRun() {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const workspaceId = useWorkspaceStore((state) => state.currentId);
-  const { mutate: killRun } = useMutation({
-    mutationFn: killFlowRun,
-    onSuccess: async () => {
-      message.success(t("runs.killSent"));
-      await queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "runs"] });
-    },
-  });
-  return useCallback((id: string) => killRun(id), [killRun]);
-}
-
-function useRunsPage(initialStatus?: string, initialType?: string) {
+function useRunsPage(active: boolean, initialStatus?: string, initialType?: string) {
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const [params, setParams] = useState<FlowRunListParams>({
     page: 1,
@@ -68,8 +55,7 @@ function useRunsPage(initialStatus?: string, initialType?: string) {
     // This page owns its initial-load failure state, so suppress the global
     // notification and keep the error next to the table it affects.
     queryFn: () => getFlowRuns(params, { suppressErrorToast: true }),
-    enabled: workspaceId != null,
-    refetchInterval: (state) => (state.state.data?.data.some((run) => execIsRunning(run.status)) ? 5_000 : 30_000),
+    enabled: workspaceId != null && active,
   });
   return { params, setParams, query };
 }
@@ -129,18 +115,7 @@ function RunActions({
       <Button type="link" size="small" style={{ paddingInline: 4 }} onClick={() => onOpenDetail(record.id)}>
         {t("runs.detailAction")}
       </Button>
-      {execIsRunning(record.status) && (
-        <Popconfirm
-          title={t("runs.killConfirm")}
-          onConfirm={() => onKill(record.id)}
-          okText={t("common.ok")}
-          cancelText={t("common.cancel")}
-        >
-          <Button type="link" size="small" danger style={{ paddingInline: 4 }}>
-            {t("runs.killAction")}
-          </Button>
-        </Popconfirm>
-      )}
+      <RunKillButton run={record} onKill={onKill} compact />
     </Space>
   );
 }
@@ -234,19 +209,20 @@ function runTableOptions(t: TFunction) {
   };
 }
 
-export default function RunList() {
+export default function RunList({ active = true }: { active?: boolean }) {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const [detailId, setDetailId] = useState<string | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const runs = useRunsPage(searchParams.get("status") ?? undefined, searchParams.get("type") ?? undefined);
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const runs = useRunsPage(active, searchParams.get("status") ?? undefined, searchParams.get("type") ?? undefined);
 
-  const openDetail = useCallback((id: string) => {
-    setDetailId(id);
-    setDetailOpen(true);
-  }, []);
+  const openDetail = useCallback(
+    (id: string) =>
+      void navigate({ pathname: `/runs/${encodeURIComponent(id)}`, search }, { state: { fromRunsList: true } }),
+    [navigate, search],
+  );
 
-  const onKill = useKillFlowRun();
+  const { mutate: onKill } = useKillFlowRun();
 
   const columns = useRunColumns(openDetail, onKill);
 
@@ -307,7 +283,6 @@ export default function RunList() {
           onChange: (page, pageSize) => runs.setParams((current) => ({ ...current, page, pageSize })),
         }}
       />
-      <RunDetailDrawer runId={detailId} open={detailOpen} onClose={() => setDetailOpen(false)} />
     </div>
   );
 }

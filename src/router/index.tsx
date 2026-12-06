@@ -70,7 +70,7 @@ export default function AppRouter() {
             })}
           </Route>
           <Route path="/audit-logs" element={<AuditLogList />} />
-          <Route path="/runs" element={<RunsPage />} />
+          <Route path="/runs/:runId?" element={<RunsPage />} />
           <Route path="/monitor" element={<Navigate to={adminPath("alert-rules")} replace />} />
         </Route>
 

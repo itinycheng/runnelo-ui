@@ -1,0 +1,120 @@
+.run-detail-back {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+
+.run-detail-header {
+  display: grid;
+  gap: var(--app-space-3);
+}
+
+.run-detail h1,
+.run-detail h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.run-detail-stage {
+  display: grid;
+  min-width: 0;
+}
+
+.run-detail-panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius);
+  background: var(--ant-color-bg-container);
+}
+
+.run-detail-panel[data-covered="true"] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.run-detail-panel > .ant-tabs > .ant-tabs-nav {
+  margin: 0;
+  padding-inline: var(--app-space-3);
+}
+
+.run-detail-picker.ant-select {
+  width: clamp(100px, 27vw, 240px);
+}
+
+.run-detail-task-heading,
+.run-detail-task-meta {
+  padding: var(--app-space-3);
+}
+
+.run-detail-task-meta {
+  padding-block-end: 0;
+}
+
+.run-detail-log {
+  max-block-size: max(300px, calc(100dvh - 370px));
+  margin: var(--app-space-3);
+  padding: var(--app-space-3);
+  overflow: auto;
+  border-radius: var(--ant-border-radius);
+  background: var(--ant-color-fill-quaternary);
+  font: var(--ant-font-size) / 20px var(--ant-font-family-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.run-flow-graph {
+  display: flex;
+  position: relative;
+  height: max(320px, calc(100dvh - 264px));
+}
+
+.run-flow-graph[data-fullscreen="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  height: auto;
+  background: var(--ant-color-bg-container);
+}
+
+.run-flow-graph-toggle {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 6;
+}
+
+.run-timeline {
+  display: grid;
+  gap: var(--app-space-3);
+  padding: var(--app-space-3);
+}
+
+.run-timeline .ant-table-row {
+  cursor: pointer;
+}
+
+.run-timeline-task.ant-btn {
+  display: inline-block;
+  max-width: 100%;
+  padding-inline: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.run-timeline-track {
+  position: relative;
+  block-size: 20px;
+  margin-inline: 3px;
+  border-inline: 1px solid var(--ant-color-border);
+  background: var(--ant-color-fill-alter);
+}
+
+.run-timeline-track > span {
+  position: absolute;
+  inset-block: 5px;
+  min-inline-size: 3px;
+  border-radius: var(--ant-border-radius-sm);
+}

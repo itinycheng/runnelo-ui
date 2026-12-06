@@ -37,8 +37,12 @@ function trackingForJobType(type: JobType): string | undefined {
   return JAR_LIKE_TYPES.includes(type) ? `http://flink-console.local/jobs/${faker.string.nanoid(10)}` : undefined;
 }
 
-function makeJobRun(flowRunId: string, type: JobType): JobRun {
-  const status = faker.helpers.arrayElement(EXECUTION_STATUSES);
+function makeJobRun(
+  flowRunId: string,
+  type: JobType,
+  status: ExecutionStatus,
+  { startTime, endTime, duration }: Pick<JobRun, "startTime" | "endTime" | "duration">,
+): JobRun {
   return {
     id: `jr-${faker.string.nanoid(6)}`,
     jobId: String(faker.number.int({ min: 10_000_000, max: 10_009_999 })),
@@ -46,10 +50,30 @@ function makeJobRun(flowRunId: string, type: JobType): JobRun {
     name: `${faker.word.verb()}-${faker.word.noun()}`,
     type,
     status,
-    ...timesForExec(status),
+    startTime,
+    endTime,
+    duration,
     params: sampleParams(),
     trackingUrl: trackingForJobType(type),
   };
+}
+
+function makeWorkflowJobRuns(flow: FlowRun, types: JobType[]): JobRun[] {
+  const start = Date.parse(flow.startTime);
+  const elapsed = flow.duration || Math.min(300, Math.max(0, (Date.now() - start) / 1000));
+  const queued = flow.status === "SUBMITTED" || flow.status === "CREATED" || flow.status === "WAITING";
+  const last = flow.status === "SUCCESS" ? types.length - 1 : queued ? 0 : Math.floor(types.length / 2);
+  const step = elapsed / (last + 1);
+
+  return types.map((type, index) => {
+    if (index > last) return makeJobRun(flow.id, type, "WAITING", { startTime: "", duration: 0 });
+    const ended = index < last || flow.endTime != null;
+    return makeJobRun(flow.id, type, index < last ? "SUCCESS" : flow.status, {
+      startTime: new Date(start + step * index * 1000).toISOString(),
+      endTime: ended ? new Date(start + step * (index + 1) * 1000).toISOString() : undefined,
+      duration: ended ? Math.round(step) : 0,
+    });
+  });
 }
 
 function toLegacyJobRun(run: JobRun): LegacyJobRunDto {
@@ -122,14 +146,16 @@ function makeFlowRunGraph(nodes: JobRun[]): FlowRunGraph {
 
 /** Build a top-level flow run. `type === "JOB_FLOW"` yields a composite run with 3-5 nodes;
  * any `JobType` yields a single-task run with exactly 1 node (list `type` = that `JobType`). */
-function makeFlowRun(type: JobType | "JOB_FLOW", flowId: string): FlowRunDetail {
-  const status = faker.helpers.arrayElement(EXECUTION_STATUSES);
+function makeFlowRun(
+  type: JobType | "JOB_FLOW",
+  flowId: string,
+  status = faker.helpers.arrayElement(EXECUTION_STATUSES),
+): FlowRunDetail {
   const isComposite = type === "JOB_FLOW";
   const id = `frun-${faker.string.nanoid(8)}`;
   const nodeTypes: JobType[] = isComposite
     ? Array.from({ length: faker.number.int({ min: 3, max: 5 }) }, () => faker.helpers.arrayElement(JOB_TYPES))
     : [type];
-  const nodes = nodeTypes.map((t) => makeJobRun(id, t));
   const base: FlowRun = {
     id,
     flowId,
@@ -142,6 +168,7 @@ function makeFlowRun(type: JobType | "JOB_FLOW", flowId: string): FlowRunDetail 
     submitter: faker.internet.username(),
     tags: faker.helpers.arrayElements(["etl", "daily", "hourly", "critical", "adhoc"], { min: 0, max: 2 }),
   };
+  const nodes = isComposite ? makeWorkflowJobRuns(base, nodeTypes) : [makeJobRun(id, type, status, base)];
   return { ...base, graph: makeFlowRunGraph(nodes), nodes };
 }
 
@@ -150,7 +177,9 @@ const COMPOSITE_FLOW_IDS = Array.from({ length: 6 }, () => `flow-${faker.string.
 const SINGLE_FLOW_IDS = Array.from({ length: 15 }, () => `flow-${faker.string.nanoid(6)}`);
 
 const mockFlowRuns: Array<FlowRunDetail & { workspaceId?: string | null }> = [
-  ...Array.from({ length: 12 }, (_, i) => makeFlowRun("JOB_FLOW", COMPOSITE_FLOW_IDS[i % COMPOSITE_FLOW_IDS.length])),
+  ...Array.from({ length: 12 }, (_, i) =>
+    makeFlowRun("JOB_FLOW", COMPOSITE_FLOW_IDS[i % COMPOSITE_FLOW_IDS.length], i === 0 ? "FAILURE" : undefined),
+  ),
   ...Array.from({ length: 28 }, (_, i) =>
     makeFlowRun(faker.helpers.arrayElement(JOB_TYPES), SINGLE_FLOW_IDS[i % SINGLE_FLOW_IDS.length]),
   ),
@@ -247,9 +276,17 @@ export const runHandlers: RequestHandler[] = [
     await delay(200);
     const r = runsInWorkspace(request).find((x) => x.id === (params as { id: string }).id);
     if (!r) return fail(1404, "运行不存在");
+    const endedAt = Date.now();
     r.status = "KILLED";
-    r.endTime = new Date().toISOString();
-    r.duration = Math.max(1, Math.round((Date.now() - new Date(r.startTime).getTime()) / 1000));
+    r.endTime = new Date(endedAt).toISOString();
+    r.duration = Math.max(1, Math.round((endedAt - Date.parse(r.startTime)) / 1000));
+    for (const task of r.nodes) {
+      if (task.startTime && INFLIGHT_EXEC_STATUSES.includes(task.status)) {
+        task.status = "KILLED";
+        task.endTime = r.endTime;
+        task.duration = Math.max(1, Math.round((endedAt - Date.parse(task.startTime)) / 1000));
+      }
+    }
     return ok(r.id);
   }),
 

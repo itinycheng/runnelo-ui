@@ -1,5 +1,4 @@
-import { useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Tooltip } from "antd";
 import { FullscreenOutlined, FullscreenExitOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
@@ -21,6 +20,16 @@ export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
   const { t } = useTranslation();
   const dark = useThemeStore((state) => state.studioAppearance !== "light");
   const [full, setFull] = useState(false);
+  const fullscreenLabel = t(full ? "runs.exitFullscreen" : "runs.fullscreen");
+
+  useEffect(() => {
+    if (!full) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setFull(false);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [full]);
 
   const nodes = useMemo<Node[]>(
     () =>
@@ -37,8 +46,8 @@ export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
     [graph],
   );
 
-  const canvas = (
-    <div style={{ display: "flex", position: "relative", flex: 1, minHeight: 0 }}>
+  return (
+    <div className="run-flow-graph" data-fullscreen={full}>
       <FlowCanvas
         nodes={nodes}
         edges={edges}
@@ -46,37 +55,16 @@ export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
         readOnly
         onNodeClick={(_, node) => onNodeClick?.(node.id)}
       />
-      <Tooltip title={t(full ? "runs.exitFullscreen" : "runs.fullscreen")}>
+      <Tooltip title={fullscreenLabel}>
         <Button
           size="small"
+          aria-label={fullscreenLabel}
           icon={full ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
           onClick={() => setFull((f) => !f)}
-          style={{ position: "absolute", top: 8, right: 8, zIndex: 6 }}
+          className="run-flow-graph-toggle"
         />
       </Tooltip>
+      {full && <EnvironmentWatermark />}
     </div>
-  );
-
-  if (full) {
-    // Keep the overlay outside the Drawer transform while inheriting Ant Design's CSS variables.
-    return createPortal(
-      <div
-        style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 1100,
-          background: "var(--ant-color-bg-container)",
-          display: "flex",
-        }}
-      >
-        {canvas}
-        <EnvironmentWatermark />
-      </div>,
-      document.querySelector<HTMLElement>(".ant-app") ?? document.body,
-    );
-  }
-
-  return (
-    <div style={{ display: "flex", height: 300, border: "1px solid var(--ant-color-border-secondary)" }}>{canvas}</div>
   );
 }

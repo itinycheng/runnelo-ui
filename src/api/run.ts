@@ -85,10 +85,11 @@ export function getFlowRuns(
 }
 
 /** Full detail for one flow run, including the graph + node runs. */
-export function getFlowRunDetail(id: string): Promise<FlowRunDetail> {
+export function getFlowRunDetail(id: string, options?: FlowRunRequestOptions): Promise<FlowRunDetail> {
   return Promise.all([
-    http.get<LegacyFlowRunDto>(`/jobFlowRun/get/${id}`),
+    http.get<LegacyFlowRunDto>(`/jobFlowRun/get/${id}`, options),
     http.get<IPage<LegacyJobRunDto>>("/jobRun/page", {
+      ...options,
       params: { page: 1, size: LEGACY_CLIENT_FILTER_LIMIT, flowRunId: id, sort: "+id" },
     }),
   ]).then(([flow, jobs]) => adaptFlowRunDetail(flow, jobs.records));

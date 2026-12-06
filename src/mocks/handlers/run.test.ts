@@ -36,9 +36,12 @@ describe("jobFlowRun endpoints", () => {
     const killed = await killFlowRun(all.data[0].id);
     expect(killed.status).toBe("KILLED");
   });
-  it("jobRun log returns content", async () => {
+  it("loads a standalone task log by its execution ID", async () => {
     const all = await getFlowRuns({ page: 1, pageSize: 50 });
-    const detail = await getFlowRunDetail(all.data[0].id);
+    const single = all.data.find((run) => run.type === "JOB_LIST")!;
+    const detail = await getFlowRunDetail(single.id);
+    expect(detail.nodes).toHaveLength(1);
+    expect(detail.nodes[0].id).not.toBe(single.id);
     const log = await getJobRunLog(detail.nodes[0].id);
     expect(typeof log.content).toBe("string");
   });

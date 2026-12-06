@@ -31,7 +31,6 @@ vi.mock("@ant-design/pro-components", () => ({
 vi.mock("@/stores/workspaceStore", () => ({
   useWorkspaceStore: (selector: (state: { currentId: number }) => unknown) => selector({ currentId: 1 }),
 }));
-vi.mock("./RunDetailDrawer", () => ({ default: () => null }));
 
 describe("RunList error states", () => {
   const refetch = vi.fn();
