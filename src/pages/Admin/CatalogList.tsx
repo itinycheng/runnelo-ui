@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Button, Form, Input, Modal, Select, Tag, message, type FormInstance } from "antd";
+import { useMemo } from "react";
+import { Button, Form, Input, Modal, Select, Tag, type FormInstance } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { ProTable, type ProColumns } from "@ant-design/pro-components";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,8 @@ import RowActions from "@/components/RowActions";
 import CodeEditor from "@/components/CodeEditor";
 import { CATALOG_TYPES, enumOptions } from "@/constants/enums";
 import { enumColor } from "@/utils/statusColor";
-import { useInvalidateWorkspaceList, useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import { useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import { useAdminCrud } from "./useAdminCrud";
 
 interface CatalogTypeTagProps {
   type: Catalog["type"];
@@ -124,89 +125,19 @@ function CatalogFormModal({ open, isEdit, form, confirmLoading, onOk, onCancel }
   );
 }
 
-function isFormValidationError(error: unknown): boolean {
-  return !!error && typeof error === "object" && "errorFields" in error;
-}
-
-function useCatalogCrud() {
-  const { t } = useTranslation();
-  const invalidate = useInvalidateWorkspaceList("catalogs");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingCatalog, setEditingCatalog] = useState<Catalog | null>(null);
-  const [confirmLoading, setConfirmLoading] = useState(false);
-  const [form] = Form.useForm();
-
-  const handleAdd = () => {
-    setEditingCatalog(null);
-    form.resetFields();
-    setModalOpen(true);
-  };
-
-  const handleEdit = (record: Catalog) => {
-    setEditingCatalog(record);
-    form.setFieldsValue({
-      name: record.name,
-      type: record.type,
-      createSql: record.createSql,
-      description: record.description ?? "",
-    });
-    setModalOpen(true);
-  };
-
-  const handleModalOk = async () => {
-    try {
-      const values = await form.validateFields();
-      setConfirmLoading(true);
-      if (editingCatalog) {
-        await updateCatalog(editingCatalog.id, values);
-        message.success(t("common.updateSuccess"));
-      } else {
-        await createCatalog(values);
-        message.success(t("common.createSuccess"));
-      }
-      setModalOpen(false);
-      form.resetFields();
-      setEditingCatalog(null);
-      await invalidate();
-    } catch (error) {
-      if (isFormValidationError(error)) return;
-    } finally {
-      setConfirmLoading(false);
-    }
-  };
-
-  const handleModalCancel = () => {
-    setModalOpen(false);
-    form.resetFields();
-    setEditingCatalog(null);
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteCatalog(id);
-      message.success(t("common.deleteSuccess"));
-      await invalidate();
-    } catch {
-      // handled by the global interceptor toast
-    }
-  };
-
-  return {
-    modalOpen,
-    editingCatalog,
-    confirmLoading,
-    form,
-    handleAdd,
-    handleEdit,
-    handleModalOk,
-    handleModalCancel,
-    handleDelete,
-  };
-}
-
 export default function CatalogList() {
   const { t } = useTranslation();
-  const crud = useCatalogCrud();
+  const crud = useAdminCrud("catalogs", {
+    create: createCatalog,
+    update: updateCatalog,
+    remove: deleteCatalog,
+    editValues: ({ name, type, createSql, description }: Catalog) => ({
+      name,
+      type,
+      createSql,
+      description: description ?? "",
+    }),
+  });
   const page = useWorkspacePageQuery("catalogs", getCatalogs);
 
   const columns = useMemo<ProColumns<Catalog>[]>(
@@ -255,14 +186,7 @@ export default function CatalogList() {
         ]}
         pagination={{ ...page.pagination, total: page.total }}
       />
-      <CatalogFormModal
-        open={crud.modalOpen}
-        isEdit={!!crud.editingCatalog}
-        form={crud.form}
-        confirmLoading={crud.confirmLoading}
-        onOk={crud.handleModalOk}
-        onCancel={crud.handleModalCancel}
-      />
+      <CatalogFormModal {...crud.modal} />
     </div>
   );
 }

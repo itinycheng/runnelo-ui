@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Button, Form, Input, Modal, Select, Tag, message, type FormInstance } from "antd";
 import { ApiOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { ProTable, type ProColumns } from "@ant-design/pro-components";
@@ -16,7 +16,8 @@ import { KeyValueEditor } from "@/components/form";
 import { DB_TYPES, enumOptions } from "@/constants/enums";
 import { enumColor } from "@/utils/statusColor";
 import i18n from "@/i18n";
-import { useInvalidateWorkspaceList, useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import { useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import { useAdminCrud } from "./useAdminCrud";
 
 function DataSourceTypeTag({ type }: { type: DataSourceType }) {
   return <Tag color={enumColor(type)}>{type}</Tag>;
@@ -127,10 +128,6 @@ function DataSourceFormModal({ open, isEdit, form, confirmLoading, onOk, onCance
   );
 }
 
-function isFormValidationError(error: unknown): boolean {
-  return !!error && typeof error === "object" && "errorFields" in error;
-}
-
 async function handleTest(id: string) {
   try {
     const okConn = await testDataSourceConnection(id);
@@ -144,87 +141,19 @@ async function handleTest(id: string) {
   }
 }
 
-// Mirrors useParamCrud in CustomParamList, with an extra handleTest for connection testing.
-function useDataSourceCrud() {
-  const { t } = useTranslation();
-  const invalidate = useInvalidateWorkspaceList("datasources");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingDataSource, setEditingDataSource] = useState<DataSource | null>(null);
-  const [confirmLoading, setConfirmLoading] = useState(false);
-  const [form] = Form.useForm();
-
-  const handleAdd = () => {
-    setEditingDataSource(null);
-    form.resetFields();
-    setModalOpen(true);
-  };
-
-  const handleEdit = (record: DataSource) => {
-    setEditingDataSource(record);
-    form.setFieldsValue({
-      name: record.name,
-      type: record.type,
-      params: record.params ?? { url: "" },
-      description: record.description ?? "",
-    });
-    setModalOpen(true);
-  };
-
-  const handleModalOk = async () => {
-    try {
-      const values = await form.validateFields();
-      setConfirmLoading(true);
-      if (editingDataSource) {
-        await updateDataSource(editingDataSource.id, values);
-        message.success(t("common.updateSuccess"));
-      } else {
-        await createDataSource(values);
-        message.success(t("common.createSuccess"));
-      }
-      setModalOpen(false);
-      form.resetFields();
-      setEditingDataSource(null);
-      await invalidate();
-    } catch (error) {
-      if (isFormValidationError(error)) return;
-    } finally {
-      setConfirmLoading(false);
-    }
-  };
-
-  const handleModalCancel = () => {
-    setModalOpen(false);
-    form.resetFields();
-    setEditingDataSource(null);
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteDataSource(id);
-      message.success(t("common.deleteSuccess"));
-      await invalidate();
-    } catch {
-      // handled by the global interceptor toast
-    }
-  };
-
-  return {
-    modalOpen,
-    editingDataSource,
-    confirmLoading,
-    form,
-    handleAdd,
-    handleEdit,
-    handleModalOk,
-    handleModalCancel,
-    handleDelete,
-    handleTest,
-  };
-}
-
 export default function DataSourceList() {
   const { t } = useTranslation();
-  const crud = useDataSourceCrud();
+  const crud = useAdminCrud("datasources", {
+    create: createDataSource,
+    update: updateDataSource,
+    remove: deleteDataSource,
+    editValues: ({ name, type, params, description }: DataSource) => ({
+      name,
+      type,
+      params: params ?? { url: "" },
+      description: description ?? "",
+    }),
+  });
   const page = useWorkspacePageQuery("datasources", getDataSources);
 
   const columns = useMemo<ProColumns<DataSource>[]>(
@@ -247,13 +176,13 @@ export default function DataSourceList() {
           <DataSourceActionsCell
             record={record}
             onEdit={crud.handleEdit}
-            onTest={crud.handleTest}
+            onTest={handleTest}
             onDelete={crud.handleDelete}
           />
         ),
       },
     ],
-    [t, crud.handleEdit, crud.handleTest, crud.handleDelete],
+    [t, crud.handleEdit, crud.handleDelete],
   );
 
   return (
@@ -278,14 +207,7 @@ export default function DataSourceList() {
         ]}
         pagination={{ ...page.pagination, total: page.total }}
       />
-      <DataSourceFormModal
-        open={crud.modalOpen}
-        isEdit={!!crud.editingDataSource}
-        form={crud.form}
-        confirmLoading={crud.confirmLoading}
-        onOk={crud.handleModalOk}
-        onCancel={crud.handleModalCancel}
-      />
+      <DataSourceFormModal {...crud.modal} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Button, Form, Input, Modal, Select, Tag, message, type FormInstance } from "antd";
+import { useMemo } from "react";
+import { Button, Form, Input, Modal, Select, Tag, type FormInstance } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { ProTable, type ProColumns } from "@ant-design/pro-components";
 import { useTranslation } from "react-i18next";
@@ -7,8 +7,9 @@ import type { CustomParam } from "@/types/admin";
 import { createParam, deleteParam, getParams, updateParam } from "@/api/admin";
 import RowActions from "@/components/RowActions";
 import { JOB_PARAM_TYPES, enumOptions } from "@/constants/enums";
-import { useInvalidateWorkspaceList, useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import { useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
 import { enumColor } from "@/utils/statusColor";
+import { useAdminCrud } from "./useAdminCrud";
 
 function ParamTypeTag({ type }: { type: CustomParam["type"] }) {
   const { t } = useTranslation();
@@ -110,94 +111,20 @@ function ParamFormModal({ open, isEdit, form, confirmLoading, onOk, onCancel }: 
   );
 }
 
-// NOTE: This hook is structurally near-identical to useUserCrud in UserList.
-// If a third CRUD list page appears, consider extracting a generic
-// `useModalForm<T>()` hook.
-
-function isFormValidationError(error: unknown): boolean {
-  return !!error && typeof error === "object" && "errorFields" in error;
-}
-
-function useParamCrud() {
-  const { t } = useTranslation();
-  const invalidate = useInvalidateWorkspaceList("params");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingParam, setEditingParam] = useState<CustomParam | null>(null);
-  const [confirmLoading, setConfirmLoading] = useState(false);
-  const [form] = Form.useForm();
-
-  const handleAdd = () => {
-    setEditingParam(null);
-    form.resetFields();
-    setModalOpen(true);
-  };
-
-  const handleEdit = (record: CustomParam) => {
-    setEditingParam(record);
-    form.setFieldsValue({
-      paramName: record.paramName,
-      paramValue: record.paramValue,
-      type: record.type,
-      flowId: record.flowId ?? "",
-      description: record.description ?? "",
-    });
-    setModalOpen(true);
-  };
-
-  const handleModalOk = async () => {
-    try {
-      const values = await form.validateFields();
-      setConfirmLoading(true);
-      if (editingParam) {
-        await updateParam(editingParam.id, values);
-        message.success(t("common.updateSuccess"));
-      } else {
-        await createParam(values);
-        message.success(t("common.createSuccess"));
-      }
-      setModalOpen(false);
-      form.resetFields();
-      setEditingParam(null);
-      await invalidate();
-    } catch (error) {
-      if (isFormValidationError(error)) return;
-    } finally {
-      setConfirmLoading(false);
-    }
-  };
-
-  const handleModalCancel = () => {
-    setModalOpen(false);
-    form.resetFields();
-    setEditingParam(null);
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteParam(id);
-      message.success(t("common.deleteSuccess"));
-      await invalidate();
-    } catch {
-      // handled by the global interceptor toast
-    }
-  };
-
-  return {
-    modalOpen,
-    editingParam,
-    confirmLoading,
-    form,
-    handleAdd,
-    handleEdit,
-    handleModalOk,
-    handleModalCancel,
-    handleDelete,
-  };
-}
-
 export default function CustomParamList() {
   const { t } = useTranslation();
-  const crud = useParamCrud();
+  const crud = useAdminCrud("params", {
+    create: createParam,
+    update: updateParam,
+    remove: deleteParam,
+    editValues: ({ paramName, paramValue, type, flowId, description }: CustomParam) => ({
+      paramName,
+      paramValue,
+      type,
+      flowId: flowId ?? "",
+      description: description ?? "",
+    }),
+  });
   const page = useWorkspacePageQuery("params", getParams);
 
   const columns = useMemo<ProColumns<CustomParam>[]>(
@@ -246,14 +173,7 @@ export default function CustomParamList() {
         ]}
         pagination={{ ...page.pagination, total: page.total }}
       />
-      <ParamFormModal
-        open={crud.modalOpen}
-        isEdit={!!crud.editingParam}
-        form={crud.form}
-        confirmLoading={crud.confirmLoading}
-        onOk={crud.handleModalOk}
-        onCancel={crud.handleModalCancel}
-      />
+      <ParamFormModal {...crud.modal} />
     </div>
   );
 }

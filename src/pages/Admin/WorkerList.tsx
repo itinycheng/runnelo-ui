@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Button, Form, Input, InputNumber, Modal, Select, Tag, message, type FormInstance } from "antd";
+import { useMemo } from "react";
+import { Button, Form, Input, InputNumber, Modal, Select, Tag, type FormInstance } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { ProTable, type ProColumns } from "@ant-design/pro-components";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,8 @@ import RowActions from "@/components/RowActions";
 import { DynamicListEditor } from "@/components/form";
 import { WORKER_STATUSES, enumOptions } from "@/constants/enums";
 import { statusColor } from "@/utils/statusColor";
-import { useInvalidateWorkspaceList, useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import { useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import { useAdminCrud } from "./useAdminCrud";
 
 function WorkerStatusTag({ role }: { role: Worker["role"] }) {
   const { t } = useTranslation();
@@ -143,92 +144,22 @@ function WorkerFormModal({ open, isEdit, form, confirmLoading, onOk, onCancel }:
   );
 }
 
-function isFormValidationError(error: unknown): boolean {
-  return !!error && typeof error === "object" && "errorFields" in error;
-}
-
-function useWorkerCrud() {
-  const { t } = useTranslation();
-  const invalidate = useInvalidateWorkspaceList("workers");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingWorker, setEditingWorker] = useState<Worker | null>(null);
-  const [confirmLoading, setConfirmLoading] = useState(false);
-  const [form] = Form.useForm();
-
-  const handleAdd = () => {
-    setEditingWorker(null);
-    form.resetFields();
-    setModalOpen(true);
-  };
-
-  const handleEdit = (record: Worker) => {
-    setEditingWorker(record);
-    form.setFieldsValue({
-      name: record.name,
-      ip: record.ip,
-      port: record.port,
-      grpcPort: record.grpcPort,
-      role: record.role,
-      desc: record.desc ?? "",
-      environments: record.environments ?? [],
-    });
-    setModalOpen(true);
-  };
-
-  const handleModalOk = async () => {
-    try {
-      const values = await form.validateFields();
-      setConfirmLoading(true);
-      if (editingWorker) {
-        await updateWorker(editingWorker.id, values);
-        message.success(t("common.updateSuccess"));
-      } else {
-        await createWorker(values);
-        message.success(t("common.createSuccess"));
-      }
-      setModalOpen(false);
-      form.resetFields();
-      setEditingWorker(null);
-      await invalidate();
-    } catch (error) {
-      if (isFormValidationError(error)) return;
-    } finally {
-      setConfirmLoading(false);
-    }
-  };
-
-  const handleModalCancel = () => {
-    setModalOpen(false);
-    form.resetFields();
-    setEditingWorker(null);
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteWorker(id);
-      message.success(t("common.deleteSuccess"));
-      await invalidate();
-    } catch {
-      // handled by the global interceptor toast
-    }
-  };
-
-  return {
-    modalOpen,
-    editingWorker,
-    confirmLoading,
-    form,
-    handleAdd,
-    handleEdit,
-    handleModalOk,
-    handleModalCancel,
-    handleDelete,
-  };
-}
-
 export default function WorkerList() {
   const { t } = useTranslation();
-  const crud = useWorkerCrud();
+  const crud = useAdminCrud("workers", {
+    create: createWorker,
+    update: updateWorker,
+    remove: deleteWorker,
+    editValues: ({ name, ip, port, grpcPort, role, desc, environments }: Worker) => ({
+      name,
+      ip,
+      port,
+      grpcPort,
+      role,
+      desc: desc ?? "",
+      environments: environments ?? [],
+    }),
+  });
   const page = useWorkspacePageQuery("workers", getWorkers);
 
   const columns = useMemo<ProColumns<Worker>[]>(
@@ -279,14 +210,7 @@ export default function WorkerList() {
         ]}
         pagination={{ ...page.pagination, total: page.total }}
       />
-      <WorkerFormModal
-        open={crud.modalOpen}
-        isEdit={!!crud.editingWorker}
-        form={crud.form}
-        confirmLoading={crud.confirmLoading}
-        onOk={crud.handleModalOk}
-        onCancel={crud.handleModalCancel}
-      />
+      <WorkerFormModal {...crud.modal} />
     </div>
   );
 }
