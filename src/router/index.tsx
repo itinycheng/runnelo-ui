@@ -19,6 +19,7 @@ const RunsPage = lazy(() => import("../pages/Runs"));
 const ShareCardPage = lazy(() => import("../pages/ShareCard"));
 
 const adminPages = {
+  overview: lazy(() => import("../pages/Admin/Overview")),
   resources: lazy(() => import("../pages/Admin/ResourceList")),
   datasources: lazy(() => import("../pages/Admin/DataSourceList")),
   catalogs: lazy(() => import("../pages/Admin/CatalogList")),
@@ -63,7 +64,7 @@ export default function AppRouter() {
           <Route path="/workflow" element={<Navigate to="/studio" replace />} />
           <Route path="/query" element={<QueryConsole />} />
           <Route path={ADMIN_PATH} element={<AdminPage />}>
-            <Route index element={<Navigate to={adminPath("resources")} replace />} />
+            <Route index element={<Navigate to={adminPath("overview")} replace />} />
             {adminRoutes.map(({ segment }) => {
               const Page = adminPages[segment];
               return <Route key={segment} path={segment} element={<Page />} />;

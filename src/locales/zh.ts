@@ -77,6 +77,22 @@ const zh = {
     auditLogs: "审计日志",
   },
 
+  adminNavigation: {
+    access: "工作区与访问",
+    resources: "资源与连接",
+    operations: "运行与系统",
+  },
+
+  adminOverview: {
+    title: "概览",
+    pageTitle: "管理概览",
+    rootResources: "根目录资源",
+    configuration: "配置概况",
+    countUnavailable: "数量暂不可用",
+    workerPreview: "显示 {{shown}} 个 Worker 节点，共 {{total}} 个",
+    workersLoadFailed: "Worker 节点加载失败",
+  },
+
   http: {
     authExpired: "认证已过期，请重新登录",
     forbidden: "没有权限访问该资源",
@@ -529,6 +545,18 @@ const zh = {
 
   datasource: {
     title: "数据源",
+    typeFilter: "数据源类型",
+    allTypes: "全部类型",
+    allConnections: "全部连接",
+    connectionCount: "{{count}} 个连接",
+    endpoint: "连接地址",
+    lastTest: "连接测试",
+    notTested: "未测试",
+    testing: "测试中",
+    testPassed: "通过",
+    testRejected: "失败",
+    testUnavailable: "未返回结果",
+    loadFailed: "数据源加载失败",
     add: "新增数据源",
     addTitle: "新增数据源",
     editTitle: "编辑数据源",

@@ -3,6 +3,7 @@ import type {
   ManagedUser,
   CustomParam,
   DataSource,
+  DataSourceType,
   Catalog,
   Worker,
   Tag,
@@ -112,9 +113,13 @@ export function deleteParam(id: string): Promise<boolean> {
 
 // ---- Data Sources ----
 
-export function getDataSources(params?: PaginationParams): Promise<PaginatedResponse<DataSource>> {
+export type DataSourcePageParams = PaginationParams & { type?: DataSourceType };
+
+export function getDataSources(params?: DataSourcePageParams): Promise<PaginatedResponse<DataSource>> {
   return http
-    .get<IPage<DataSource & LegacyTimestampFields>>("/datasource/page", { params: toPageParams(params) })
+    .get<IPage<DataSource & LegacyTimestampFields>>("/datasource/page", {
+      params: { ...toPageParams(params), type: params?.type },
+    })
     .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
 }
 

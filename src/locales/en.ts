@@ -64,7 +64,7 @@ const en = {
     jobRuns: "Job Runs",
     admin: "Admin",
     resources: "Resources",
-    dataSources: "DataSources",
+    dataSources: "Data Sources",
     catalogs: "Catalogs",
     workers: "Workers",
     tags: "Tags",
@@ -75,6 +75,22 @@ const en = {
     workspaces: "Workspaces",
     customParams: "Global Parameters",
     auditLogs: "Audit Log",
+  },
+
+  adminNavigation: {
+    access: "Workspace and access",
+    resources: "Data and resources",
+    operations: "Operations and system",
+  },
+
+  adminOverview: {
+    title: "Overview",
+    pageTitle: "Admin Overview",
+    rootResources: "Root Resources",
+    configuration: "Configuration",
+    countUnavailable: "Count unavailable",
+    workerPreview: "Showing {{shown}} of {{total}} Worker nodes",
+    workersLoadFailed: "Could not load Worker nodes",
   },
 
   http: {
@@ -531,7 +547,20 @@ const en = {
   },
 
   datasource: {
-    title: "DataSources",
+    title: "Data Sources",
+    typeFilter: "Data Source Types",
+    allTypes: "All Types",
+    allConnections: "All Connections",
+    connectionCount_one: "{{count}} connection",
+    connectionCount_other: "{{count}} connections",
+    endpoint: "Connection Address",
+    lastTest: "Test Result",
+    notTested: "Not tested",
+    testing: "Testing",
+    testPassed: "Passed",
+    testRejected: "Failed",
+    testUnavailable: "No result",
+    loadFailed: "Failed to load data sources",
     add: "Add Data Source",
     addTitle: "Add Data Source",
     editTitle: "Edit Data Source",

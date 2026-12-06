@@ -21,6 +21,19 @@ The Header offers Dashboard, Studio, Runs, and Admin based on the user's
 permissions. The mobile navigation uses the same menu. Query and Audit Log
 are available through their permission-guarded direct routes.
 
+Opening Admin lands on Overview, which shows counts, a Worker preview, and
+configuration totals from the page APIs the user has permission to access.
+In ProLayout's sidebar, Overview sits above the permission-aware groups.
+The sidebar shares the Header's layout surface
+and can collapse to icons. The content uses the container surface. On narrow
+screens the shared navigation drawer links to Admin from the other sections
+and lists Overview and the flat Admin groups inside Admin.
+
+Data Sources shows the selected type and its paginated total above the table.
+The type filter sits beside the table when the content area can fit both and
+moves above it at narrower widths. The connection test action records its
+outcome and time on the corresponding row for the current page session.
+
 ## Theme and component tokens
 
 `src/theme.ts` defines the Runnelo light palette with `#1765A9` as its

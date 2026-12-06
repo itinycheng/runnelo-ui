@@ -4,6 +4,7 @@ import {
   ClusterOutlined,
   DatabaseOutlined,
   FolderOutlined,
+  PartitionOutlined,
   SlidersOutlined,
   TableOutlined,
   TagsOutlined,
@@ -14,18 +15,61 @@ import type { Permission } from "@/constants/enums";
 
 export const ADMIN_PATH = "/admin";
 
-// Shared by route registration, permission checks, and the Header menu.
+// Ordered as shown in Admin navigation.
 export const adminRoutes = [
-  { segment: "resources", permission: "TASK_VIEW", labelKey: "menu.resources", Icon: FolderOutlined },
-  { segment: "datasources", permission: "TASK_VIEW", labelKey: "menu.dataSources", Icon: DatabaseOutlined },
-  { segment: "catalogs", permission: "TASK_VIEW", labelKey: "menu.catalogs", Icon: TableOutlined },
-  { segment: "workers", permission: "WORKSPACE_VIEW", labelKey: "menu.workers", Icon: ClusterOutlined },
-  { segment: "tags", permission: "TASK_VIEW", labelKey: "menu.tags", Icon: TagsOutlined },
-  { segment: "sys-configs", permission: "WORKSPACE_MANAGE", labelKey: "menu.systemConfig", Icon: SlidersOutlined },
-  { segment: "users", permission: "WORKSPACE_MANAGE", labelKey: "menu.users", Icon: TeamOutlined },
-  { segment: "alert-rules", permission: "TASK_VIEW", labelKey: "menu.alertRules", Icon: BellOutlined },
-  { segment: "workspaces", permission: "WORKSPACE_VIEW", labelKey: "menu.workspaces", Icon: AppstoreOutlined },
-  { segment: "params", permission: "TASK_VIEW", labelKey: "menu.customParams", Icon: ToolOutlined },
+  {
+    segment: "overview",
+    permission: "WORKSPACE_VIEW",
+    labelKey: "adminOverview.title",
+    Icon: AppstoreOutlined,
+    group: null,
+  },
+  {
+    segment: "workspaces",
+    permission: "WORKSPACE_VIEW",
+    labelKey: "menu.workspaces",
+    Icon: PartitionOutlined,
+    group: "access",
+  },
+  { segment: "users", permission: "WORKSPACE_MANAGE", labelKey: "menu.users", Icon: TeamOutlined, group: "access" },
+  {
+    segment: "resources",
+    permission: "TASK_VIEW",
+    labelKey: "menu.resources",
+    Icon: FolderOutlined,
+    group: "resources",
+  },
+  {
+    segment: "datasources",
+    permission: "TASK_VIEW",
+    labelKey: "menu.dataSources",
+    Icon: DatabaseOutlined,
+    group: "resources",
+  },
+  { segment: "catalogs", permission: "TASK_VIEW", labelKey: "menu.catalogs", Icon: TableOutlined, group: "resources" },
+  { segment: "tags", permission: "TASK_VIEW", labelKey: "menu.tags", Icon: TagsOutlined, group: "resources" },
+  { segment: "params", permission: "TASK_VIEW", labelKey: "menu.customParams", Icon: ToolOutlined, group: "resources" },
+  {
+    segment: "workers",
+    permission: "WORKSPACE_VIEW",
+    labelKey: "menu.workers",
+    Icon: ClusterOutlined,
+    group: "operations",
+  },
+  {
+    segment: "alert-rules",
+    permission: "TASK_VIEW",
+    labelKey: "menu.alertRules",
+    Icon: BellOutlined,
+    group: "operations",
+  },
+  {
+    segment: "sys-configs",
+    permission: "WORKSPACE_MANAGE",
+    labelKey: "menu.systemConfig",
+    Icon: SlidersOutlined,
+    group: "operations",
+  },
 ] as const;
 
 export type AdminRouteSegment = (typeof adminRoutes)[number]["segment"];

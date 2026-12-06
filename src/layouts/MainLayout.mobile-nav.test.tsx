@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import MainLayout from "./MainLayout";
 
-const { onCollapse, onMenuItemClick } = vi.hoisted(() => ({ onCollapse: vi.fn(), onMenuItemClick: vi.fn() }));
+const { onCollapse, onMenuItemClick, viewport } = vi.hoisted(() => ({
+  onCollapse: vi.fn(),
+  onMenuItemClick: vi.fn(),
+  viewport: { isMobile: true },
+}));
 
 vi.mock("@ant-design/pro-components", () => ({
   ProLayout: ({
@@ -21,16 +25,22 @@ vi.mock("@ant-design/pro-components", () => ({
       collapsed: boolean;
       onCollapse: typeof onCollapse;
     }) => ReactNode;
-    menuItemRender?: (item: { path: string; name: string; onClick: () => void }, dom: ReactNode) => ReactNode;
+    menuItemRender?: (
+      item: { path: string; name: string; onClick: () => void },
+      dom: ReactNode,
+      menuProps: { isMobile: boolean },
+    ) => ReactNode;
     route?: { routes?: { path: string; name: string }[] };
     children: ReactNode;
   }) => (
     <div>
       <header>{logo}</header>
-      {headerContentRender?.({ isMobile: true, collapsed: true, onCollapse })}
+      {headerContentRender?.({ isMobile: viewport.isMobile, collapsed: true, onCollapse })}
       <nav>
         {route?.routes?.map((item) => (
-          <div key={item.path}>{menuItemRender?.({ ...item, onClick: onMenuItemClick }, <span>{item.name}</span>)}</div>
+          <div key={item.path}>
+            {menuItemRender?.({ ...item, onClick: onMenuItemClick }, <span>{item.name}</span>, viewport)}
+          </div>
         ))}
       </nav>
       {children}
@@ -46,10 +56,11 @@ vi.mock("@/components/UserAvatar", () => ({ default: () => null }));
 vi.mock("@/components/LangSwitcher", () => ({ default: () => null }));
 vi.mock("@/components/WorkspaceSwitcher", () => ({ default: () => null }));
 
-describe("mobile navigation", () => {
+describe("layout navigation", () => {
   beforeEach(() => {
     onCollapse.mockClear();
     onMenuItemClick.mockClear();
+    viewport.isMobile = true;
   });
 
   it("provides a named button that opens the collapsed menu with a keyboard", async () => {
@@ -72,7 +83,11 @@ describe("mobile navigation", () => {
     expect(onCollapse).toHaveBeenCalledWith(false);
   });
 
-  it("uses a keyboard-activatable link for menu destinations", async () => {
+  it.each([
+    { isMobile: true, clicks: 1 },
+    { isMobile: false, clicks: 0 },
+  ])("uses a keyboard-activatable link and closes only the mobile drawer ($isMobile)", async ({ isMobile, clicks }) => {
+    viewport.isMobile = isMobile;
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={["/dashboard"]}>
@@ -90,6 +105,6 @@ describe("mobile navigation", () => {
     runsLink.focus();
     await user.keyboard("{Enter}");
     expect(screen.getByText("Runs Content")).toBeInTheDocument();
-    expect(onMenuItemClick).toHaveBeenCalledTimes(1);
+    expect(onMenuItemClick).toHaveBeenCalledTimes(clicks);
   });
 });

@@ -9,6 +9,8 @@ export interface RowAction {
   icon: ReactNode;
   onClick: () => void;
   danger?: boolean;
+  loading?: boolean;
+  disabled?: boolean;
   /** When set, the action is confirmed via a Popconfirm with this title before onClick fires. */
   confirm?: string;
   hidden?: boolean;
@@ -32,6 +34,8 @@ export default function RowActions({ actions }: { actions: RowAction[] }) {
                 type="text"
                 size="small"
                 danger={a.danger}
+                loading={a.loading}
+                disabled={a.disabled}
                 icon={a.icon}
                 aria-label={a.tooltip}
                 onClick={a.confirm ? undefined : a.onClick}

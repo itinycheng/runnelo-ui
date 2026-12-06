@@ -9,6 +9,7 @@ import { createSysConfig, deleteSysConfig, getSysConfigs, purgeSysConfig, update
 import RowActions from "@/components/RowActions";
 import { enumOptions } from "@/constants/enums";
 import { useAuthPermissions } from "@/stores/authStore";
+import { useInvalidateWorkspaceList } from "@/app/useWorkspacePageQuery";
 import { hasPermission } from "@/utils/permission";
 import { enumColor, statusColor } from "@/utils/statusColor";
 
@@ -128,6 +129,7 @@ function isFormValidationError(error: unknown): boolean {
 
 function useSysConfigCrud() {
   const { t } = useTranslation();
+  const invalidate = useInvalidateWorkspaceList("sys-configs");
   const actionRef = useRef<ActionType>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingConfig, setEditingConfig] = useState<SysConfig | null>(null);
@@ -160,6 +162,7 @@ function useSysConfigCrud() {
       void message.success(t(editingConfig ? "common.updateSuccess" : "common.createSuccess"));
       closeModal();
       void actionRef.current?.reload();
+      void invalidate();
     } catch (error) {
       if (isFormValidationError(error)) return;
     } finally {
@@ -171,6 +174,7 @@ function useSysConfigCrud() {
       await action(id);
       void message.success(successMessage);
       void actionRef.current?.reload();
+      void invalidate();
     } catch {
       // handled by the global interceptor toast
     }

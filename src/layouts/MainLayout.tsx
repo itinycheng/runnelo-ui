@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useMatch } from "react-router-dom";
 import { Button, ConfigProvider, Space, Typography, type ThemeConfig } from "antd";
-import { ProLayout, type ProLayoutProps } from "@ant-design/pro-components";
+import { ProLayout, type MenuDataItem, type ProLayoutProps } from "@ant-design/pro-components";
 import { useTranslation } from "react-i18next";
 import {
   DashboardOutlined,
@@ -30,6 +30,7 @@ type TFunc = (key: string) => string;
 
 type LayoutRoute = NonNullable<ProLayoutProps["route"]>;
 type LayoutRouteItem = NonNullable<LayoutRoute["routes"]>[number];
+const adminGroups = ["access", "resources", "operations"] as const;
 
 const headerActionTheme: ThemeConfig = {
   components: { Button: { onlyIconSize: 16 } },
@@ -72,6 +73,10 @@ function filterMenuByPermission(
   return filtered;
 }
 
+function buildAdminMenuItem({ segment, labelKey, Icon }: (typeof adminRoutes)[number], t: TFunc): LayoutRouteItem {
+  return { path: adminPath(segment), name: t(labelKey), icon: <Icon aria-hidden /> };
+}
+
 function buildLayoutRoutes(t: TFunc): LayoutRoute {
   return {
     path: "/",
@@ -83,14 +88,25 @@ function buildLayoutRoutes(t: TFunc): LayoutRoute {
         path: ADMIN_PATH,
         name: t("menu.admin"),
         icon: <SettingOutlined />,
-        routes: adminRoutes.map(({ segment, labelKey, Icon }) => ({
-          path: adminPath(segment),
-          name: t(labelKey),
-          icon: <Icon />,
-        })),
+        routes: [
+          ...adminRoutes.filter(({ group }) => group === null).map((route) => buildAdminMenuItem(route, t)),
+          ...adminGroups.map((group) => ({
+            path: `${ADMIN_PATH}/menu-group/${group}`,
+            name: t(`adminNavigation.${group}`),
+            routes: adminRoutes.filter((route) => route.group === group).map((route) => buildAdminMenuItem(route, t)),
+          })),
+        ],
       },
     ],
   };
+}
+
+function getSiderMenuData(items: MenuDataItem[], isAdminPage: boolean): MenuDataItem[] {
+  return items.flatMap((item) => {
+    // The mobile drawer receives the full menu tree. Keep Admin pages at the same depth as the desktop sidebar.
+    if (item.path !== ADMIN_PATH || !item.children?.length) return [item];
+    return isAdminPage ? item.children : [{ ...item, children: undefined }];
+  });
 }
 
 function currentTopLevelMenuName(route: ProLayoutProps["route"], pathname: string): string | undefined {
@@ -169,10 +185,9 @@ function DashboardFooter() {
 export default function MainLayout() {
   const location = useLocation();
   const { t, i18n } = useTranslation();
-  const isStudioPage = location.pathname.startsWith("/studio");
-  // Studio (IDE tree) and Query (schema sider + editor) are full-bleed surfaces:
-  // no outer page padding, no page scroll — they manage their own regions.
-  const isFullBleed = isStudioPage || location.pathname.startsWith("/query");
+  const isAdminPage = useMatch("/admin/*") != null;
+  // The workbench surfaces manage padding and scrolling inside their own regions.
+  const isFullBleed = ["/studio", "/query"].some((path) => location.pathname.toLowerCase().startsWith(path));
   const isDashboard = location.pathname === "/dashboard" || location.pathname === "/";
   const title = t("app.title", { appName: APP.name });
 
@@ -188,6 +203,7 @@ export default function MainLayout() {
   return (
     <div
       id="pro-layout-wrapper"
+      data-admin-layout={isAdminPage}
       style={{ height: "100vh", "--app-selection-indicator": palette.selectionIndicator } as CSSProperties}
     >
       <ProLayout
@@ -202,11 +218,16 @@ export default function MainLayout() {
         token={darkPreview?.layoutTokens ?? appLayoutTokens}
         location={{ pathname: location.pathname }}
         route={filteredRoutes}
-        menuItemRender={(item, dom) =>
+        siderMenuType="group"
+        siderWidth={184}
+        postMenuData={(items = []) => getSiderMenuData(items, isAdminPage)}
+        menuItemRender={(item, dom, { isMobile }) =>
           item.path ? (
             <Link
               to={item.path}
-              onClick={item.onClick}
+              aria-label={typeof item.name === "string" ? item.name : undefined}
+              aria-current={location.pathname === item.path ? "page" : undefined}
+              onClick={isMobile ? item.onClick : undefined}
               onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
             >
               {dom}

@@ -19,4 +19,13 @@ describe("datasource mock — backend-aligned shape", () => {
     expect(typeof ds.params.url).toBe("string");
     expect(ds.params.properties).toBeTypeOf("object");
   });
+
+  it("filters by type before applying server pagination", async () => {
+    const all = await getDataSources({ page: 1, pageSize: 100 });
+    const selectedType = all.data[0].type;
+    const expected = all.data.filter((source) => source.type === selectedType);
+    const filtered = await getDataSources({ page: 1, pageSize: 1, type: selectedType });
+    expect(filtered.total).toBe(expected.length);
+    expect(filtered.data.map((source) => source.id)).toEqual([expected[0].id]);
+  });
 });

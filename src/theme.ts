@@ -295,7 +295,7 @@ function createLayoutToken(palette: AppPalette): ProLayoutProps["token"] {
       heightLayoutHeader: APP_HEADER_HEIGHT,
     },
     sider: {
-      colorMenuBackground: palette.surface,
+      colorMenuBackground: palette.canvas,
       colorMenuItemDivider: palette.borderSubtle,
       colorTextMenu: palette.inkSecondary,
       colorTextMenuSelected: palette.accentActive,

@@ -86,6 +86,7 @@ it.each([
   },
   {
     page: "Data Source",
+    saveLabel: "Save",
     Page: DataSourceList,
     original: datasource,
     create: () => createDataSource(datasource),
@@ -94,7 +95,7 @@ it.each([
   },
 ])(
   "$page preserves its edit fields and refreshes after save and delete",
-  async ({ Page, original, create, read, checkForm }) => {
+  async ({ Page, original, create, read, checkForm, saveLabel }) => {
     await create();
     renderList(<Page />);
     await clickRowAction(original.name, "Edit");
@@ -104,7 +105,7 @@ it.each([
 
     const updatedName = `${original.name} updated`;
     fireEvent.change(nameInput, { target: { value: updatedName } });
-    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    fireEvent.click(screen.getByRole("button", { name: saveLabel ?? "OK" }));
     expect(await screen.findByText(updatedName)).toBeInTheDocument();
     expect((await read()).data.find(({ name }) => name === updatedName)).toMatchObject({
       ...original,
@@ -130,5 +131,19 @@ it("tests a data source connection using the selected row ID", async () => {
   renderList(<DataSourceList />);
   await clickRowAction(datasource.name, "Test Connection");
   expect(await screen.findByText("Connection successful")).toBeInTheDocument();
+  const row = screen.getByText(datasource.name).closest("tr")!;
+  expect(within(row).getByText("Passed")).toBeInTheDocument();
+  expect(row.querySelector("time")).toHaveAttribute("datetime", expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/));
   expect(testConnection).toHaveBeenCalledWith(selected?.id);
+});
+
+it("shows the server total for the selected data source type", async () => {
+  const { total } = await getDataSources({ page: 1, pageSize: 1, type: "HIVE" });
+  const count = total === 1 ? "1 connection" : `${total} connections`;
+
+  renderList(<DataSourceList />);
+  fireEvent.click(screen.getByRole("button", { name: "Hive" }));
+
+  const results = await screen.findByRole("region", { name: "Hive" });
+  expect(await within(results).findByText(count)).toBeInTheDocument();
 });

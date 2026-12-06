@@ -1,0 +1,67 @@
+.admin-overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  gap: var(--app-space-3);
+}
+
+.admin-overview-count {
+  display: block;
+  border-radius: var(--ant-border-radius-lg);
+}
+
+.admin-overview-count .ant-card {
+  height: 100%;
+}
+
+.admin-overview-count:is(:hover, :focus-visible) .ant-card {
+  border-color: var(--ant-color-primary-border-hover);
+}
+
+.admin-overview-metric-icon {
+  display: grid;
+  place-items: center;
+  width: var(--ant-control-height-sm);
+  height: var(--ant-control-height-sm);
+  border-radius: var(--ant-border-radius-sm);
+  background: var(--ant-color-primary-bg);
+  color: var(--ant-color-primary);
+}
+
+.admin-overview-arrow {
+  color: var(--ant-color-text-tertiary);
+}
+
+.admin-overview .ant-card-head h2 {
+  margin: 0;
+}
+
+.admin-overview-links {
+  display: grid;
+}
+
+.admin-overview-links > a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: var(--ant-padding-xs) var(--ant-padding-sm);
+  color: var(--ant-color-text);
+}
+
+.admin-overview-links > a + a {
+  border-top: 1px solid var(--ant-color-border-secondary);
+}
+
+.admin-overview-links > a:hover {
+  background: var(--ant-color-fill-quaternary);
+}
+
+.admin-overview-links > a > .anticon:first-child {
+  color: var(--ant-color-text-secondary);
+}
+
+.admin-overview-link-count {
+  font-size: var(--app-font-meta);
+  font-variant-numeric: tabular-nums;
+}

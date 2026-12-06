@@ -1,7 +1,8 @@
-import { useMemo } from "react";
-import { Button, Form, Input, Modal, Select, Tag, message, type FormInstance } from "antd";
-import { ApiOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { useState } from "react";
+import { Alert, Badge, Button, Flex, Typography, message } from "antd";
+import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import { ProTable, type ProColumns } from "@ant-design/pro-components";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { DataSource, DataSourceType } from "@/types/admin";
 import {
@@ -10,143 +11,94 @@ import {
   getDataSources,
   testDataSourceConnection,
   updateDataSource,
+  type DataSourcePageParams,
 } from "@/api/admin";
+import { queryKeys } from "@/api/queryKeys";
+import { queryClient } from "@/app/queryClient";
 import RowActions from "@/components/RowActions";
-import { KeyValueEditor } from "@/components/form";
 import { DB_TYPES, enumOptions } from "@/constants/enums";
-import { enumColor } from "@/utils/statusColor";
-import i18n from "@/i18n";
-import { useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { SECTION_GAP } from "@/constants/layout";
 import { useAdminCrud } from "./useAdminCrud";
+import DataSourceFormDrawer from "./DataSourceFormDrawer";
+import "./DataSourceList.css";
 
-function DataSourceTypeTag({ type }: { type: DataSourceType }) {
-  return <Tag color={enumColor(type)}>{type}</Tag>;
-}
+const connectionOutcomes = {
+  passed: { status: "success", label: "datasource.testPassed" },
+  rejected: { status: "error", label: "datasource.testRejected" },
+  unavailable: { status: "warning", label: "datasource.testUnavailable" },
+} as const;
+type ConnectionOutcome = keyof typeof connectionOutcomes;
+type ConnectionResult = { updatedAt: string; check?: { outcome: ConnectionOutcome; time: number } };
 
-interface DataSourceActionsCellProps {
-  record: DataSource;
-  onEdit: (record: DataSource) => void;
-  onTest: (id: string) => void;
-  onDelete: (id: string) => void;
-}
-
-function DataSourceActionsCell({ record, onEdit, onTest, onDelete }: DataSourceActionsCellProps) {
-  const { t } = useTranslation();
-  return (
-    <RowActions
-      actions={[
-        {
-          key: "edit",
-          tooltip: t("common.edit"),
-          icon: <EditOutlined />,
-          onClick: () => onEdit(record),
-        },
-        {
-          key: "test",
-          tooltip: t("datasource.test"),
-          icon: <ApiOutlined />,
-          onClick: () => onTest(record.id),
-        },
-        {
-          key: "delete",
-          tooltip: t("common.delete"),
-          icon: <DeleteOutlined />,
-          danger: true,
-          confirm: t("datasource.deleteConfirmDesc", { name: record.name }),
-          onClick: () => onDelete(record.id),
-        },
-      ]}
-    />
-  );
-}
-
-interface DataSourceFormModalProps {
-  open: boolean;
-  isEdit: boolean;
-  form: FormInstance;
-  confirmLoading: boolean;
-  onOk: () => void;
-  onCancel: () => void;
-}
-
-function DataSourceFormModal({ open, isEdit, form, confirmLoading, onOk, onCancel }: DataSourceFormModalProps) {
-  const { t } = useTranslation();
-  return (
-    <Modal
-      title={isEdit ? t("datasource.editTitle") : t("datasource.addTitle")}
-      open={open}
-      onOk={onOk}
-      onCancel={onCancel}
-      confirmLoading={confirmLoading}
-      destroyOnHidden
-      data-testid="datasource-modal"
-    >
-      <Form form={form} layout="vertical" data-testid="datasource-form">
-        <Form.Item
-          name="name"
-          label={t("common.name")}
-          rules={[{ required: true, message: t("datasource.namePlaceholder") }]}
-        >
-          <Input placeholder={t("datasource.namePlaceholder")} data-testid="input-name" />
-        </Form.Item>
-        <Form.Item
-          name="type"
-          label={t("common.type")}
-          rules={[{ required: true, message: t("datasource.typePlaceholder") }]}
-        >
-          <Select
-            placeholder={t("datasource.typePlaceholder")}
-            options={enumOptions(DB_TYPES, "DbType", t)}
-            data-testid="select-type"
-          />
-        </Form.Item>
-        <Form.Item
-          name={["params", "url"]}
-          label={t("datasource.url")}
-          rules={[{ required: true, message: t("datasource.urlPlaceholder") }]}
-        >
-          <Input placeholder={t("datasource.urlPlaceholder")} data-testid="input-url" />
-        </Form.Item>
-        <Form.Item name={["params", "username"]} label={t("datasource.username")}>
-          <Input placeholder={t("datasource.usernamePlaceholder")} data-testid="input-username" />
-        </Form.Item>
-        <Form.Item name={["params", "password"]} label={t("datasource.password")}>
-          <Input.Password placeholder={t("datasource.passwordPlaceholder")} data-testid="input-password" />
-        </Form.Item>
-        <Form.Item name={["params", "properties"]} label={t("datasource.properties")}>
-          <KeyValueEditor />
-        </Form.Item>
-        <Form.Item name="description" label={t("common.description")}>
-          <Input.TextArea
-            placeholder={t("datasource.descriptionPlaceholder")}
-            rows={3}
-            data-testid="input-description"
-          />
-        </Form.Item>
-      </Form>
-    </Modal>
-  );
-}
-
-async function handleTest(id: string) {
+function connectionAddress(url?: string) {
+  if (!url) return "-";
   try {
-    const okConn = await testDataSourceConnection(id);
-    if (okConn) {
-      message.success(i18n.t("datasource.testOk"));
-    } else {
-      message.error(i18n.t("datasource.testFailed"));
-    }
+    // Show only the host and port. JDBC URLs may contain credentials or options.
+    return new URL(url.replace(/^jdbc:/i, "")).host || "-";
   } catch {
-    // handled by the global interceptor toast
+    return "-";
   }
 }
 
-export default function DataSourceList() {
+function useConnectionTests() {
   const { t } = useTranslation();
-  const crud = useAdminCrud("datasources", {
+  const [results, setResults] = useState<Partial<Record<string, ConnectionResult>>>({});
+  const clear = (id: string) => setResults((previous) => ({ ...previous, [id]: undefined }));
+  const complete = (record: DataSource, outcome: ConnectionOutcome) => {
+    const time = Date.now();
+    setResults((previous) => {
+      if (!previous[record.id]) return previous;
+      return { ...previous, [record.id]: { updatedAt: record.updatedAt, check: { outcome, time } } };
+    });
+  };
+  const mutation = useMutation(
+    {
+      mutationFn: (record: DataSource) => testDataSourceConnection(record.id),
+      onMutate: (record) => setResults((previous) => ({ ...previous, [record.id]: { updatedAt: record.updatedAt } })),
+      onSuccess: (passed, record) => {
+        complete(record, passed ? "passed" : "rejected");
+        if (passed) void message.success(t("datasource.testOk"));
+        else void message.error(t("datasource.testFailed"));
+      },
+      onError: (_, record) => complete(record, "unavailable"),
+    },
+    queryClient,
+  );
+  return { ...mutation, results, clear };
+}
+
+function ConnectionResultBadge({ check, testing }: { check?: ConnectionResult["check"]; testing: boolean }) {
+  const { t, i18n } = useTranslation();
+  if (testing) return <Badge status="processing" text={t("datasource.testing")} />;
+  if (!check) return <Badge status="default" text={t("datasource.notTested")} />;
+  const outcome = connectionOutcomes[check.outcome];
+  return (
+    <div className="datasource-cell">
+      <Badge status={outcome.status} text={t(outcome.label)} />
+      <time dateTime={new Date(check.time).toISOString()} className="datasource-cell-meta">
+        {new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" }).format(check.time)}
+      </time>
+    </div>
+  );
+}
+
+type ConnectionTests = ReturnType<typeof useConnectionTests>;
+type DataSourceCrud = ReturnType<typeof useDataSourceCrud>;
+
+function useDataSourceCrud(clearTest: (id: string) => void) {
+  return useAdminCrud("datasources", {
     create: createDataSource,
-    update: updateDataSource,
-    remove: deleteDataSource,
+    update: async (id, values) => {
+      const saved = await updateDataSource(id, values);
+      clearTest(id);
+      return saved;
+    },
+    remove: async (id) => {
+      const removed = await deleteDataSource(id);
+      clearTest(id);
+      return removed;
+    },
     editValues: ({ name, type, params, description }: DataSource) => ({
       name,
       type,
@@ -154,60 +106,227 @@ export default function DataSourceList() {
       description: description ?? "",
     }),
   });
-  const page = useWorkspacePageQuery("datasources", getDataSources);
+}
 
-  const columns = useMemo<ProColumns<DataSource>[]>(
-    () => [
-      { title: t("common.name"), dataIndex: "name", key: "name", ellipsis: true },
-      {
-        title: t("common.type"),
-        dataIndex: "type",
-        key: "type",
-        width: 120,
-        render: (_, r) => <DataSourceTypeTag type={r.type} />,
-      },
-      { title: t("common.description"), dataIndex: "description", key: "description", ellipsis: true },
-      { title: t("common.updatedAt"), dataIndex: "updatedAt", key: "updatedAt", width: 180 },
-      {
-        title: t("common.operation"),
-        key: "action",
-        width: 220,
-        render: (_, record) => (
-          <DataSourceActionsCell
-            record={record}
-            onEdit={crud.handleEdit}
-            onTest={handleTest}
-            onDelete={crud.handleDelete}
-          />
-        ),
-      },
-    ],
-    [t, crud.handleEdit, crud.handleDelete],
+function DataSourceIdentity({ name, description }: Pick<DataSource, "name" | "description">) {
+  return (
+    <div className="datasource-cell">
+      <Typography.Text strong ellipsis={{ tooltip: name }}>
+        {name}
+      </Typography.Text>
+      {description && (
+        <Typography.Text type="secondary" className="app-meta-text" ellipsis={{ tooltip: description }}>
+          {description}
+        </Typography.Text>
+      )}
+    </div>
   );
+}
+
+function useDataSourceColumns(crud: DataSourceCrud, tests: ConnectionTests): ProColumns<DataSource>[] {
+  const { t } = useTranslation();
+  const pendingId = tests.isPending ? tests.variables?.id : undefined;
+
+  return [
+    {
+      title: t("common.name"),
+      dataIndex: "name",
+      render: (_, { name, description }) => <DataSourceIdentity name={name} description={description} />,
+    },
+    {
+      title: t("datasource.endpoint"),
+      key: "endpoint",
+      width: 210,
+      render: (_, record) => {
+        const address = connectionAddress(record.params?.url);
+        return (
+          <div className="datasource-cell">
+            <Typography.Text className="datasource-address" ellipsis={{ tooltip: address }}>
+              {address}
+            </Typography.Text>
+            <Typography.Text type="secondary" className="app-meta-text">
+              {t(`enums.DbType.${record.type}`)}
+            </Typography.Text>
+          </div>
+        );
+      },
+    },
+    {
+      title: t("datasource.lastTest"),
+      key: "connectionResult",
+      width: 150,
+      render: (_, record) => {
+        const result = tests.results[record.id];
+        return (
+          <ConnectionResultBadge
+            testing={pendingId === record.id}
+            check={result?.updatedAt === record.updatedAt ? result?.check : undefined}
+          />
+        );
+      },
+    },
+    { title: t("common.updatedAt"), dataIndex: "updatedAt", valueType: "dateTime", width: 158 },
+    {
+      title: t("common.operation"),
+      key: "action",
+      width: 176,
+      render: (_, record) => (
+        <Flex gap={4} align="center">
+          <Button
+            size="small"
+            loading={pendingId === record.id}
+            disabled={pendingId !== undefined && pendingId !== record.id}
+            onClick={() => tests.mutate(record)}
+          >
+            {t("datasource.test")}
+          </Button>
+          <RowActions
+            actions={[
+              {
+                key: "edit",
+                tooltip: t("common.edit"),
+                icon: <EditOutlined />,
+                onClick: () => crud.handleEdit(record),
+              },
+              {
+                key: "delete",
+                tooltip: t("common.delete"),
+                icon: <DeleteOutlined />,
+                danger: true,
+                confirm: t("datasource.deleteConfirmDesc", { name: record.name }),
+                onClick: () => void crud.handleDelete(record.id),
+              },
+            ]}
+          />
+        </Flex>
+      ),
+    },
+  ];
+}
+
+function DataSourceTypeFilter({
+  selected,
+  onChange,
+}: {
+  selected?: DataSourceType;
+  onChange: (type?: DataSourceType) => void;
+}) {
+  const { t } = useTranslation();
+  const options = [{ value: undefined, label: t("datasource.allTypes") }, ...enumOptions(DB_TYPES, "DbType", t)];
+  return (
+    <div className="datasource-types" role="group" aria-labelledby="datasource-type-heading">
+      <h2 id="datasource-type-heading" className="app-meta-text">
+        {t("datasource.typeFilter")}
+      </h2>
+      {options.map(({ value, label }) => (
+        <Button key={value ?? "all"} type="text" aria-pressed={selected === value} onClick={() => onChange(value)}>
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function DataSourcePageHeader({ onAdd }: { onAdd: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Flex component="header" align="center" justify="space-between" wrap gap={8}>
+      <h1 className="app-page-title">{t("datasource.title")}</h1>
+      <Button type="primary" icon={<PlusOutlined />} onClick={onAdd} data-testid="add-datasource-button">
+        {t("datasource.add")}
+      </Button>
+    </Flex>
+  );
+}
+
+function DataSourceResultsHeading({ title, total }: { title: string; total?: number }) {
+  const { t } = useTranslation();
+  return (
+    <Flex align="center" gap={8} wrap>
+      <h2 id="datasource-results-heading" className="app-section-title">
+        {title}
+      </h2>
+      <Typography.Text type="secondary" className="app-meta-text" role="status">
+        {total !== undefined && t("datasource.connectionCount", { count: total })}
+      </Typography.Text>
+    </Flex>
+  );
+}
+
+export default function DataSourceList() {
+  const { t } = useTranslation();
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
+  const [params, setParams] = useState<DataSourcePageParams>({ page: 1, pageSize: 10 });
+  const sources = useQuery(
+    {
+      queryKey: queryKeys.adminList(workspaceId, "datasources", params),
+      queryFn: () => getDataSources(params),
+      enabled: workspaceId != null,
+    },
+    queryClient,
+  );
+  const tests = useConnectionTests();
+  const crud = useDataSourceCrud(tests.clear);
+  const columns = useDataSourceColumns(crud, tests);
+  const filterTitle = params.type ? t(`enums.DbType.${params.type}`) : t("datasource.allConnections");
 
   return (
-    <div data-testid="datasource-list">
-      <ProTable<DataSource>
-        headerTitle={t("datasource.title")}
-        rowKey="id"
-        columns={columns}
-        dataSource={page.data}
-        loading={page.loading}
-        search={false}
-        toolBarRender={() => [
-          <Button
-            key="add"
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={crud.handleAdd}
-            data-testid="add-datasource-button"
-          >
-            {t("datasource.add")}
-          </Button>,
-        ]}
-        pagination={{ ...page.pagination, total: page.total }}
-      />
-      <DataSourceFormModal {...crud.modal} />
-    </div>
+    <Flex vertical gap={SECTION_GAP} className="datasource-list" data-testid="datasource-list">
+      <DataSourcePageHeader onAdd={crud.handleAdd} />
+      <div className="datasource-browser">
+        <DataSourceTypeFilter
+          selected={params.type}
+          onChange={(type) => setParams((previous) => ({ ...previous, type, page: 1 }))}
+        />
+        <Flex
+          component="section"
+          vertical
+          gap={8}
+          aria-labelledby="datasource-results-heading"
+          className="datasource-results"
+        >
+          {sources.isError && (
+            <Alert
+              showIcon
+              type={sources.data ? "warning" : "error"}
+              title={t("datasource.loadFailed")}
+              action={
+                <Button size="small" onClick={() => void sources.refetch()}>
+                  {t("common.retry")}
+                </Button>
+              }
+            />
+          )}
+          <ProTable<DataSource>
+            headerTitle={<DataSourceResultsHeading title={filterTitle} total={sources.data?.total} />}
+            rowKey="id"
+            columns={columns}
+            dataSource={sources.data?.data ?? []}
+            loading={sources.isFetching}
+            search={false}
+            scroll={{ x: 880 }}
+            options={{ reload: false }}
+            toolBarRender={() => [
+              <Button
+                key="refresh"
+                icon={<ReloadOutlined />}
+                onClick={() => void sources.refetch()}
+                loading={sources.isFetching}
+              >
+                {t("common.refresh")}
+              </Button>,
+            ]}
+            pagination={{
+              current: params.page,
+              pageSize: params.pageSize,
+              total: sources.data?.total ?? 0,
+              showSizeChanger: true,
+              onChange: (page, pageSize) => setParams((previous) => ({ ...previous, page, pageSize })),
+            }}
+          />
+        </Flex>
+      </div>
+      <DataSourceFormDrawer {...crud.modal} />
+    </Flex>
   );
 }

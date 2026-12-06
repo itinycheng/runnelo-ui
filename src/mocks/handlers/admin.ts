@@ -48,15 +48,17 @@ function generateCustomParams(count: number): CustomParam[] {
 
 function generateDataSources(count: number): DataSource[] {
   const types: DataSourceType[] = ["CLICKHOUSE", "MYSQL", "HIVE"];
-  return Array.from({ length: count }, () => {
-    const type = faker.helpers.arrayElement(types);
+  const connections = { CLICKHOUSE: "clickhouse:8123", MYSQL: "mysql:3306", HIVE: "hive2:10000" };
+  return Array.from({ length: count }, (_, index) => {
+    const type = types[index % types.length];
+    const [driver, port] = connections[type].split(":");
     const now = faker.date.recent({ days: 60 }).toISOString();
     return {
       id: `ds-${faker.string.nanoid(6)}`,
       name: `${type.toLowerCase()}-${faker.word.noun()}`,
       type,
       params: {
-        url: `jdbc:${type.toLowerCase()}://${faker.internet.ip()}:3306/${faker.word.noun()}`,
+        url: `jdbc:${driver}://db-${index + 1}.example.test:${port}/${faker.word.noun()}`,
         username: faker.internet.username(),
         password: faker.internet.password({ length: 10 }),
         properties: { useSSL: "false", connectTimeout: "5000" },
@@ -223,8 +225,11 @@ export const adminHandlers: RequestHandler[] = [
 
   http.get("/api/datasource/page", async ({ request }) => {
     await delay(200);
-    const { page, size } = parsePageSize(new URL(request.url));
-    return ok(ipage(mockDataSources, page, size));
+    const url = new URL(request.url);
+    const { page, size } = parsePageSize(url);
+    const type = url.searchParams.get("type");
+    const rows = type ? mockDataSources.filter((source) => source.type === type) : mockDataSources;
+    return ok(ipage(rows, page, size));
   }),
 
   http.post("/api/datasource/create", async ({ request }) => {

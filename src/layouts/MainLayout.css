@@ -13,3 +13,21 @@
   color-scheme: only light;
   border-bottom: var(--ant-line-width-bold, 2px) solid var(--app-selection-indicator, var(--ant-color-primary));
 }
+
+[data-admin-layout="true"] #page-container-wrapper {
+  background: var(--ant-color-bg-container);
+}
+
+[data-admin-layout="true"] .ant-pro-sider .ant-menu-item-group-title {
+  color: var(--ant-color-text-tertiary);
+  font-weight: 500;
+}
+
+[data-admin-layout="true"] .ant-pro-sider .ant-menu-item:not(.ant-menu-item-selected):hover {
+  background: var(--ant-color-bg-container);
+}
+
+[data-admin-layout="true"] .ant-pro-sider .ant-menu-item a:focus-visible {
+  outline-width: 1px;
+  outline-offset: -2px;
+}
