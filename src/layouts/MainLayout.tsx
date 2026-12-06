@@ -16,9 +16,7 @@ import {
   HistoryOutlined,
   PartitionOutlined,
   BellOutlined,
-  ConsoleSqlOutlined,
   AppstoreOutlined,
-  AuditOutlined,
   SlidersOutlined,
   MenuOutlined,
 } from "@ant-design/icons";
@@ -90,7 +88,6 @@ function buildLayoutRoutes(t: TFunc): ProLayoutProps["route"] {
     routes: [
       { path: "/dashboard", name: t("menu.dashboard"), icon: <DashboardOutlined /> },
       { path: "/studio", name: t("menu.studio"), icon: <PartitionOutlined /> },
-      { path: "/query", name: t("menu.query"), icon: <ConsoleSqlOutlined /> },
       { path: "/runs", name: t("menu.runs"), icon: <HistoryOutlined /> },
       {
         path: "/admin",
@@ -109,7 +106,6 @@ function buildLayoutRoutes(t: TFunc): ProLayoutProps["route"] {
           { path: "/admin/params", name: t("menu.customParams"), icon: <ToolOutlined /> },
         ],
       },
-      { path: "/audit-logs", name: t("menu.auditLogs"), icon: <AuditOutlined /> },
     ],
   };
 }

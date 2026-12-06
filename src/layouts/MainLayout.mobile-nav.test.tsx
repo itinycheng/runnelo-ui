@@ -12,6 +12,7 @@ vi.mock("@ant-design/pro-components", () => ({
     logo,
     headerContentRender,
     menuItemRender,
+    route,
     children,
   }: {
     logo?: ReactNode;
@@ -21,13 +22,16 @@ vi.mock("@ant-design/pro-components", () => ({
       onCollapse: typeof onCollapse;
     }) => ReactNode;
     menuItemRender?: (item: { path: string; name: string; onClick: () => void }, dom: ReactNode) => ReactNode;
+    route?: { routes?: { path: string; name: string }[] };
     children: ReactNode;
   }) => (
     <div>
       <header>{logo}</header>
       {headerContentRender?.({ isMobile: true, collapsed: true, onCollapse })}
       <nav>
-        {menuItemRender?.({ path: "/audit-logs", name: "Audit Log", onClick: onMenuItemClick }, <span>Audit Log</span>)}
+        {route?.routes?.map((item) => (
+          <div key={item.path}>{menuItemRender?.({ ...item, onClick: onMenuItemClick }, <span>{item.name}</span>)}</div>
+        ))}
       </nav>
       {children}
     </div>
@@ -36,7 +40,7 @@ vi.mock("@ant-design/pro-components", () => ({
 vi.mock("@/stores/authStore", () => ({
   useAuthStore: (selector: (state: { isAuthenticated: boolean; loadUserInfo: () => Promise<void> }) => unknown) =>
     selector({ isAuthenticated: false, loadUserInfo: async () => {} }),
-  useAuthPermissions: () => ["WORKSPACE_VIEW"],
+  useAuthPermissions: () => ["WORKSPACE_VIEW", "TASK_VIEW"],
 }));
 vi.mock("@/components/UserAvatar", () => ({ default: () => null }));
 vi.mock("@/components/LangSwitcher", () => ({ default: () => null }));
@@ -75,17 +79,17 @@ describe("mobile navigation", () => {
         <Routes>
           <Route path="/" element={<MainLayout />}>
             <Route path="dashboard" element={<div>Dashboard</div>} />
-            <Route path="audit-logs" element={<div>Audit Content</div>} />
+            <Route path="runs" element={<div>Runs Content</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
 
-    const auditLink = screen.getByText("Audit Log").closest("a");
-    expect(auditLink).toHaveAttribute("href", "/audit-logs");
-    auditLink?.focus();
+    const runsLink = screen.getByRole("link", { name: "Runs" });
+    expect(runsLink).toHaveAttribute("href", "/runs");
+    runsLink.focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByText("Audit Content")).toBeInTheDocument();
+    expect(screen.getByText("Runs Content")).toBeInTheDocument();
     expect(onMenuItemClick).toHaveBeenCalledTimes(1);
   });
 });

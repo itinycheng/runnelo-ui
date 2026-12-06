@@ -17,6 +17,10 @@ engineering work:
 
 Apply these criteria to the screens a task changes.
 
+The Header offers Dashboard, Studio, Runs, and Admin based on the user's
+permissions. The mobile navigation uses the same menu. Query and Audit Log
+are available through their permission-guarded direct routes.
+
 ## Theme and component tokens
 
 `src/theme.ts` defines the Runnelo light palette with `#1765A9` as its
