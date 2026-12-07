@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ConfigProvider, Flex, Modal, Skeleton, Tooltip, Tree, message } from "antd";
-import { DownOutlined, EllipsisOutlined } from "@ant-design/icons";
+import { ConfigProvider, Flex, Modal, Skeleton, Tree, message } from "antd";
+import {
+  CheckCircleOutlined,
+  DeleteOutlined,
+  DownOutlined,
+  EllipsisOutlined,
+  MinusCircleOutlined,
+  ScheduleOutlined,
+} from "@ant-design/icons";
 import type { MenuProps, ThemeConfig, TreeDataNode } from "antd";
 import { compactMenuTheme } from "@/theme";
 import type { MessageInstance } from "antd/es/message/interface";
@@ -16,7 +23,6 @@ import { TaskIcon } from "@/components/TaskIcon";
 import { SIDEBAR_PADDING } from "@/constants/layout";
 import { LIFECYCLE_STATUS_COLORS } from "@/constants/lifecycleStatusColors";
 import { LIFECYCLE_LABEL_KEY } from "./lifecycle";
-import { RunStatusIcon } from "./RunStatusIcon";
 import { buildNodeMenuItems, menuPosition } from "./nodeMenu";
 import { buildDeleteContent, performDelete } from "./performDelete";
 import { useDefinitionLifecycle } from "./useDefinitionLifecycle";
@@ -32,6 +38,12 @@ import "./JobTree.css";
 
 const NODE_ROW_HEIGHT = 30; // row height == line spacing (virtual-scroll item height)
 const ICON_SIZE = 18; // leaf type-icon size
+const LIFECYCLE_ICONS = {
+  OFFLINE: MinusCircleOutlined,
+  ONLINE: CheckCircleOutlined,
+  SCHEDULING: ScheduleOutlined,
+  DELETE: DeleteOutlined,
+};
 
 const jobTreeStyles = {
   root: { color: "var(--ant-color-text-secondary)" },
@@ -61,10 +73,8 @@ const jobTreeTheme: ThemeConfig = {
 function JobTreeNodeIcon({ node }: { node: JobTreeNode }) {
   const { t } = useTranslation();
   const type = node.jobType ?? node.kind;
-  const status = node.lifecycleStatus;
-  const statusLabel = status ? t(LIFECYCLE_LABEL_KEY[status]) : undefined;
   const typeLabel = node.jobType ? t(`enums.JobType.${node.jobType}`) : type;
-  const icon = (
+  return (
     <Flex
       component="span"
       align="center"
@@ -72,15 +82,9 @@ function JobTreeNodeIcon({ node }: { node: JobTreeNode }) {
       flex="none"
       style={{ width: "var(--ant-control-height-sm)" }}
     >
-      <TaskIcon
-        type={type}
-        size={ICON_SIZE}
-        color={status ? LIFECYCLE_STATUS_COLORS[status] : undefined}
-        label={statusLabel ? `${typeLabel} · ${statusLabel}` : typeLabel}
-      />
+      <TaskIcon type={type} size={ICON_SIZE} label={typeLabel} />
     </Flex>
   );
-  return statusLabel ? <Tooltip title={`${t("definitions.schedulingStatus")}: ${statusLabel}`}>{icon}</Tooltip> : icon;
 }
 
 // ---------- node title ----------
@@ -103,14 +107,13 @@ const JobTreeNodeTitle = React.memo(function JobTreeNodeTitle({
 }: JobTreeNodeTitleProps) {
   const { t } = useTranslation();
   const isGroup = node.kind === "group";
-  const lastRunLabel = isGroup
-    ? undefined
-    : `${t("jobStatus.lastRun")}: ${node.status ? t(`jobStatus.${node.status}`) : t("jobStatus.neverRun")}`;
+  const status = isGroup ? undefined : node.lifecycleStatus;
+  const statusLabel = status ? `${t("definitions.schedulingStatus")}: ${t(LIFECYCLE_LABEL_KEY[status])}` : undefined;
   return (
     <Flex component="span" align="center">
       {!isGroup && <JobTreeNodeIcon node={node} />}
       <span
-        title={lastRunLabel ? `${displayName} · ${lastRunLabel}` : displayName}
+        title={statusLabel ? `${displayName} · ${statusLabel}` : displayName}
         style={{
           flex: 1,
           minWidth: 0,
@@ -124,7 +127,14 @@ const JobTreeNodeTitle = React.memo(function JobTreeNodeTitle({
       </span>
       <span className="job-tree-trailing">
         <span className="job-tree-trailing-status">
-          {typeof count === "number" && count > 0 ? count : !isGroup ? <RunStatusIcon status={node.status} /> : null}
+          {typeof count === "number" && count > 0
+            ? count
+            : status
+              ? React.createElement(LIFECYCLE_ICONS[status], {
+                  style: { color: LIFECYCLE_STATUS_COLORS[status] },
+                  "aria-label": statusLabel,
+                })
+              : null}
         </span>
         <button
           type="button"

@@ -29,7 +29,7 @@ export function DAGToolbar({
   return (
     <Flex wrap align="center" gap={8} className="workflow-editor-header">
       <Flex align="center" gap={8} className="workflow-editor-context">
-        <Typography.Text strong className="workflow-editor-name" title={workflowPath}>
+        <Typography.Text className="workflow-editor-name" title={workflowPath}>
           {workflowPath}
         </Typography.Text>
         <Typography.Text type="secondary" role="status">
@@ -38,17 +38,6 @@ export function DAGToolbar({
       </Flex>
       <Flex wrap align="center" gap={4} className="workflow-editor-actions">
         {addExistingTask}
-        <Tooltip trigger={["hover", "focus"]} title={t("dag.taskList")}>
-          <Button
-            type="text"
-            size="small"
-            className="studio-panel-toggle"
-            icon={<UnorderedListOutlined aria-hidden />}
-            aria-label={t("dag.taskList")}
-            aria-pressed={taskListOpen}
-            onClick={onToggleTaskList}
-          />
-        </Tooltip>
         <Button
           type={dirty && canSave ? "primary" : "default"}
           size="small"
@@ -60,6 +49,17 @@ export function DAGToolbar({
           {t("dag.saveCanvas")}
         </Button>
       </Flex>
+      <Tooltip trigger={["hover", "focus"]} title={t("dag.taskList")}>
+        <Button
+          type="text"
+          size="small"
+          className="studio-panel-toggle"
+          icon={<UnorderedListOutlined aria-hidden />}
+          aria-label={t("dag.taskList")}
+          aria-pressed={taskListOpen}
+          onClick={onToggleTaskList}
+        />
+      </Tooltip>
     </Flex>
   );
 }

@@ -70,11 +70,6 @@
   .job-tree-trailing-status {
     transition: none;
   }
-
-  .studio-run-status-icon.anticon-spin,
-  .studio-run-status-icon.anticon-spin svg {
-    animation: none !important;
-  }
 }
 
 .job-tree-wrapper .ant-tree-node-content-wrapper {

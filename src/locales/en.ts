@@ -312,14 +312,12 @@ const en = {
   },
 
   jobStatus: {
-    lastRun: "Last run",
     success: "Success",
     failed: "Failed",
     running: "Running",
     pending: "Pending",
     stopped: "Stopped",
     scheduling: "Scheduling",
-    neverRun: "Never run",
   },
 
   runHistory: {
@@ -371,7 +369,7 @@ const en = {
     trashLoadFailed: "Could not load trash",
     filter: "Filter",
     filterType: "Type",
-    filterStatus: "Status",
+    filterStatus: "Last run status",
     clearFilter: "Clear filters",
   },
 

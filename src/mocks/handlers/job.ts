@@ -14,6 +14,7 @@ import {
   deleteLeaf,
   listTrash,
   restoreLeaf,
+  mockLatestExecutionStatus,
   nextDefinitionRef,
 } from "@/mocks/data/jobTree";
 import { recordMockTaskChange } from "@/mocks/handlers/audit";
@@ -110,7 +111,15 @@ export const workflowHandlers: RequestHandler[] = [
     const { page, size } = parsePageSize(url);
     const name = url.searchParams.get("name")?.toLowerCase();
     const rows = allJobInfos().filter((job) => !name || job.name.toLowerCase().includes(name));
-    return ok(ipage(rows, page, size));
+    const result = ipage(rows, page, size);
+    if (url.searchParams.get("includeJobRuns") !== "true") return ok(result);
+
+    const taskRuns = new Map(
+      [...jobTreeStore.values()]
+        .filter((node) => node.kind === "task")
+        .map((node) => [node.refId, mockLatestExecutionStatus(node.status)]),
+    );
+    return ok({ ...result, records: result.records.map((job) => ({ ...job, jobRunStatus: taskRuns.get(job.id) })) });
   }),
 
   http.get("/api/jobInfo/list", async ({ request }) => {

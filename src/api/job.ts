@@ -43,7 +43,7 @@ function flowNode(flow: JobFlow): JobTreeNode {
   };
 }
 
-function jobNode(job: LegacyJobDetailsDto): JobTreeNode {
+function jobNode(job: JobInfo): JobTreeNode {
   return {
     id: definitionId("job", job.id!),
     refId: job.id,
@@ -52,17 +52,20 @@ function jobNode(job: LegacyJobDetailsDto): JobTreeNode {
     kind: "task",
     jobType: job.type,
     lifecycleStatus: job.status,
-    status: runStatus(job.jobRunStatus),
   };
 }
 
-async function listDefinitions(keyword?: string): Promise<JobTreeNode[]> {
+async function listDefinitions(keyword?: string, includeJobRuns = false): Promise<JobTreeNode[]> {
   const params = { name: keyword || undefined };
   const [flows, jobs] = await Promise.all([
     allLegacyPages<JobFlow>("/jobFlow/page", params),
-    allLegacyPages<LegacyJobDetailsDto>("/jobInfo/page", { ...params, includeJobRuns: true }),
+    allLegacyPages<LegacyJobDetailsDto>("/jobInfo/page", { ...params, includeJobRuns: includeJobRuns || undefined }),
   ]);
-  return [...flows.map(flowNode), ...jobs.map(jobNode)].filter((node) => node.lifecycleStatus !== "DELETE");
+  const tasks = jobs.map((job) => ({
+    ...jobNode(job),
+    status: includeJobRuns ? runStatus(job.jobRunStatus) : undefined,
+  }));
+  return [...flows.map(flowNode), ...tasks].filter((node) => node.lifecycleStatus !== "DELETE");
 }
 
 async function allLegacyPages<T>(path: string, extraParams: Record<string, unknown> = {}): Promise<T[]> {
@@ -80,7 +83,7 @@ export async function getDeletedDefinitions(): Promise<JobTreeNode[]> {
   if (USE_MOCK_DEFINITION_GROUPS) return http.get<JobTreeNode[]>("/jobTree/trash");
   const [flows, jobs] = await Promise.all([
     allLegacyPages<JobFlow>("/jobFlow/page"),
-    allLegacyPages<LegacyJobDetailsDto>("/jobInfo/page"),
+    allLegacyPages<JobInfo>("/jobInfo/page"),
   ]);
   return [...flows.map(flowNode), ...jobs.map(jobNode)].filter((node) => node.lifecycleStatus === "DELETE");
 }
@@ -123,9 +126,9 @@ export function searchJobs(params: {
       },
     });
   }
-  return listDefinitions(params.keyword).then((nodes) => {
+  const selectedStatuses = new Set(params.statuses ?? []);
+  return listDefinitions(params.keyword, selectedStatuses.size > 0).then((nodes) => {
     const selectedTypes = new Set(params.types ?? []);
-    const selectedStatuses = new Set(params.statuses ?? []);
     const filtered = nodes.filter((node) => {
       const typeMatch =
         selectedTypes.size === 0 ||

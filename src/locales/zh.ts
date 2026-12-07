@@ -310,14 +310,12 @@ const zh = {
   },
 
   jobStatus: {
-    lastRun: "最近运行",
     success: "成功",
     failed: "失败",
     running: "运行中",
     pending: "等待中",
     stopped: "已停止",
     scheduling: "调度中",
-    neverRun: "未运行",
   },
 
   runHistory: {
@@ -368,7 +366,7 @@ const zh = {
     trashLoadFailed: "无法加载垃圾箱",
     filter: "筛选",
     filterType: "类型",
-    filterStatus: "状态",
+    filterStatus: "最近运行状态",
     clearFilter: "清除筛选",
   },
 

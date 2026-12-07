@@ -1,17 +1,7 @@
-import type { ExecutionStatus } from "@/constants/enums";
 import type { ShareCardSummary } from "@/types/shareCard";
 import { execIsRunning } from "@/pages/Runs/runStatus";
-import { jobTreeStore } from "./jobTree";
+import { jobTreeStore, mockLatestExecutionStatus } from "./jobTree";
 import { mockWorkspaces } from "./workspace";
-
-const STATUS: Record<string, ExecutionStatus | null> = {
-  success: "SUCCESS",
-  failed: "FAILURE",
-  running: "RUNNING",
-  stopped: "KILLED",
-  pending: null,
-  scheduling: null,
-};
 
 const RECENT_RUN_COUNT = 12;
 const MOCK_ZONE_OFFSET_MS = 8 * 60 * 60_000;
@@ -65,7 +55,7 @@ export function mockShareCard(
   if (!node || !workspace) return null;
   const now = new Date();
   const checkedAt = now.toISOString();
-  const latest = STATUS[node.status ?? "pending"] ?? (node.lifecycleStatus === "SCHEDULING" ? "SUCCESS" : null);
+  const latest = mockLatestExecutionStatus(node.status) ?? (node.lifecycleStatus === "SCHEDULING" ? "SUCCESS" : null);
   const runIntervalMs = mockRunIntervalMs(refId);
   const nextRun = nextMockRunAt(refId, now);
   const recentRuns = latest

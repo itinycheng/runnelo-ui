@@ -72,6 +72,9 @@ The activity rail, settings rail, and panel toggles use the theme's selection
 colors. Selected rail icons inherit the selection foreground. The definition
 tree uses a soft tint for selection and a neutral fill for hover. Both fills
 start after the branch guides and expand arrow.
+Task and workflow icons use their type colors. The trailing icon shows the
+definition's scheduling status. The legacy adapter requests latest-run data
+when a run-status filter is active.
 
 The Studio tab strip starts at the editor's left edge and reserves the same
 minimum height with or without open tabs. The active definition tab uses quiet
@@ -80,7 +83,7 @@ forms, workflow header, and node palette use the editor surface. The canvas
 retains the dot grid, and the palette uses a single vertical divider against
 the canvas. The workflow header sits below the tabs with a single bottom
 divider. It shows the workflow's folder path and name with the canvas status
-beside Add Existing Task, the palette toggle, and Save Canvas. Mock mode uses
+beside Add Existing Task, Save Canvas, and the palette toggle. Mock mode uses
 the definition groups. The legacy adapter shows its Definitions root. Close
 buttons reserve space for stable tab widths. Dragging changes the tab strip
 order while opened editor panels stay mounted in their existing order,

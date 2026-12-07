@@ -1,6 +1,6 @@
 import { Faker, en } from "@faker-js/faker";
 import type { JobTreeNode, JobStatus, WorkflowLifecycleStatus } from "@/types/job";
-import type { JobType } from "@/constants/enums";
+import type { ExecutionStatus, JobType } from "@/constants/enums";
 import { STORAGE_KEYS } from "@/constants/storage";
 
 /**
@@ -22,6 +22,18 @@ export interface GroupRow {
 
 export const jobGroupStore = new Map<string, GroupRow>();
 export const jobTreeStore = new Map<string, JobTreeNode>();
+
+const EXECUTION_STATUS: Partial<Record<JobStatus, ExecutionStatus>> = {
+  success: "SUCCESS",
+  failed: "FAILURE",
+  running: "RUNNING",
+  stopped: "KILLED",
+};
+
+export function mockLatestExecutionStatus(status?: JobStatus): ExecutionStatus | undefined {
+  return status ? EXECUTION_STATUS[status] : undefined;
+}
+
 // Stable seeded definitions let a copied Studio link resolve after a mock-mode reload.
 const faker = new Faker({ locale: [en] });
 faker.seed(20261124);
@@ -80,7 +92,6 @@ function seedLeaf(gi: number, groupId: string): JobTreeNode {
     jobType: isWorkflow ? undefined : jobType,
     refId: nextDefinitionRef(),
     pid: groupId,
-    // Latest-run status (run outcome), shown as an icon on the definition node.
     status: faker.helpers.arrayElement(["success", "failed", "running", "pending", "stopped"] as JobStatus[]),
     lifecycleStatus: faker.helpers.arrayElement(["OFFLINE", "ONLINE", "SCHEDULING"] as WorkflowLifecycleStatus[]),
     tags: faker.helpers.arrayElements(["etl", "daily", "hourly", "critical", "adhoc"], { min: 0, max: 2 }),

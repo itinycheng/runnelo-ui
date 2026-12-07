@@ -17,7 +17,7 @@ export interface JobTreeNode {
   children?: JobTreeNode[];
   /** Total number of direct children (for the group count badge); may exceed loaded `children` when paginated. */
   childCount?: number;
-  /** Latest run status (for the run-status indicator). */
+  /** Latest run status, used when filtering definitions by run outcome. */
   status?: JobStatus;
   /** Lifecycle status of a definition node (Task or Workflow). Absent on group nodes. */
   lifecycleStatus?: WorkflowLifecycleStatus;

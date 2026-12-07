@@ -10,6 +10,29 @@ beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterAll(() => server.close());
 
 describe("searchJobs", () => {
+  it("requests latest runs only when filtering by run status", async () => {
+    const includeJobRuns: Array<string | null> = [];
+    const trackJobPages = ({ request }: { request: Request }) => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith("/jobInfo/page")) includeJobRuns.push(url.searchParams.get("includeJobRuns"));
+    };
+    server.events.on("request:start", trackJobPages);
+    try {
+      await getJobsByGroup("legacy:definitions");
+      await searchJobs({ types: ["FLINK_SQL"] });
+      expect(new Set(includeJobRuns)).toEqual(new Set([null]));
+
+      includeJobRuns.length = 0;
+      const results = await searchJobs({ statuses: ["success"] });
+      expect(new Set(includeJobRuns)).toEqual(new Set(["true"]));
+      const matching = results.flatMap((group) => group.children ?? []);
+      expect(matching.length).toBeGreaterThan(0);
+      expect(matching.every((node) => node.status === "success")).toBe(true);
+    } finally {
+      server.events.removeListener("request:start", trackJobPages);
+    }
+  });
+
   it("includes definitions after the first legacy page", async () => {
     const tasks = [...jobTreeStore.values()].filter((node) => node.kind === "task");
     const workflows = [...jobTreeStore.values()].filter((node) => node.kind === "workflow");
