@@ -12,10 +12,17 @@ import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { queryKeys } from "@/api/queryKeys";
 import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
-import { SECTION_GAP } from "@/constants/layout";
 import { chartTooltip } from "./chartTooltip";
 
-function CardHeader({ title, onViewAll }: { title: string; onViewAll?: () => void }) {
+function CardHeader({
+  title,
+  onViewAll,
+  marginBottom = "var(--dashboard-panel-heading-gap, var(--app-space-3))",
+}: {
+  title: string;
+  onViewAll?: () => void;
+  marginBottom?: string;
+}) {
   const { t } = useTranslation();
   return (
     <Flex
@@ -23,7 +30,10 @@ function CardHeader({ title, onViewAll }: { title: string; onViewAll?: () => voi
       align="center"
       gap={8}
       wrap
-      style={{ minHeight: "var(--ant-control-height-sm)", marginBottom: SECTION_GAP }}
+      style={{
+        minHeight: "var(--ant-control-height-sm)",
+        marginBottom,
+      }}
     >
       <h2 className="app-section-title" style={{ margin: 0 }}>
         {title}
@@ -76,9 +86,17 @@ export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
     <Card
       size="small"
       style={{ height: "100%" }}
-      styles={{ body: { height: "100%", minHeight: 0, display: "flex", flexDirection: "column" } }}
+      styles={{
+        body: {
+          height: "100%",
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          paddingBlock: "var(--ant-padding-xs)",
+        },
+      }}
     >
-      <CardHeader title={t("dashboard.statusBreakdown")} />
+      <CardHeader title={t("dashboard.statusBreakdown")} marginBottom="var(--ant-margin-xs)" />
       <div
         className="dashboard-chart"
         style={{ position: "relative" }}
@@ -110,7 +128,7 @@ export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
         <Flex
           vertical
           align="center"
-          style={{ position: "absolute", inset: 0, top: -24, justifyContent: "center", pointerEvents: "none" }}
+          style={{ position: "absolute", inset: 0, justifyContent: "center", pointerEvents: "none" }}
         >
           <Typography.Text style={{ fontSize: 30, fontWeight: 650, lineHeight: 1 }}>{rate}%</Typography.Text>
           <Typography.Text type="secondary" className="app-meta-text">
@@ -208,8 +226,11 @@ export function RunListCard({ status, title, emptyText }: RunListCardProps) {
   return (
     <Card
       size="small"
+      className="dashboard-run-list"
       style={{ height: "100%" }}
-      styles={{ body: { height: "100%", display: "flex", flexDirection: "column" } }}
+      styles={{
+        body: { height: "100%", display: "flex", flexDirection: "column", paddingBlock: "var(--ant-padding-xs)" },
+      }}
     >
       <CardHeader title={title} onViewAll={() => navigate(status ? `/runs?status=${status}` : "/runs")} />
       {loading ? (

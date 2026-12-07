@@ -96,74 +96,74 @@ function TrendChart({ trend }: { trend: TrendDataPoint[] }) {
       <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("dashboard.trendUnavailable")} />
     </Flex>
   ) : (
-    <>
-      <div className="dashboard-chart">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart
-            aria-label={t("dashboard.taskTrend")}
-            data={trend}
-            margin={{ top: 8, right: 12, bottom: 0, left: -16 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--ant-color-border-secondary)" vertical={false} />
-            <XAxis
-              dataKey="date"
-              tick={{ fontSize: 12 }}
-              tickFormatter={(date: string) => date.replace(/^\d{4}-/, "")}
-              stroke="var(--ant-color-text-tertiary)"
-            />
-            <YAxis tick={{ fontSize: 12 }} stroke="var(--ant-color-text-tertiary)" allowDecimals={false} width={44} />
-            <Tooltip {...chartTooltip} cursor={{ stroke: "var(--ant-color-border)" }} />
-            <Legend
-              onClick={(e) => {
-                const series = TREND_SERIES.find((item) => item.key === e.dataKey);
-                if (series) openRuns(series.status);
+    <div className="dashboard-chart">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          aria-label={t("dashboard.taskTrend")}
+          data={trend}
+          margin={{ top: 8, right: 12, bottom: 0, left: -16 }}
+        >
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--ant-color-border-secondary)" vertical={false} />
+          <XAxis
+            dataKey="date"
+            tick={{ fontSize: 12 }}
+            tickFormatter={(date: string) => date.replace(/^\d{4}-/, "")}
+            stroke="var(--ant-color-text-tertiary)"
+          />
+          <YAxis tick={{ fontSize: 12 }} stroke="var(--ant-color-text-tertiary)" allowDecimals={false} width={44} />
+          <Tooltip {...chartTooltip} cursor={{ stroke: "var(--ant-color-border)" }} />
+          <Legend
+            onClick={(e) => {
+              const series = TREND_SERIES.find((item) => item.key === e.dataKey);
+              if (series) openRuns(series.status);
+            }}
+            wrapperStyle={{ cursor: "pointer" }}
+          />
+          {TREND_SERIES.map((s) => (
+            <Line
+              key={s.key}
+              type="monotone"
+              dataKey={s.key}
+              name={t(`dashboard.${s.key}`)}
+              stroke={s.color}
+              strokeWidth={2}
+              dot={{ r: 3, fill: "var(--ant-color-bg-container)", cursor: "pointer" }}
+              activeDot={{
+                r: 5,
+                stroke: "var(--ant-color-bg-container)",
+                cursor: "pointer",
+                onClick: () => openRuns(s.status),
               }}
-              wrapperStyle={{ cursor: "pointer" }}
+              onClick={() => openRuns(s.status)}
+              style={{ cursor: "pointer" }}
             />
-            {TREND_SERIES.map((s) => (
-              <Line
-                key={s.key}
-                type="monotone"
-                dataKey={s.key}
-                name={t(`dashboard.${s.key}`)}
-                stroke={s.color}
-                strokeWidth={2}
-                dot={{ r: 3, fill: "var(--ant-color-bg-container)", cursor: "pointer" }}
-                activeDot={{
-                  r: 5,
-                  stroke: "var(--ant-color-bg-container)",
-                  cursor: "pointer",
-                  onClick: () => openRuns(s.status),
-                }}
-                onClick={() => openRuns(s.status)}
-                style={{ cursor: "pointer" }}
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-      <table className="app-sr-only">
-        <caption>{t("dashboard.taskTrend")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("dashboard.date")}</th>
-            <th scope="col">{t("dashboard.success")}</th>
-            <th scope="col">{t("dashboard.failed")}</th>
-            <th scope="col">{t("dashboard.running")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {trend.map((point) => (
-            <tr key={point.date}>
-              <th scope="row">{point.date}</th>
-              <td>{point.success}</td>
-              <td>{point.failed}</td>
-              <td>{point.running}</td>
-            </tr>
           ))}
-        </tbody>
-      </table>
-    </>
+        </LineChart>
+      </ResponsiveContainer>
+      <div className="app-sr-only">
+        <table>
+          <caption>{t("dashboard.taskTrend")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("dashboard.date")}</th>
+              <th scope="col">{t("dashboard.success")}</th>
+              <th scope="col">{t("dashboard.failed")}</th>
+              <th scope="col">{t("dashboard.running")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {trend.map((point) => (
+              <tr key={point.date}>
+                <th scope="row">{point.date}</th>
+                <td>{point.success}</td>
+                <td>{point.failed}</td>
+                <td>{point.running}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -182,13 +182,21 @@ function TaskTrendCard({ trend, timeRange, onTimeRangeChange }: TaskTrendCardPro
   ];
 
   return (
-    <Col xs={24} lg={12} className="dashboard-panel">
+    <Col xs={24} lg={12}>
       <Card
         size="small"
         style={{ height: "100%" }}
-        styles={{ body: { height: "100%", minHeight: 0, display: "flex", flexDirection: "column" } }}
+        styles={{
+          body: {
+            height: "100%",
+            minHeight: 0,
+            display: "flex",
+            flexDirection: "column",
+            paddingBlock: "var(--ant-padding-xs)",
+          },
+        }}
       >
-        <Flex justify="space-between" align="center" wrap gap={8} style={{ marginBottom: SECTION_GAP }}>
+        <Flex justify="space-between" align="center" wrap gap={8} style={{ marginBottom: "var(--ant-margin-xs)" }}>
           <h2 className="app-section-title" style={{ margin: 0 }}>
             {t("dashboard.taskTrend")}
           </h2>
@@ -223,7 +231,7 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
   const last24h = t("dashboard.last24h");
 
   return (
-    <header className="dashboard-summary dashboard-page__row">
+    <header>
       <Flex align="center" justify="space-between" wrap gap={12} className="dashboard-summary-heading">
         <h1 className="app-page-title">{username ? t(greeting, { username }) : t("dashboard.title")}</h1>
         <Typography.Text type="secondary" className="dashboard-summary-period">
@@ -293,20 +301,20 @@ export default function Dashboard() {
   return (
     <div className="dashboard-page">
       <DashboardSummary stats={stats} history={metricHistory} />
-      <Row gutter={[SECTION_GAP, SECTION_GAP]} className="dashboard-page__row dashboard-page__row--charts">
+      <Row gutter={[SECTION_GAP, SECTION_GAP]}>
         <TaskTrendCard trend={trend} timeRange={timeRange} onTimeRangeChange={setTimeRange} />
-        <Col xs={24} sm={12} lg={6} className="dashboard-panel">
+        <Col xs={24} sm={12} lg={6}>
           <StatusDonut stats={stats} />
         </Col>
-        <Col xs={24} sm={12} lg={6} className="dashboard-panel">
+        <Col xs={24} sm={12} lg={6}>
           <RunListCard title={t("dashboard.recentRuns")} emptyText={t("dashboard.noRecentRuns")} />
         </Col>
       </Row>
-      <Row gutter={[SECTION_GAP, SECTION_GAP]} className="dashboard-page__row dashboard-page__row--last">
-        <Col xs={24} lg={12} className="dashboard-panel">
+      <Row gutter={[SECTION_GAP, SECTION_GAP]}>
+        <Col xs={24} lg={12}>
           <RunListCard status="FAILURE" title={t("dashboard.recentFailed")} emptyText={t("dashboard.noFailures")} />
         </Col>
-        <Col xs={24} lg={12} className="dashboard-panel">
+        <Col xs={24} lg={12}>
           <RunListCard status="RUNNING" title={t("dashboard.runningNow")} emptyText={t("dashboard.nothingRunning")} />
         </Col>
       </Row>
