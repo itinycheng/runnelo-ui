@@ -14,6 +14,39 @@
   border-bottom: var(--ant-line-width-bold, 2px) solid var(--app-selection-indicator, var(--ant-color-primary));
 }
 
+/*
+ * The shared icon rail has no room for the expanded menu's inline padding.
+ * Without this the menu shrinks and clips item icons.
+ */
+.ant-pro-layout .ant-pro-sider.ant-pro-sider-collapsed .ant-layout-sider-children {
+  padding-inline: 0;
+}
+
+/*
+ * ProLayout fixes the collapsed item's inner title to a 40px box, so icons
+ * drift left as the rail widens. Let it fill the item and center there.
+ */
+.ant-pro-layout .ant-pro-sider.ant-pro-sider-collapsed .ant-menu-item .ant-menu-title-content > a,
+.ant-pro-layout .ant-pro-sider.ant-pro-sider-collapsed .ant-menu-item .ant-pro-base-menu-vertical-item-title {
+  width: 100%;
+}
+
+/* Match the square icon targets used by Studio's activity rail. */
+.ant-pro-layout .ant-pro-sider.ant-pro-sider-collapsed .ant-menu-item {
+  width: var(--app-sidebar-item-size);
+  margin-inline: auto;
+}
+
+.ant-pro-layout .ant-pro-sider.ant-pro-sider-collapsed .ant-menu-item .anticon {
+  height: var(--app-sidebar-icon-size);
+  font-size: var(--app-sidebar-icon-size);
+}
+
+/* ProLayout fixes this wrapper to 16px, which would shrink the larger icon. */
+.ant-pro-layout .ant-pro-sider.ant-pro-sider-collapsed .ant-menu-item .ant-pro-base-menu-vertical-item-icon {
+  width: var(--app-sidebar-icon-size);
+}
+
 [data-admin-layout="true"] #page-container-wrapper {
   background: var(--ant-color-bg-container);
 }

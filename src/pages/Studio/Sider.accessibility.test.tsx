@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import SiderPanel from "./Sider";
+import SiderPanel, { DEFAULT_PANEL_WIDTH } from "./Sider";
 
 vi.mock("./JobTree", () => ({ default: () => <div>Job tree content</div> }));
 
@@ -20,8 +20,8 @@ describe("Studio explorer accessibility", () => {
     }));
     render(<SiderPanel />);
     const resizer = screen.getByRole("separator", { name: /resize/i });
-    expect(resizer).toHaveAttribute("aria-valuenow", "240");
+    expect(resizer).toHaveAttribute("aria-valuenow", String(DEFAULT_PANEL_WIDTH));
     fireEvent.keyDown(resizer, { key: "ArrowRight" });
-    expect(resizer).toHaveAttribute("aria-valuenow", "250");
+    expect(resizer).toHaveAttribute("aria-valuenow", String(DEFAULT_PANEL_WIDTH + 10));
   });
 });

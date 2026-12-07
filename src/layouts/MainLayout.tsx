@@ -16,7 +16,15 @@ import ThemeSwitcher from "@/components/ThemeSwitcher";
 import BrandLogo from "@/components/BrandLogo";
 import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import { APP } from "@/config";
-import { PAGE_PADDING } from "@/constants/layout";
+import {
+  PAGE_PADDING,
+  SIDEBAR_HEADER_HEIGHT,
+  SIDEBAR_ICON_SIZE,
+  SIDEBAR_ITEM_SIZE,
+  SIDEBAR_PADDING,
+  SIDEBAR_RAIL_WIDTH,
+  SIDEBAR_WIDTH,
+} from "@/constants/layout";
 import { useAuthPermissions } from "@/stores/authStore";
 import { hasPermission } from "@/utils/permission";
 import { ADMIN_PATH, adminPath, adminRoutes, getRoutePermission } from "@/router/routes";
@@ -35,6 +43,17 @@ const adminGroups = ["access", "resources", "operations"] as const;
 const headerActionTheme: ThemeConfig = {
   components: { Button: { onlyIconSize: 16 } },
 };
+
+/** Sidebar metrics exposed to CSS so components share one source of truth. */
+const SIDEBAR_CSS_VARS = {
+  "--app-sidebar-rail-width": `${SIDEBAR_RAIL_WIDTH}px`,
+  "--app-sidebar-item-size": `${SIDEBAR_ITEM_SIZE}px`,
+  "--app-sidebar-icon-size": `${SIDEBAR_ICON_SIZE}px`,
+  "--app-sidebar-header-height": `${SIDEBAR_HEADER_HEIGHT}px`,
+  "--app-sidebar-padding": `${SIDEBAR_PADDING}px`,
+} as CSSProperties;
+
+const SIDER_MENU_CONFIG = { collapsedWidth: SIDEBAR_RAIL_WIDTH };
 
 function HeaderActions() {
   return (
@@ -173,6 +192,14 @@ function responsiveHeaderContent(
   );
 }
 
+function layoutWrapperStyle(selectionIndicator: string): CSSProperties {
+  return {
+    height: "100vh",
+    "--app-selection-indicator": selectionIndicator,
+    ...SIDEBAR_CSS_VARS,
+  } as CSSProperties;
+}
+
 function DashboardFooter() {
   const { t } = useTranslation();
   return (
@@ -201,11 +228,7 @@ export default function MainLayout() {
   const currentPageName = currentTopLevelMenuName(filteredRoutes, location.pathname);
 
   return (
-    <div
-      id="pro-layout-wrapper"
-      data-admin-layout={isAdminPage}
-      style={{ height: "100vh", "--app-selection-indicator": palette.selectionIndicator } as CSSProperties}
-    >
+    <div id="pro-layout-wrapper" data-admin-layout={isAdminPage} style={layoutWrapperStyle(palette.selectionIndicator)}>
       <ProLayout
         key={i18n.language}
         title={title}
@@ -219,7 +242,8 @@ export default function MainLayout() {
         location={{ pathname: location.pathname }}
         route={filteredRoutes}
         siderMenuType="group"
-        siderWidth={184}
+        siderWidth={SIDEBAR_WIDTH}
+        menu={SIDER_MENU_CONFIG}
         postMenuData={(items = []) => getSiderMenuData(items, isAdminPage)}
         menuItemRender={(item, dom, { isMobile }) =>
           item.path ? (

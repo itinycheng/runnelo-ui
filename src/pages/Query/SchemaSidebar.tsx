@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button, Empty, Flex, Input, Select, Spin, Tree, type TreeDataNode } from "antd";
 import { DatabaseOutlined, MenuFoldOutlined, SearchOutlined, TableOutlined } from "@ant-design/icons";
 import { getDatabases, getTables } from "@/api/query";
+import { SIDEBAR_HEADER_HEIGHT, SIDEBAR_PADDING } from "@/constants/layout";
 
 interface SchemaSidebarProps {
   datasourceId?: string;
@@ -44,7 +45,7 @@ function filterTree(nodes: TreeDataNode[], q: string): TreeDataNode[] {
 function SchemaHeader({ onCollapse }: { onCollapse?: () => void }) {
   const { t } = useTranslation();
   return (
-    <Flex align="center" justify="space-between" style={{ minHeight: 40 }}>
+    <Flex align="center" justify="space-between" style={{ minHeight: SIDEBAR_HEADER_HEIGHT }}>
       <Flex align="center" gap={8}>
         <DatabaseOutlined aria-hidden style={{ color: "var(--ant-color-text-tertiary)" }} />
         <h2 className="app-section-title" style={{ margin: 0 }}>
@@ -126,9 +127,9 @@ export default function SchemaSidebar({
   return (
     <Flex
       vertical
-      style={{ height: "100%", minWidth: 0, background: "var(--ant-color-bg-container)", overflow: "hidden" }}
+      style={{ height: "100%", minWidth: 0, background: "var(--ant-color-bg-layout)", overflow: "hidden" }}
     >
-      <Flex vertical gap={8} style={{ flexShrink: 0, padding: "8px 12px 12px" }}>
+      <Flex vertical gap={8} style={{ flexShrink: 0, padding: SIDEBAR_PADDING }}>
         {showHeader && <SchemaHeader onCollapse={onCollapse} />}
         {!showHeader && <h2 className="app-sr-only">{t("query.schema")}</h2>}
         <Select
@@ -153,7 +154,13 @@ export default function SchemaSidebar({
         />
       </Flex>
       <div
-        style={{ flex: 1, minHeight: 0, overflowY: "auto", borderTop: "1px solid var(--ant-color-split)", padding: 8 }}
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: "auto",
+          borderTop: "1px solid var(--ant-color-border-secondary)",
+          padding: SIDEBAR_PADDING,
+        }}
       >
         <SchemaBody
           datasourceId={datasourceId}

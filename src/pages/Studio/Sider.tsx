@@ -11,6 +11,7 @@ import { Badge, Button, Flex, Input, Popover, Tag, Tooltip, Typography } from "a
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
+import { SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDTH } from "@/constants/layout";
 import GroupCreateModal from "./GroupCreateModal";
 import TrashPanel from "./TrashPanel";
 import "./Sider.css";
@@ -42,7 +43,8 @@ const PANELS: { key: PanelKey; icon: React.ReactNode; tooltip: string }[] = [
 
 const MIN_PANEL_WIDTH = 180;
 const MAX_PANEL_WIDTH = 480;
-const DEFAULT_PANEL_WIDTH = 240;
+/** The activity rail plus this panel make up the shared left column width. */
+export const DEFAULT_PANEL_WIDTH = SIDEBAR_WIDTH - SIDEBAR_RAIL_WIDTH;
 
 /** Panel width with a drag-to-resize handler (resets to default on refresh). */
 function usePanelWidth() {
@@ -145,10 +147,10 @@ function ActivityBar({
       vertical
       align="center"
       style={{
-        width: "var(--studio-rail-width)",
+        width: "var(--app-sidebar-rail-width)",
         flexShrink: 0,
         paddingTop: 4,
-        gap: 2,
+        gap: 4,
         borderInlineEnd: "1px solid var(--ant-color-border-secondary)",
       }}
     >
@@ -292,7 +294,7 @@ function TreeFilterHeader({
             aria-label={t("sider.filter")}
             aria-pressed={open}
             onClick={onToggleFilter}
-            style={{ width: 28, color: active ? "var(--ant-color-primary)" : "var(--ant-color-text-tertiary)" }}
+            style={{ color: active ? "var(--ant-color-primary)" : "var(--ant-color-text-tertiary)" }}
           />
         </Tooltip>
       </Flex>
@@ -408,7 +410,7 @@ function SearchPanel() {
       <Flex className="studio-sider-header" align="center">
         <Typography.Text className="studio-sider-title">{t("sider.search")}</Typography.Text>
       </Flex>
-      <Flex className="studio-sider-filter" vertical gap={8}>
+      <Flex className="studio-sider-filter" vertical gap="small">
         <Input
           placeholder={t("workflow.searchPlaceholder")}
           prefix={<SearchOutlined />}
@@ -435,9 +437,9 @@ function SearchPanel() {
         {searchKeyword.trim() || typeFilter.length > 0 ? (
           <JobTree searchKeyword={searchKeyword} typeFilter={typeFilter} />
         ) : (
-          <Flex vertical align="center" justify="center" style={{ height: "100%", opacity: 0.4 }}>
+          <Flex vertical align="center" justify="center" gap="small" style={{ height: "100%", opacity: 0.4 }}>
             <SearchOutlined style={{ fontSize: 24 }} />
-            <Typography.Text type="secondary" className="app-meta-text" style={{ marginTop: 8 }}>
+            <Typography.Text type="secondary" className="app-meta-text">
               {t("workflow.searchPlaceholder")}
             </Typography.Text>
           </Flex>
@@ -451,9 +453,15 @@ function SearchPanel() {
 function ErrorsPanel() {
   const { t } = useTranslation();
   return (
-    <Flex vertical align="center" justify="center" style={{ height: "100%", padding: 16 }}>
+    <Flex
+      vertical
+      align="center"
+      justify="center"
+      gap="small"
+      style={{ height: "100%", padding: "var(--ant-padding)" }}
+    >
       <WarningOutlined style={{ fontSize: 24, color: "var(--ant-color-text-quaternary)" }} />
-      <Typography.Text type="secondary" className="app-meta-text" style={{ marginTop: 8 }}>
+      <Typography.Text type="secondary" className="app-meta-text">
         {t("sider.noErrors")}
       </Typography.Text>
     </Flex>

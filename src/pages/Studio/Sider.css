@@ -27,8 +27,7 @@
 }
 
 .studio-sider {
-  --studio-rail-width: 45px;
-
+  /* Sidebar metrics come from --app-sidebar-* set in MainLayout. */
   position: relative;
   overflow: hidden;
   background: var(--ant-color-bg-layout);
@@ -39,29 +38,32 @@
 }
 
 .studio-sider .studio-activity-button {
-  inline-size: calc(var(--studio-rail-width) - 8px);
-  block-size: calc(var(--studio-rail-width) - 8px);
-  color: var(--ant-color-text-tertiary);
-  font-size: 18px;
+  inline-size: var(--app-sidebar-item-size);
+  block-size: var(--app-sidebar-item-size);
+  color: var(--ant-color-text-secondary);
+  font-size: var(--app-sidebar-icon-size);
 }
 
 .studio-sider-header {
   flex-shrink: 0;
-  min-block-size: 36px;
-  padding-inline: var(--ant-padding-xs);
+  min-block-size: var(--app-sidebar-header-height);
+  padding-inline: var(--app-sidebar-padding);
   border-block-end: 1px solid var(--ant-color-border-secondary);
+}
+
+.studio-sider-filter,
+.studio-sider-body {
+  padding: var(--app-sidebar-padding) var(--app-sidebar-padding) 0;
 }
 
 .studio-sider-filter {
   flex-shrink: 0;
-  padding: var(--ant-padding-xs) var(--ant-padding-xs) 0;
 }
 
 .studio-sider-body {
   flex: 1;
   min-block-size: 0;
   overflow: auto;
-  padding: 4px 4px 0;
 }
 
 .studio-sider button:focus-visible,
@@ -79,9 +81,9 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: var(--studio-rail-width);
+    left: var(--app-sidebar-rail-width);
     z-index: 20;
-    max-width: calc(100vw - var(--studio-rail-width));
+    max-width: calc(100vw - var(--app-sidebar-rail-width));
     background: inherit;
     box-shadow: 3px 0 12px color-mix(in srgb, var(--ant-color-text) 15%, transparent);
   }

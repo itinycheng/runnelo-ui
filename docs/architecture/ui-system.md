@@ -68,8 +68,10 @@ In Studio, the Header, activity rail, explorer, and tab strip share the
 layout background. The activity rail has a divider against its neighboring
 region. The explorer has its own divider against the editor when open.
 Explorer and Search align their title rows with the 36px tab strip.
-The activity rail, settings rail, and panel toggles use the tree's selected
-background and foreground. Selected rail icons inherit that foreground.
+The activity rail, settings rail, and panel toggles use the theme's selection
+colors. Selected rail icons inherit the selection foreground. The definition
+tree uses a soft tint for selection and a neutral fill for hover. Both fills
+start after the branch guides and expand arrow.
 
 The Studio tab strip starts at the editor's left edge and reserves the same
 minimum height with or without open tabs. The active definition tab uses quiet

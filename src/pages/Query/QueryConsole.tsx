@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Card, Drawer, Dropdown, Flex, Grid, Layout, Space, Tag, Tooltip, Typography } from "antd";
@@ -15,7 +16,15 @@ import {
   PlayCircleOutlined,
 } from "@ant-design/icons";
 import CodeEditor from "@/components/CodeEditor";
-import { PAGE_PADDING, SECTION_GAP } from "@/constants/layout";
+import {
+  PAGE_PADDING,
+  SECTION_GAP,
+  SIDEBAR_ICON_SIZE,
+  SIDEBAR_ITEM_INSET,
+  SIDEBAR_ITEM_SIZE,
+  SIDEBAR_RAIL_WIDTH,
+  SIDEBAR_WIDTH,
+} from "@/constants/layout";
 import type { QueryResult } from "@/types/query";
 import ResultPanel from "./ResultPanel";
 import SchemaSidebar from "./SchemaSidebar";
@@ -29,6 +38,15 @@ function formatTime(ts: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/** Collapsed-rail button matching Studio's activity buttons. */
+const COLLAPSED_SCHEMA_BUTTON_STYLE: CSSProperties = {
+  width: SIDEBAR_ITEM_SIZE,
+  height: SIDEBAR_ITEM_SIZE,
+  margin: SIDEBAR_ITEM_INSET,
+  color: "var(--ant-color-text-secondary)",
+  fontSize: SIDEBAR_ICON_SIZE,
+};
 
 export default function QueryConsole() {
   const { t } = useTranslation();
@@ -54,7 +72,7 @@ export default function QueryConsole() {
         <Drawer
           title={t("query.schema")}
           placement="left"
-          width={280}
+          width={Math.min(SIDEBAR_WIDTH, 280)}
           open={schemaOpen}
           onClose={() => setSchemaOpen(false)}
           getContainer={false}
@@ -71,22 +89,25 @@ export default function QueryConsole() {
     <Flex style={{ height: "100%", background: "var(--ant-color-bg-layout)" }} data-testid="query-console">
       <Layout.Sider
         theme="light"
-        width={264}
-        collapsedWidth={44}
+        width={SIDEBAR_WIDTH}
+        collapsedWidth={SIDEBAR_RAIL_WIDTH}
         collapsed={schemaCollapsed}
         collapsible
         trigger={null}
-        style={{ borderRight: "1px solid var(--ant-color-split)", overflow: "hidden" }}
+        style={{
+          background: "var(--ant-color-bg-layout)",
+          borderRight: "1px solid var(--ant-color-border-secondary)",
+          overflow: "hidden",
+        }}
       >
         {schemaCollapsed ? (
           <Tooltip title={t("query.showSchema")} placement="right">
             <Button
               type="text"
-              shape="circle"
               icon={<MenuUnfoldOutlined />}
               aria-label={t("query.showSchema")}
               onClick={() => setSchemaCollapsed(false)}
-              style={{ margin: 8 }}
+              style={COLLAPSED_SCHEMA_BUTTON_STYLE}
             />
           </Tooltip>
         ) : (

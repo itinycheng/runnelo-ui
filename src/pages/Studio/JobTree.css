@@ -1,48 +1,52 @@
+.job-tree-trailing,
+.job-tree-more {
+  width: var(--ant-control-height-sm);
+  height: var(--ant-control-height-sm);
+}
+
 .job-tree-trailing {
   position: relative;
   display: inline-flex;
-  width: 28px;
-  height: 28px;
   flex-shrink: 0;
   margin-inline-end: var(--ant-margin-xs);
 }
 
 .job-tree-trailing-status,
-.job-tree-wrapper .job-tree-more {
+.job-tree-more {
   position: absolute;
   inset: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.job-tree-trailing-status {
+  color: var(--ant-color-text-tertiary);
   transition: opacity 0.15s;
 }
 
-.job-tree-wrapper .job-tree-more {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s;
+.job-tree-more {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--ant-font-size);
+  cursor: pointer;
 }
 
-.job-tree-wrapper .ant-tree-treenode:hover .job-tree-more,
-.job-tree-wrapper .ant-tree-treenode-selected .job-tree-more,
-.job-tree-wrapper .job-tree-more:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
-}
+@media (hover: hover) {
+  .job-tree-more {
+    opacity: 0;
+    pointer-events: none;
+  }
 
-.job-tree-wrapper .ant-tree-treenode:hover .job-tree-trailing-status,
-.job-tree-wrapper .ant-tree-treenode-selected .job-tree-trailing-status,
-.job-tree-wrapper .job-tree-trailing:focus-within .job-tree-trailing-status {
-  opacity: 0;
-  pointer-events: none;
-}
+  .job-tree-wrapper .ant-tree-treenode:is(:hover, .ant-tree-treenode-selected) .job-tree-more,
+  .job-tree-more:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
 
-.job-tree-wrapper .job-tree-more:focus-visible {
-  outline: 2px solid var(--ant-color-primary);
-  outline-offset: -2px;
+  .job-tree-wrapper .ant-tree-treenode:is(:hover, .ant-tree-treenode-selected) .job-tree-trailing-status,
+  .job-tree-trailing:focus-within .job-tree-trailing-status {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 @media (hover: none) {
@@ -52,27 +56,17 @@
   }
 
   .job-tree-trailing-status,
-  .job-tree-wrapper .job-tree-more {
+  .job-tree-more {
     position: static;
   }
 
   .job-tree-trailing-status {
     min-width: 16px;
-    opacity: 1 !important;
-    pointer-events: auto !important;
-  }
-
-  .job-tree-wrapper .job-tree-more {
-    opacity: 1;
-    pointer-events: auto;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .job-tree-wrapper .job-tree-more {
-    transition: none;
-  }
-
+  .job-tree-more,
   .job-tree-trailing-status {
     transition: none;
   }
@@ -84,9 +78,6 @@
 }
 
 .job-tree-wrapper .ant-tree-node-content-wrapper {
-  display: flex !important;
-  align-items: center !important;
-  width: 100%;
   min-width: 0;
 }
 

@@ -13,6 +13,7 @@ import { hasPermission } from "@/utils/permission";
 import { findNodeById } from "@/utils/tree";
 import type { JobTreeNode } from "@/types/job";
 import { TaskIcon } from "@/components/TaskIcon";
+import { SIDEBAR_PADDING } from "@/constants/layout";
 import { LIFECYCLE_STATUS_COLORS } from "@/constants/lifecycleStatusColors";
 import { LIFECYCLE_LABEL_KEY } from "./lifecycle";
 import { RunStatusIcon } from "./RunStatusIcon";
@@ -34,33 +35,27 @@ const ICON_SIZE = 18; // leaf type-icon size
 
 const jobTreeStyles = {
   root: { color: "var(--ant-color-text-secondary)" },
-  itemTitle: { flex: 1, minWidth: 0 },
+  itemTitle: { display: "block" },
 } as const;
 const treeSkeletonProps = {
   active: true,
   title: false,
   paragraph: { rows: 4, width: ["72%", "58%", "66%", "48%"] },
-  style: { padding: "4px 8px" },
+  style: { padding: `4px ${SIDEBAR_PADDING}px` },
 };
 
-/** Tree row height, layered on top of the compact menu theme. */
+/** Explorer row density and interaction colors, alongside the compact menu theme. */
 const jobTreeTheme: ThemeConfig = {
   ...compactMenuTheme,
   components: {
     ...compactMenuTheme.components,
-    Tree: { titleHeight: NODE_ROW_HEIGHT },
+    Tree: {
+      titleHeight: NODE_ROW_HEIGHT,
+      switcherSize: 22,
+      nodeHoverBg: "color-mix(in srgb, var(--ant-color-text) 6%, transparent)",
+      nodeSelectedBg: "color-mix(in srgb, var(--ant-color-primary-bg) 70%, transparent)",
+    },
   },
-};
-
-const moreButtonStyle: React.CSSProperties = {
-  fontSize: 14,
-  width: 28,
-  height: 28,
-  padding: 0,
-  cursor: "pointer",
-  color: "var(--ant-color-text-tertiary)",
-  background: "transparent",
-  border: 0,
 };
 
 function JobTreeNodeIcon({ node }: { node: JobTreeNode }) {
@@ -70,20 +65,22 @@ function JobTreeNodeIcon({ node }: { node: JobTreeNode }) {
   const statusLabel = status ? t(LIFECYCLE_LABEL_KEY[status]) : undefined;
   const typeLabel = node.jobType ? t(`enums.JobType.${node.jobType}`) : type;
   const icon = (
-    <TaskIcon
-      type={type}
-      size={ICON_SIZE}
-      color={status ? LIFECYCLE_STATUS_COLORS[status] : undefined}
-      label={statusLabel ? `${typeLabel} · ${statusLabel}` : typeLabel}
-    />
+    <Flex
+      component="span"
+      align="center"
+      justify="center"
+      flex="none"
+      style={{ width: "var(--ant-control-height-sm)" }}
+    >
+      <TaskIcon
+        type={type}
+        size={ICON_SIZE}
+        color={status ? LIFECYCLE_STATUS_COLORS[status] : undefined}
+        label={statusLabel ? `${typeLabel} · ${statusLabel}` : typeLabel}
+      />
+    </Flex>
   );
-  return statusLabel ? (
-    <Tooltip title={`${t("definitions.schedulingStatus")}: ${statusLabel}`}>
-      <span style={{ display: "inline-flex", width: ICON_SIZE, height: ICON_SIZE }}>{icon}</span>
-    </Tooltip>
-  ) : (
-    icon
-  );
+  return statusLabel ? <Tooltip title={`${t("definitions.schedulingStatus")}: ${statusLabel}`}>{icon}</Tooltip> : icon;
 }
 
 // ---------- node title ----------
@@ -105,17 +102,19 @@ const JobTreeNodeTitle = React.memo(function JobTreeNodeTitle({
   onMore,
 }: JobTreeNodeTitleProps) {
   const { t } = useTranslation();
-  const lastRunLabel =
-    node.kind === "group"
-      ? undefined
-      : `${t("jobStatus.lastRun")}: ${node.status ? t(`jobStatus.${node.status}`) : t("jobStatus.neverRun")}`;
+  const isGroup = node.kind === "group";
+  const lastRunLabel = isGroup
+    ? undefined
+    : `${t("jobStatus.lastRun")}: ${node.status ? t(`jobStatus.${node.status}`) : t("jobStatus.neverRun")}`;
   return (
-    <Flex align="center" justify="space-between" className="job-tree-title">
+    <Flex component="span" align="center">
+      {!isGroup && <JobTreeNodeIcon node={node} />}
       <span
         title={lastRunLabel ? `${displayName} · ${lastRunLabel}` : displayName}
         style={{
           flex: 1,
           minWidth: 0,
+          paddingInlineStart: isGroup ? SIDEBAR_PADDING : undefined,
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
@@ -125,16 +124,11 @@ const JobTreeNodeTitle = React.memo(function JobTreeNodeTitle({
       </span>
       <span className="job-tree-trailing">
         <span className="job-tree-trailing-status">
-          {typeof count === "number" && count > 0 ? (
-            <span style={{ color: "var(--ant-color-text-tertiary)" }}>{count}</span>
-          ) : node.kind !== "group" ? (
-            <RunStatusIcon status={node.status} />
-          ) : null}
+          {typeof count === "number" && count > 0 ? count : !isGroup ? <RunStatusIcon status={node.status} /> : null}
         </span>
         <button
           type="button"
           className="job-tree-more"
-          style={moreButtonStyle}
           aria-label={`${t("common.operation")}: ${displayName}`}
           onClick={(e) => onMore(e, node)}
         >
@@ -359,14 +353,13 @@ function useBuiltTreeData(onMore: (event: React.MouseEvent, node: JobTreeNode) =
         />
       );
       if (node.kind !== "group") {
-        return { key: node.id, title, icon: <JobTreeNodeIcon node={node} />, isLeaf: true };
+        return { key: node.id, title, isLeaf: true };
       }
       // Show the expand arrow before children are fetched; map them once loaded.
       const loaded = loadedGroups.has(node.id) || Boolean(node.children?.length);
       return {
         key: node.id,
         title,
-        icon: undefined,
         isLeaf: false,
         children: loaded ? node.children?.map(buildNode) : undefined,
       };
@@ -453,7 +446,6 @@ export default function JobTree({
           <Tree
             className="job-tree-wrapper"
             styles={jobTreeStyles}
-            showIcon
             showLine
             blockNode
             virtual

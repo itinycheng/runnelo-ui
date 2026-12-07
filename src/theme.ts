@@ -1,5 +1,6 @@
 import { theme as antTheme, type ThemeConfig } from "antd";
 import type { ProLayoutProps } from "@ant-design/pro-components";
+import { SIDEBAR_PADDING } from "@/constants/layout";
 
 export type StudioDarkPreset = "soft-cyan" | "ice-blue";
 export type StudioAppearance = "light" | StudioDarkPreset;
@@ -300,8 +301,8 @@ function createLayoutToken(palette: AppPalette): ProLayoutProps["token"] {
       colorTextMenu: palette.inkSecondary,
       colorTextMenuSelected: palette.accentActive,
       colorBgMenuItemSelected: palette.accentSoft,
-      paddingInlineLayoutMenu: 6,
-      paddingBlockLayoutMenu: 6,
+      paddingInlineLayoutMenu: SIDEBAR_PADDING,
+      paddingBlockLayoutMenu: SIDEBAR_PADDING,
     },
     pageContainer: {
       paddingBlockPageContainerContent: 0,
