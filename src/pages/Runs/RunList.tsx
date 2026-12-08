@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
-import { Alert, Button, Space, Tag, Typography } from "antd";
+import { Alert, Button, Flex, Space, Tag } from "antd";
 import { SettingOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -7,9 +7,9 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ProTable, type ProColumns } from "@ant-design/pro-components";
 import type { FlowRun, FlowRunListParams } from "@/types/run";
 import { getFlowRuns } from "@/api/run";
-import { JOB_FLOW_TYPES, type JobFlowType, type JobType } from "@/constants/enums";
+import { EXECUTION_STATUSES, JOB_FLOW_TYPES, type JobFlowType, type JobType } from "@/constants/enums";
 import { SECTION_GAP } from "@/constants/layout";
-import { getExecStatusOptions, formatDuration, isFlowType } from "./runStatus";
+import { execStatusSemantic, formatDuration, getRunStatusFilter, isFlowType, type RunSemantic } from "./runStatus";
 import { RunStatusTag } from "./RunStatusTag";
 import { RunKillButton } from "./RunKillButton";
 import { useKillFlowRun } from "./useKillFlowRun";
@@ -17,17 +17,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { queryKeys } from "@/api/queryKeys";
 import PageLoadError from "@/components/PageLoadError";
+import "./RunList.css";
 
 type RunType = JobType | JobFlowType;
 
-function toParams(p: Record<string, unknown>): FlowRunListParams {
+function toParams(p: Record<string, unknown>) {
   const range = p.startRange as [string, string] | undefined;
   return {
-    page: (p.current as number) ?? 1,
-    pageSize: (p.pageSize as number) ?? 10,
     name: (p.name as string) || undefined,
     type: (p.type as RunType) || undefined,
-    status: (p.status as FlowRunListParams["status"]) || undefined,
     startFrom: range?.[0],
     startTo: range?.[1],
   };
@@ -36,19 +34,14 @@ function toParams(p: Record<string, unknown>): FlowRunListParams {
 const typeLabel = (type: RunType, t: (key: string) => string) =>
   t(`enums.${isFlowType(type) ? "JobFlowType" : "JobType"}.${type}`);
 
-const buildStatusEnum = (t: TFunction) =>
-  Object.fromEntries(getExecStatusOptions(t).map((o) => [o.value, { text: o.label }]));
-
 const buildTypeEnum = (t: TFunction) =>
   Object.fromEntries([...JOB_FLOW_TYPES.map((v) => [v, { text: t(`enums.JobFlowType.${v}`) }])]);
 
 function useRunsPage(active: boolean, initialStatus?: string, initialType?: string) {
   const workspaceId = useWorkspaceStore((state) => state.currentId);
-  const [params, setParams] = useState<FlowRunListParams>({
-    page: 1,
-    pageSize: 10,
-    status: initialStatus as FlowRunListParams["status"],
-    type: initialType,
+  const [params, setParams] = useState<FlowRunListParams>(() => {
+    const status = EXECUTION_STATUSES.find((value) => value === initialStatus);
+    return { page: 1, pageSize: 10, type: initialType, ...getRunStatusFilter(status && execStatusSemantic(status)) };
   });
   const query = useQuery({
     queryKey: queryKeys.runs.list(workspaceId, params),
@@ -57,10 +50,50 @@ function useRunsPage(active: boolean, initialStatus?: string, initialType?: stri
     queryFn: () => getFlowRuns(params, { suppressErrorToast: true }),
     enabled: workspaceId != null && active,
   });
-  return { params, setParams, query };
+  const status = params.status ?? params.statuses?.[0];
+  return { params, setParams, query, statusGroup: status ? execStatusSemantic(status) : ("all" as const) };
 }
 
 type RunsQuery = ReturnType<typeof useRunsPage>["query"];
+
+type RunStatusChoice = RunSemantic | "all";
+const runStatusOptions = [
+  ["all", "common.all"],
+  ["success", "enums.ExecutionStatus.SUCCESS"],
+  ["failed", "dashboard.failed"],
+  ["running", "enums.ExecutionStatus.RUNNING"],
+  ["waiting", "enums.ExecutionStatus.WAITING"],
+  ["killed", "enums.ExecutionStatus.KILLED"],
+] as const;
+
+function RunListHeading({
+  selected,
+  onChange,
+}: {
+  selected: RunStatusChoice;
+  onChange: (choice: RunStatusChoice) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="runs-list-heading">
+      <h1 className="app-page-title">{t("runs.title")}</h1>
+      <Flex wrap gap={4} role="group" aria-label={t("common.status")} className="runs-status-filter">
+        {runStatusOptions.map(([value, label]) => (
+          <Button
+            key={value}
+            size="small"
+            color={selected === value ? "primary" : "default"}
+            variant={selected === value ? "filled" : "text"}
+            aria-pressed={selected === value}
+            onClick={() => onChange(value)}
+          >
+            {t(label)}
+          </Button>
+        ))}
+      </Flex>
+    </div>
+  );
+}
 
 function isInitialLoadFailed(query: RunsQuery): boolean {
   return query.isError && query.data == null;
@@ -144,8 +177,7 @@ function useRunColumns(openDetail: (id: string) => void, onKill: (id: string) =>
         title: t("common.status"),
         dataIndex: "status",
         width: 110,
-        valueType: "select",
-        valueEnum: buildStatusEnum(t),
+        search: false,
         render: (_, row) => <RunStatusTag status={row.status} />,
       },
       {
@@ -231,16 +263,16 @@ export default function RunList({ active = true }: { active?: boolean }) {
       <RunsRefreshError query={runs.query} />
       <ProTable<FlowRun>
         headerTitle={
-          <Space align="baseline" size={SECTION_GAP}>
-            <h1 className="app-page-title" style={{ margin: 0 }}>
-              {t("runs.title")}
-            </h1>
-            {runs.query.data && (
-              <Typography.Text type="secondary" className="app-meta-text">
-                {t("common.totalCount", { count: runs.query.data.total })}
-              </Typography.Text>
-            )}
-          </Space>
+          <RunListHeading
+            selected={runs.statusGroup}
+            onChange={(choice) =>
+              runs.setParams((current) => ({
+                ...current,
+                page: 1,
+                ...getRunStatusFilter(choice === "all" ? undefined : choice),
+              }))
+            }
+          />
         }
         rowKey="id"
         columns={columns}
@@ -248,6 +280,7 @@ export default function RunList({ active = true }: { active?: boolean }) {
         loading={runs.query.isFetching && !isInitialLoadFailed(runs.query)}
         locale={runsTableLocale(runs.query, t)}
         search={{ filterType: "light" }}
+        toolbar={{ className: "runs-list-toolbar" }}
         options={runTableOptions(t)}
         columnsState={{
           persistenceKey: "runnelo-runs-columns-v1",
@@ -262,7 +295,6 @@ export default function RunList({ active = true }: { active?: boolean }) {
         scroll={{ x: "max-content" }}
         form={{
           initialValues: {
-            status: searchParams.get("status") ?? undefined,
             type: searchParams.get("type") ?? undefined,
           },
         }}
@@ -272,9 +304,9 @@ export default function RunList({ active = true }: { active?: boolean }) {
           </Button>,
         ]}
         onSubmit={(values) => {
-          runs.setParams((current) => toParams({ ...values, current: 1, pageSize: current.pageSize }));
+          runs.setParams((current) => ({ ...current, page: 1, ...toParams(values) }));
         }}
-        onReset={() => runs.setParams({ page: 1, pageSize: runs.params.pageSize })}
+        onReset={() => runs.setParams((current) => ({ ...current, page: 1, ...toParams({}) }))}
         pagination={{
           current: runs.params.page,
           pageSize: runs.params.pageSize,

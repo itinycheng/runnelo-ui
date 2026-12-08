@@ -1,4 +1,3 @@
-import type { TFunction } from "i18next";
 import {
   EXECUTION_STATUSES,
   JOB_FLOW_TYPES,
@@ -42,8 +41,12 @@ export function getExecStatusColor(s: ExecutionStatus): string {
   return executionStatusTagColor(s);
 }
 
-export function getExecStatusOptions(t: TFunction) {
-  return EXECUTION_STATUSES.map((value) => ({ value, label: t(`enums.ExecutionStatus.${value}`) }));
+export function getRunStatusFilter(group?: RunSemantic) {
+  const matches = EXECUTION_STATUSES.filter((status) => execStatusSemantic(status) === group);
+  return {
+    status: matches.length === 1 ? matches[0] : undefined,
+    statuses: matches.length > 1 ? matches : undefined,
+  };
 }
 
 export const execIsRunning = (s: ExecutionStatus): boolean =>

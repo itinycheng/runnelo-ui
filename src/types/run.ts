@@ -73,7 +73,7 @@ export interface FlowRunListParams {
   name?: string;
   type?: string;
   status?: ExecutionStatus;
-  /** Match any status in this set (sent as a CSV query param). Takes precedence over `status` server-side when both are considered. */
+  /** Match any of these statuses. The legacy adapter queries each status separately. */
   statuses?: ExecutionStatus[];
   startFrom?: string;
   startTo?: string;

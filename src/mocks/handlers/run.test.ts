@@ -26,10 +26,14 @@ describe("jobFlowRun endpoints", () => {
     const composite = all.data.find((r) => r.type === "JOB_FLOW")!;
     expect((await getFlowRunDetail(composite.id)).nodes.length).toBeGreaterThan(1);
   });
-  it("filters by statuses (CSV bucket, e.g. dashboard failed panel)", async () => {
-    const res = await getFlowRuns({ page: 1, pageSize: 50, statuses: ["FAILURE", "ERROR"] });
-    expect(res.data.length).toBeGreaterThan(0);
-    expect(res.data.every((r) => r.status === "FAILURE" || r.status === "ERROR")).toBe(true);
+  it("merges status groups across pages and reports the whole group's total", async () => {
+    const all = await getFlowRuns({ page: 1, pageSize: 50 });
+    const statuses = ["FAILURE", "ERROR", "ABNORMAL", "EXPECTED_FAILURE", "NOT_EXIST"] as const;
+    const matches = all.data.filter((r) => statuses.some((status) => status === r.status));
+    expect(matches.length).toBeGreaterThan(2);
+    const page = await getFlowRuns({ page: 2, pageSize: 1, statuses: [...statuses] });
+    expect(page.data.map((run) => run.id)).toEqual([matches[1].id]);
+    expect(page.total).toBe(matches.length);
   });
   it("kill sets status KILLED", async () => {
     const all = await getFlowRuns({ page: 1, pageSize: 50 });

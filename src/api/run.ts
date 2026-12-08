@@ -41,6 +41,12 @@ function clientFilter(items: FlowRun[], params: FlowRunListParams): FlowRun[] {
   );
 }
 
+function newestRunFirst(a: FlowRun, b: FlowRun): number {
+  // Legacy pages sort by numeric execution ID. Mock runs use prefixed IDs and sort by start time.
+  if (/^\d+$/.test(a.id) && /^\d+$/.test(b.id)) return b.id.localeCompare(a.id, undefined, { numeric: true });
+  return b.startTime.localeCompare(a.startTime) || b.id.localeCompare(a.id);
+}
+
 /** Unified list of top-level runs (single-task + composite flow) from `/jobFlowRun/page`. */
 export function getFlowRuns(
   params: FlowRunListParams,
@@ -48,20 +54,15 @@ export function getFlowRuns(
 ): Promise<PaginatedResponse<FlowRun>> {
   const statuses = params.statuses?.length ? params.statuses : undefined;
   if (statuses && statuses.length > 1) {
-    // The legacy controller accepts only one `status`. Fan out the small
-    // semantic buckets used by the dashboard, then merge them for the UI.
-    return Promise.all(statuses.map((status) => getLegacyFlowRunPage({ ...params, page: 1 }, status, options))).then(
+    // Fetch the prefix required for this page from each status before merging the results.
+    const mergedPage = { ...params, page: 1, pageSize: params.page * params.pageSize };
+    return Promise.all([...new Set(statuses)].map((status) => getLegacyFlowRunPage(mergedPage, status, options))).then(
       (pages) => {
-        const all = clientFilter(
-          pages
-            .flatMap((page) => page.records.map(adaptFlowRun))
-            .sort((a, b) => b.startTime.localeCompare(a.startTime)),
-          params,
-        );
+        const all = clientFilter(pages.flatMap((page) => page.records.map(adaptFlowRun)).sort(newestRunFirst), params);
         const start = (params.page - 1) * params.pageSize;
         return {
           data: all.slice(start, start + params.pageSize),
-          total: all.length,
+          total: params.flowId || params.type ? all.length : pages.reduce((total, page) => total + page.total, 0),
           page: params.page,
           pageSize: params.pageSize,
         };

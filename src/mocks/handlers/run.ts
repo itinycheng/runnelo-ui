@@ -183,7 +183,7 @@ const mockFlowRuns: Array<FlowRunDetail & { workspaceId?: string | null }> = [
   ...Array.from({ length: 28 }, (_, i) =>
     makeFlowRun(faker.helpers.arrayElement(JOB_TYPES), SINGLE_FLOW_IDS[i % SINGLE_FLOW_IDS.length]),
   ),
-].sort((a, b) => b.startTime.localeCompare(a.startTime));
+].sort((a, b) => b.startTime.localeCompare(a.startTime) || b.id.localeCompare(a.id));
 
 let nextRunId = Date.now();
 
