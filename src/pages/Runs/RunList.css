@@ -1,3 +1,7 @@
+.runs-list {
+  container: runs-list / inline-size;
+}
+
 /* Keep the status choices at the start and move the right-hand controls as a group. */
 .runs-list-toolbar .ant-pro-table-list-toolbar-container {
   flex-flow: row wrap;
@@ -14,8 +18,7 @@
     .ant-pro-table-search,
     .ant-pro-form,
     .ant-pro-form-light-filter,
-    .ant-pro-form-light-filter-container,
-    .runs-list-heading
+    .ant-pro-form-light-filter-container
   ) {
   display: contents;
 }
@@ -39,4 +42,14 @@
   border: 1px solid var(--ant-color-border-secondary);
   border-radius: var(--ant-border-radius);
   background: var(--ant-color-fill-quaternary);
+}
+/* Let every column scroll when there is little room between the fixed columns. */
+@container runs-list (max-width: 600px) {
+  .runs-list .ant-table-cell.ant-table-cell-fix {
+    position: static;
+  }
+
+  .runs-list .ant-table-cell.ant-table-cell-fix::after {
+    box-shadow: none;
+  }
 }

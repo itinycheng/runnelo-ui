@@ -24,7 +24,8 @@ are available through their permission-guarded direct routes.
 In Runs, the page title and status groups align to the left. The start
 time, name, and type filters share the right side with refresh and
 column settings. On narrow screens, the right-hand controls wrap and
-keep their right alignment. Each row shows its exact execution status.
+keep their right alignment, and the table columns scroll together.
+Each row shows its exact execution status.
 
 Opening Admin lands on Overview, which shows counts, a Worker preview, and
 configuration totals from the page APIs the user has permission to access.

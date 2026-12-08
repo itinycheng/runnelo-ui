@@ -75,7 +75,7 @@ function RunListHeading({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="runs-list-heading">
+    <>
       <h1 className="app-page-title">{t("runs.title")}</h1>
       <Flex wrap gap={4} role="group" aria-label={t("common.status")} className="runs-status-filter">
         {runStatusOptions.map(([value, label]) => (
@@ -91,7 +91,7 @@ function RunListHeading({
           </Button>
         ))}
       </Flex>
-    </div>
+    </>
   );
 }
 
@@ -259,7 +259,7 @@ export default function RunList({ active = true }: { active?: boolean }) {
   const columns = useRunColumns(openDetail, onKill);
 
   return (
-    <div data-testid="run-list">
+    <div className="runs-list" data-testid="run-list">
       <RunsRefreshError query={runs.query} />
       <ProTable<FlowRun>
         headerTitle={
