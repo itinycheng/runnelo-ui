@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { message } from "antd";
-import { format } from "sql-formatter";
 import type { CodeEditorHandle } from "@/components/CodeEditor";
 import { getDataSources } from "@/api/admin";
 import { execQuery } from "@/api/query";
@@ -66,10 +65,12 @@ export function useQueryConsole() {
     }
   };
 
-  const formatSql = () => {
+  const formatSql = async () => {
     if (!sql.trim()) return;
     try {
-      setSql(format(sql, { language: "sql" }));
+      const formatter = await import("@/lib/sqlFormatter");
+      const formatted = formatter.formatSql(sql, "sql");
+      setSql((current) => (current === sql ? formatted : current));
     } catch {
       message.warning(t("query.formatFailed"));
     }
@@ -103,7 +104,7 @@ export function useQueryConsole() {
     result: (execution.data as QueryResult | undefined) ?? null,
     history,
     run: () => void run(),
-    formatSql,
+    formatSql: () => void formatSql(),
     clear,
     pickHistory,
     exportCsv,

@@ -1,6 +1,9 @@
+import { lazy, Suspense } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import RunDetail from "./RunDetail";
+import Loading from "@/components/Loading";
 import RunList from "./RunList";
+
+const RunDetail = lazy(() => import("./RunDetail"));
 
 export default function RunsPage() {
   const { runId } = useParams();
@@ -12,7 +15,11 @@ export default function RunsPage() {
       <div hidden={runId != null}>
         <RunList key={search} active={runId == null} />
       </div>
-      {runId && <RunDetail key={runId} runId={runId} backTo={{ pathname: "/runs", search }} />}
+      {runId && (
+        <Suspense fallback={<Loading />}>
+          <RunDetail key={runId} runId={runId} backTo={{ pathname: "/runs", search }} />
+        </Suspense>
+      )}
     </>
   );
 }

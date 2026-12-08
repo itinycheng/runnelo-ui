@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { Alert, Button, Descriptions, Flex, Tag } from "antd";
 import { Link, useLocation, useNavigate, type To } from "react-router-dom";
@@ -15,10 +15,11 @@ import { RunStatusTag } from "./RunStatusTag";
 import { RunKillButton } from "./RunKillButton";
 import { useKillFlowRun } from "./useKillFlowRun";
 import { RunTaskDetail } from "./RunTaskDetail";
-import { WorkflowRunDetail } from "./WorkflowRunDetail";
 import { formatDuration, isFlowType } from "./runStatus";
 import { formatRunTime, isSingleTaskRun } from "./runDetails";
 import "./RunDetail.css";
+
+const WorkflowRunDetail = lazy(() => import("./WorkflowRunDetail"));
 
 function RunOverview({
   run,
@@ -72,7 +73,11 @@ function RunOverview({
 
 function RunContent({ run }: { run: FlowRunDetail }) {
   if (isSingleTaskRun(run)) return <RunTaskDetail task={run.nodes[0]} />;
-  return <WorkflowRunDetail run={run} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <WorkflowRunDetail run={run} />
+    </Suspense>
+  );
 }
 
 export default function RunDetail({ runId, backTo }: { runId: string; backTo: To }) {

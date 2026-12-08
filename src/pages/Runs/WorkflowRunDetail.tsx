@@ -7,7 +7,7 @@ import { RunTaskDetail } from "./RunTaskDetail";
 import { RunTimeline } from "./RunExecutionTimeline";
 import { getRunTasks } from "./runDetails";
 
-export function WorkflowRunDetail({ run }: { run: FlowRunDetail }) {
+export default function WorkflowRunDetail({ run }: { run: FlowRunDetail }) {
   const { t } = useTranslation();
   const [view, setView] = useState("graph");
   const [taskId, setTaskId] = useState<string>();

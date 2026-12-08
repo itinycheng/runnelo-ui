@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormInstance } from "antd";
-import { format as formatSql, type SqlLanguage } from "sql-formatter";
+import type { SqlDialect } from "@/lib/sqlFormatter";
 import type { JobInfo } from "@/types/entities";
 
 async function formatShell(code: string) {
@@ -10,7 +10,7 @@ async function formatShell(code: string) {
 
 export function useTaskCodeFormatter(
   form: Pick<FormInstance<JobInfo>, "getFieldValue" | "setFieldValue">,
-  sqlDialect: SqlLanguage | undefined,
+  dialect: SqlDialect | "shell" | undefined,
   onFormatted: () => void,
   onError: () => void,
 ) {
@@ -26,17 +26,17 @@ export function useTaskCodeFormatter(
 
   const formatCode = async () => {
     const code = form.getFieldValue("subject");
-    if (formatting || typeof code !== "string" || !code.trim()) return;
+    if (!dialect || formatting || typeof code !== "string" || !code.trim()) return;
     const draft = { id: form.getFieldValue("id"), type: form.getFieldValue("type"), subject: code };
     setFormatting(true);
     try {
-      const formatted = sqlDialect
-        ? formatSql(code, {
-            language: sqlDialect,
-            keywordCase: "upper",
-            paramTypes: { named: [":"], custom: [{ regex: String.raw`\$\{[^}]+\}` }] },
-          })
-        : await formatShell(code);
+      const formatted =
+        dialect === "shell"
+          ? await formatShell(code)
+          : (await import("@/lib/sqlFormatter")).formatSql(code, dialect, {
+              keywordCase: "upper",
+              paramTypes: { named: [":"], custom: [{ regex: String.raw`\$\{[^}]+\}` }] },
+            });
       const current = Object.entries(draft).every(([field, value]) => form.getFieldValue(field) === value);
       if (!mounted.current || !current || formatted === code) return;
 
@@ -49,5 +49,5 @@ export function useTaskCodeFormatter(
     }
   };
 
-  return { formatCode, formatting };
+  return { canFormat: Boolean(dialect), formatCode, formatting };
 }

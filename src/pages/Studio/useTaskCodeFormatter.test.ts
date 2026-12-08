@@ -19,7 +19,7 @@ it("keeps a Shell draft edited while formatting is in progress", async () => {
   );
   const onFormatted = vi.fn();
   const onError = vi.fn();
-  const { result } = renderHook(() => useTaskCodeFormatter(form, undefined, onFormatted, onError));
+  const { result } = renderHook(() => useTaskCodeFormatter(form, "shell", onFormatted, onError));
 
   let formatting!: Promise<void>;
   act(() => {

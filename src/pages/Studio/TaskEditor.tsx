@@ -3,7 +3,7 @@ import { Button, Empty, Flex, Form, Input, Typography, message } from "antd";
 import type { FormInstance } from "antd";
 import { CloseOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import type { SqlLanguage } from "sql-formatter";
+import type { SqlDialect } from "@/lib/sqlFormatter";
 import CodeEditor from "@/components/CodeEditor";
 import { KeyValueEditor } from "@/components/form";
 import { JOB_TYPE_DBTYPE, type JobType } from "@/constants/enums";
@@ -21,7 +21,7 @@ import { useTaskCodeFormatter } from "./useTaskCodeFormatter";
 import { nodeChangeId, useTrackTabChange } from "./studioTabChanges";
 import "./TaskEditor.css";
 
-const sqlDialects: Partial<Record<JobType, SqlLanguage>> = {
+const sqlDialects: Partial<Record<JobType, SqlDialect>> = {
   MYSQL_SQL: "mysql",
   HIVE_SQL: "hive",
   CLICKHOUSE_SQL: "clickhouse",
@@ -164,7 +164,8 @@ function useTaskEditor(props: TaskEditorProps) {
   const taskType = Form.useWatch("type", form) ?? shared.initialValues?.type;
   const sqlDialect = taskType && sqlDialects[taskType];
 
-  const formatter = useTaskCodeFormatter(form, sqlDialect, shared.publish, () => {
+  const formatDialect = sqlDialect ?? (taskType === "SHELL" ? "shell" : undefined);
+  const formatter = useTaskCodeFormatter(form, formatDialect, shared.publish, () => {
     void messageApi.warning(t(sqlDialect ? "query.formatFailed" : "taskEditor.formatShellFailed"));
   });
 
@@ -229,6 +230,7 @@ export default function TaskEditor(props: TaskEditorProps) {
     taskType,
     sqlDialect,
     contextHolder,
+    canFormat,
     formatCode,
     formatting,
     publish,
@@ -257,7 +259,7 @@ export default function TaskEditor(props: TaskEditorProps) {
         action={state.toolbarActions}
         panel={visiblePanel}
         panelId={`${id}-side`}
-        onFormat={() => void formatCode()}
+        onFormat={canFormat ? () => void formatCode() : undefined}
         formatting={formatting}
         onPanel={togglePanel}
       />

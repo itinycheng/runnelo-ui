@@ -20,7 +20,7 @@ interface TaskEditorToolbarProps {
   action: TaskActionsProps;
   panel: TaskEditorPanel | null;
   panelId: string;
-  onFormat: () => void;
+  onFormat?: () => void;
   formatting: boolean;
   onPanel: (panel: TaskEditorPanel) => void;
 }
@@ -128,11 +128,13 @@ export function TaskEditorToolbar({
         <TaskActions action={action} dirty={dirty} />
         {hasCode && (
           <Flex align="center" gap={2}>
-            <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.formatHint")}>
-              <Button type="text" icon={<AlignLeftOutlined aria-hidden />} loading={formatting} onClick={onFormat}>
-                {t("taskEditor.formatCode")}
-              </Button>
-            </Tooltip>
+            {onFormat && (
+              <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.formatHint")}>
+                <Button type="text" icon={<AlignLeftOutlined aria-hidden />} loading={formatting} onClick={onFormat}>
+                  {t("taskEditor.formatCode")}
+                </Button>
+              </Tooltip>
+            )}
             <Tooltip trigger={["hover", "focus"]} title={t("taskEditor.reviewHint")}>
               <Button
                 type="text"

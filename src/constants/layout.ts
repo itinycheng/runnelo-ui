@@ -15,7 +15,7 @@ export const SECTION_GAP = 12;
  * sidebar. Pages with an icon rail include it in this width so content starts
  * at the same x position everywhere.
  */
-export const SIDEBAR_WIDTH = 330;
+export const SIDEBAR_WIDTH = 320;
 
 /** Width of an icon-only rail: Studio's activity bar and collapsed sidebars. */
 export const SIDEBAR_RAIL_WIDTH = 56;
