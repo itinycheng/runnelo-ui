@@ -5,9 +5,8 @@ import { EyeInvisibleOutlined, EyeOutlined, LockOutlined, UserOutlined } from "@
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/authStore";
 import { getLoginConfig } from "@/api/auth";
-import { STORAGE_KEYS } from "@/constants/storage";
 import BrandLogo from "@/components/BrandLogo";
-import { addReauthentication, readSsoCallback, safeReturnTo } from "./sso";
+import { addReauthentication, consumeReturnTo, readSsoCallback, rememberReturnTo, safeReturnTo } from "./sso";
 import { localLoginErrorMessage } from "./loginError";
 import LoginBackground from "./LoginBackground";
 import { loginCardStyle, loginPageStyle } from "./Login.styles";
@@ -122,9 +121,7 @@ function useLoginBootstrap() {
       window.history.replaceState(null, "", window.location.pathname + window.location.hash);
       void loginSso(callback)
         .then(() => {
-          const returnTo = safeReturnTo(sessionStorage.getItem(STORAGE_KEYS.authReturnTo));
-          sessionStorage.removeItem(STORAGE_KEYS.authReturnTo);
-          void navigate(returnTo, { replace: true });
+          void navigate(consumeReturnTo(), { replace: true });
         })
         .catch(() => void navigate("/login?ssoFailed=1", { replace: true }))
         .finally(() => setLoading(false));
@@ -157,10 +154,6 @@ export default function Login() {
   const { t } = useTranslation();
   const { loading, setLoading, configLoading, authType, ssoLoginUrl, login, navigate, returnTo } = useLoginBootstrap();
 
-  const rememberReturnTo = () => {
-    sessionStorage.setItem(STORAGE_KEYS.authReturnTo, returnTo);
-  };
-
   const handleSubmit = async (values: LoginFormValues) => {
     setLoading(true);
     try {
@@ -191,7 +184,7 @@ export default function Login() {
         ) : authType === "LOCAL" ? (
           <LocalLoginForm form={form} onFinish={handleSubmit} loading={loading} />
         ) : (
-          <SsoLoginPanel ssoLoginUrl={ssoLoginUrl} onRedirect={rememberReturnTo} />
+          <SsoLoginPanel ssoLoginUrl={ssoLoginUrl} onRedirect={() => rememberReturnTo(returnTo)} />
         )}
       </Card>
     </Flex>
