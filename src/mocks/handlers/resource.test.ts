@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { File as NodeFile } from "node:buffer";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { setupServer } from "msw/node";
 import { resourceHandlers } from "@/mocks/handlers/resource";
 import {
@@ -77,9 +78,15 @@ describe("resource /resource/* endpoints", () => {
     // (reproduced even with a bare `fetch()` call, independent of this app's code), so we
     // don't assert the exact filename here — only that a FILE resource lands under `folder`.
     const file = new File(["x"], "lib.jar");
-    const uploaded = await uploadResource(file, folder);
-    expect(uploaded.type).toBe("FILE");
-    const inFolder = await getResources({ pid: folder, page: 1, pageSize: 50 });
-    expect(inFolder.data.some((r) => r.id === uploaded.id && r.type === "FILE")).toBe(true);
+    // Node's multipart parser constructs File via the global and expects its own implementation.
+    vi.stubGlobal("File", NodeFile);
+    try {
+      const uploaded = await uploadResource(file, folder);
+      expect(uploaded.type).toBe("FILE");
+      const inFolder = await getResources({ pid: folder, page: 1, pageSize: 50 });
+      expect(inFolder.data.some((r) => r.id === uploaded.id && r.type === "FILE")).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

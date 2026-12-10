@@ -15,7 +15,9 @@ async function request(path, init = {}) {
   });
   const body = await response.json();
   if (!response.ok || body?.code !== 0) {
-    throw new Error(`${init.method || "GET"} ${path}: HTTP ${response.status}, code=${body?.code}, ${body?.desc || "unknown error"}`);
+    throw new Error(
+      `${init.method || "GET"} ${path}: HTTP ${response.status}, code=${body?.code}, ${body?.desc || "unknown error"}`,
+    );
   }
   return body.data;
 }

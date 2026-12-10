@@ -1,4 +1,3 @@
-import { isNonEmptyString } from "@/utils/isNonEmptyString";
 /**
  * Central runtime configuration.
  *
@@ -15,25 +14,16 @@ export const APP = {
 /** HTTP client configuration (see src/utils/request.ts). */
 export const API = {
   /** Base URL prepended to every request. */
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? "",
+  baseURL: __API_BASE_URL__,
   /** Request timeout in milliseconds. */
-  timeout: Number(import.meta.env.VITE_API_TIMEOUT) || 30_000,
+  timeout: __API_TIMEOUT__,
 } as const;
 
-/**
- * How the app talks to its API:
- * - "mock"   — in-browser MSW mocks, no backend (development only)
- * - "proxy"  — dev server proxies VITE_API_BASE_URL to VITE_API_PROXY (real backend)
- * - "direct" — call VITE_API_BASE_URL directly (staging / production)
- */
-const configuredApiMode = import.meta.env.VITE_API_MODE;
-export const API_MODE = isNonEmptyString(configuredApiMode) ? configuredApiMode : "mock";
+/** Whether the selected environment enables the MSW mock server. */
+export const ENABLE_MOCK = __ENABLE_MOCK__;
 
-/** Whether to start MSW request mocking (development only). Active only in "mock" mode. */
-export const ENABLE_MOCK = API_MODE === "mock";
-
-/** Definition groups are enabled for the current development mock. */
-export const USE_MOCK_DEFINITION_GROUPS = import.meta.env.DEV && ENABLE_MOCK;
+/** Definition groups are implemented by the MSW mock server. */
+export const USE_MOCK_DEFINITION_GROUPS = ENABLE_MOCK;
 
 export function getConfiguredEnvironmentIdentity() {
   const label = import.meta.env.VITE_ENV_LABEL?.trim() ?? "";

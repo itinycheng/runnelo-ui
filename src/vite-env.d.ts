@@ -3,15 +3,15 @@
 declare const __APP_NAME__: string;
 declare const __APP_VERSION__: string;
 
+declare const __API_BASE_URL__: string;
+declare const __API_TIMEOUT__: number;
+declare const __ENABLE_MOCK__: boolean;
+
+interface ViteTypeOptions {
+  strictImportMetaEnv: unknown;
+}
+
 interface ImportMetaEnv {
-  /** Base URL prepended to every API request. */
-  readonly VITE_API_BASE_URL?: string;
-  /** HTTP request timeout in milliseconds (parsed as a number). */
-  readonly VITE_API_TIMEOUT: string;
-  /** How the app talks to its API: MSW mocks / dev proxy / direct calls. */
-  readonly VITE_API_MODE?: "mock" | "proxy" | "direct";
-  /** Backend origin to proxy API calls to when VITE_API_MODE=proxy (dev only). */
-  readonly VITE_API_PROXY: string;
   /** Optional per-mode environment marker settings. */
   readonly VITE_ENV_LABEL?: string;
   readonly VITE_ENV_COLOR?: string;

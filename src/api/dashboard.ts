@@ -41,7 +41,7 @@ export function getStats(): Promise<DashboardStats> {
 }
 
 export function getTrend(range: string): Promise<TrendDataPoint[]> {
-  if (import.meta.env.DEV && ENABLE_MOCK) {
+  if (ENABLE_MOCK) {
     return http.get<TrendDataPoint[]>("/dashboard/trend", { params: { range } });
   }
   // The deployed backend provides aggregate status counts but no daily trend

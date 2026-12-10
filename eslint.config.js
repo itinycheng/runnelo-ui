@@ -10,6 +10,11 @@ import { defineConfig, globalIgnores } from "eslint/config";
 export default defineConfig([
   globalIgnores(["dist", "public/mockServiceWorker.js"]),
   {
+    files: ["eslint.config.js", "scripts/**/*.mjs"],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ["**/*.{ts,tsx}"],
     extends: [
       js.configs.recommended,
@@ -38,20 +43,14 @@ export default defineConfig([
     },
     rules: {
       // TypeScript rules
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
-      ],
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/strict-boolean-expressions": "error",
       // antd handlers (onFinish/onConfirm/onClick on Buttons) routinely
       // accept async functions — skip JSX attribute checks to avoid
       // wrapping every async handler. Still flags non-attribute misuse
       // (e.g. async functions assigned to void-returning store actions).
-      "@typescript-eslint/no-misused-promises": [
-        "error",
-        { checksVoidReturn: { attributes: false } },
-      ],
+      "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
 
       // React rules
       "react-hooks/exhaustive-deps": "error",
@@ -62,23 +61,14 @@ export default defineConfig([
       "react/jsx-no-constructed-context-values": "error",
       "react/self-closing-comp": "warn",
       "react/jsx-no-target-blank": "error",
-      "react/jsx-curly-brace-presence": [
-        "warn",
-        { props: "never", children: "never" },
-      ],
+      "react/jsx-curly-brace-presence": ["warn", { props: "never", children: "never" }],
       "react/jsx-max-depth": ["error", { max: 5 }],
 
       // Code size & complexity guardrails. New code that exceeds these
       // limits should be refactored or, in rare justified cases, given
       // a per-file override below.
-      "max-lines": [
-        "error",
-        { max: 500, skipBlankLines: true, skipComments: true },
-      ],
-      "max-lines-per-function": [
-        "error",
-        { max: 80, skipBlankLines: true, skipComments: true, IIFEs: true },
-      ],
+      "max-lines": ["error", { max: 500, skipBlankLines: true, skipComments: true }],
+      "max-lines-per-function": ["error", { max: 80, skipBlankLines: true, skipComments: true, IIFEs: true }],
       complexity: ["error", { max: 12 }],
       "max-depth": ["error", 4],
       "max-params": ["error", 4],

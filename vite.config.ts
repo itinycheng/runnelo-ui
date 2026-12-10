@@ -1,40 +1,26 @@
-import { defineConfig, loadEnv } from "vite";
-import react from "@vitejs/plugin-react";
-import path from "path";
-import pkg from "./package.json";
-import { isNonEmptyString } from "./src/utils/isNonEmptyString";
+import { defineConfig } from "vite";
+import { readApiEnvironment, sharedViteOptions } from "./vite.shared";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, import.meta.dirname, "");
-  const apiBase = (isNonEmptyString(env["VITE_API_BASE_URL"]) ? env["VITE_API_BASE_URL"] : "/api");
-  // Only proxy when explicitly in "proxy" mode and a target is given.
-  const proxyTarget = env["VITE_API_MODE"] === "proxy" ? env["VITE_API_PROXY"] : "";
+  const api = readApiEnvironment(mode);
+  const shared = sharedViteOptions(api);
+  if (api.mode !== "proxy") return shared;
 
   return {
-    define: {
-      __APP_NAME__: JSON.stringify(pkg.appTitle),
-      __APP_VERSION__: JSON.stringify(pkg.version),
-    },
-    plugins: [react()],
-    resolve: {
-      alias: {
-        "@": path.resolve(import.meta.dirname, "./src"),
+    ...shared,
+    server: {
+      proxy: {
+        [api.baseURL]: {
+          target: api.proxyTarget,
+          changeOrigin: true,
+          // Strip the frontend prefix while keeping a slash before the path or query.
+          rewrite: (requestPath: string) => {
+            const path = requestPath.slice(api.baseURL.length);
+            return path.startsWith("/") ? path : `/${path}`;
+          },
+        },
       },
     },
-    // In "proxy" mode, forward API calls to a real backend in dev (mocks are off — see src/config).
-    ...(isNonEmptyString(proxyTarget)
-      ? { server: {
-          proxy: {
-            // Strip the development-only API prefix when forwarding requests.
-            // Revisit this mapping against the new backend contract.
-            [apiBase]: {
-              target: proxyTarget,
-              changeOrigin: true,
-              rewrite: (requestPath) => requestPath.slice(apiBase.length) || "/",
-            },
-          },
-        } }
-      : {}),
   };
 });

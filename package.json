@@ -7,7 +7,7 @@
   "license": "MIT",
   "author": "chenglong.wang",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=26.0.0"
   },
   "type": "module",
   "scripts": {
@@ -18,11 +18,11 @@
     "build:prod": "tsc -b && vite build --mode production",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\"",
-    "fix": "prettier --write \"src/**/*.{ts,tsx,css,json}\" && eslint . --fix",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\" \"scripts/**/*.mjs\" \"{eslint.config.js,tsconfig.json,package.json,vite*.ts}\" \".github/workflows/*.{yml,yaml}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\" \"scripts/**/*.mjs\" \"{eslint.config.js,tsconfig.json,package.json,vite*.ts}\" \".github/workflows/*.{yml,yaml}\"",
+    "fix": "npm run format && npm run lint:fix",
     "spell": "cspell \"src/**/*.{ts,tsx}\" \"*.{md,json}\" --no-progress",
-    "preview": "vite preview --mode production",
+    "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:backend": "node scripts/backend-smoke.mjs",
@@ -39,8 +39,8 @@
     "@tanstack/react-query": "^5.104.0",
     "@xyflow/react": "^12.10.1",
     "antd": "^6.3.3",
-    "axios": "1.20.0",
-    "i18next": "^25.10.3",
+    "axios": "1.21.0",
+    "i18next": "26.3.4",
     "monaco-editor": "^0.57.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -57,7 +57,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
-    "@types/node": "^25.2.1",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.0.3",
@@ -74,8 +74,8 @@
     "prettier": "^3.8.1",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.54.0",
-    "vite": "^8.1.3",
-    "vitest": "5.0.3"
+    "vite": "8.1.7",
+    "vitest": "5.0.5"
   },
   "overrides": {
     "monaco-editor": {

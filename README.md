@@ -20,7 +20,19 @@ they do not define the future backend API.
 
 ## Quick start
 
-Use Node.js **22.12 or later** and npm:
+Use Node.js **26** and its bundled npm. If you use mise, install Node.js and
+the project dependencies from the project root.
+
+```bash
+mise install
+mise exec -- npm ci
+```
+
+Without mise shell activation, prefix the npm commands below with
+`mise exec --`, as in `mise exec -- npm run dev`.
+
+If Node.js 26 is already active in your shell, install the dependencies
+directly.
 
 ```bash
 npm ci
@@ -52,10 +64,18 @@ the UI reaches the API.
 | `npm run build:prod` | `production` | [.env.production](.env.production) |
 | `npm run preview` | `production` | [.env.production](.env.production) |
 
-`npm run preview` serves the existing build in `dist`. The bundle keeps the
-client-side values from the build command that produced it.
+Each build uses the API mode configured in its environment file. For example,
+`npm run build:dev && npm run preview` previews a development build with the
+settings from `.env.development`, including MSW when `VITE_API_MODE=mock`.
 
-See [.env.example](.env.example) for the list of supported variables.
+`npm run preview` serves the existing build in `dist`. The bundle keeps the
+client-side values from its original build mode. To use Vite's development
+proxy settings when previewing a build, pass the matching Vite mode with
+`npm run preview -- --mode development`.
+
+See [.env.example](.env.example) for the supported variables. Vite validates
+the API mode and request timeout before starting or building. Proxy mode
+requires an HTTP or HTTPS backend URL.
 
 ## How it fits together
 
@@ -80,9 +100,9 @@ Staging and production request settings remain provisional until integration.
 | `npm run lint`             | Check source with ESLint.                        |
 | `npm test`                 | Run the Vitest suite once.                       |
 | `npm run build:prod`       | Type-check and create the production build.      |
-| `npm run format:check`     | Check source formatting without rewriting files. |
+| `npm run format:check`     | Check source, scripts, and tool configuration formatting. |
 
-GitHub CI runs `npm ci`, lint, tests, and the production build on pull requests
+GitHub CI runs `npm ci`, formatting checks, lint, tests, and the production build on pull requests
 and pushes to `main` or `master`. Run `npm run format:check` locally as part of
 the agent workflow; it is not in CI.
 
