@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { JobTreeNode, WorkflowLifecycleStatus } from "@/types/job";
 import type { JobInfo, JobFlow } from "@/types/entities";
-import { findNodeById, updateNodeById, removeNodeById, insertChild, collectSubtreeIds } from "@/utils/tree";
+import { findNodeById, updateNodeById, removeTreeNodeWithCount, insertChild, collectSubtreeIds } from "@/utils/tree";
 import {
   getJobGroups,
   getJobsByGroup,
@@ -31,6 +31,7 @@ import { queryClient } from "@/app/queryClient";
 import { queryKeys } from "@/api/queryKeys";
 import { STORAGE_KEYS } from "@/constants/storage";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 type MockTaskSettings = Pick<JobFlow, "cronExpr" | "config" | "priority" | "timeout" | "alerts">;
 type MockTaskJobInfo = JobInfo & { mockDefinitionSettings?: MockTaskSettings };
@@ -100,20 +101,11 @@ export { findNodeById } from "@/utils/tree";
 
 function persistedNodeId(node: JobTreeNode): string {
   if (node.refId == null) return node.id;
-  return `${node.kind === "workflow" ? "flow" : "job"}:${node.refId}`;
+  return `${node.kind === "workflow" ? "flow" : "job"}:${String(node.refId)}`;
 }
 
 function findTaskEditorNode(state: WorkflowState, id: string): JobTreeNode | undefined {
   return findNodeById(state.treeData, id) ?? state.openTabs.find((tab) => tab.key === id || tab.node.id === id)?.node;
-}
-
-function removeTreeNodeWithCount(tree: JobTreeNode[], nodeId: string, target: JobTreeNode | null): JobTreeNode[] {
-  const withoutNode = removeNodeById(tree, nodeId);
-  if (!target?.pid) return withoutNode;
-  return updateNodeById(withoutNode, target.pid, (parent) => ({
-    ...parent,
-    childCount: parent.childCount == null ? undefined : Math.max(0, parent.childCount - 1),
-  }));
 }
 
 function activeWorkspaceId(): number | null {
@@ -129,7 +121,7 @@ const taskWrites = new Map<string, Promise<unknown>>();
 
 /** Settings read and merge the persisted task before writing, so serialize them with editor saves. */
 function writeTask<T>(workspaceId: number | null, taskId: number, save: () => Promise<T>): Promise<T> {
-  const key = `${workspaceId}:${taskId}`;
+  const key = `${String(workspaceId)}:${String(taskId)}`;
   const token = localStorage.getItem(STORAGE_KEYS.token);
   const perform = () => {
     if (workspaceId !== activeWorkspaceId() || token !== localStorage.getItem(STORAGE_KEYS.token)) {
@@ -180,6 +172,7 @@ async function workflowSettingsPatch(nodeId: string | number, patch: Partial<Job
 function newWorkflowDefinition(flow: Partial<JobFlow>): JobFlow | undefined {
   const { id, name, type } = flow;
   if (id == null && name != null && type != null) return { ...flow, name, type };
+  return undefined;
 }
 
 let nextTaskDraftId = 0;
@@ -198,7 +191,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     set({ treeLoading: true });
     try {
       const workspaceId = activeWorkspaceId();
-      const groups = await queryClient.fetchQuery({
+      const groups = await queryClient.query({
         queryKey: queryKeys.definitions.root(workspaceId),
         queryFn: getJobGroups,
       });
@@ -218,7 +211,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
 
     try {
       const workspaceId = activeWorkspaceId();
-      const children = await queryClient.fetchQuery({
+      const children = await queryClient.query({
         queryKey: queryKeys.definitions.children(workspaceId, groupId),
         queryFn: () => getJobsByGroup(groupId),
       });
@@ -242,7 +235,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     set({ treeLoading: true });
     try {
       const workspaceId = activeWorkspaceId();
-      const results = await queryClient.fetchQuery({
+      const results = await queryClient.query({
         queryKey: queryKeys.definitions.search(workspaceId, keyword, types, statuses ?? []),
         queryFn: () => searchJobs({ keyword, types, statuses }),
       });
@@ -257,10 +250,10 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     }
   },
 
-  selectNode: async (node) => {
+  selectNode: (node) => {
     set({ selectedNode: node });
-    if (!node || node.kind === "group") return;
-    get().openTab(node);
+    if (node !== null && node.kind !== "group") get().openTab(node);
+    return Promise.resolve();
   },
 
   addNode: (node) => {
@@ -320,7 +313,13 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     const newId = await copyJobFlow(src ? persistedNodeId(src) : nodeId);
     await invalidateDefinitions();
     if (src) {
-      get().addNode({ ...src, id: `flow:${newId}`, refId: newId, name: `${src.name}-copy`, children: undefined });
+      get().addNode({
+        ...src,
+        id: `flow:${String(newId)}`,
+        refId: newId,
+        name: `${src.name}-copy`,
+        children: undefined,
+      });
     }
   },
 
@@ -343,13 +342,13 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
 
     const newTabs = openTabs.filter((tab) => !removedIds.has(tab.node.id) && !matchesDefinition(tab.node));
     const newActiveKey =
-      activeTabKey && !newTabs.some((tab) => tab.key === activeTabKey)
+      isNonEmptyString(activeTabKey) && !newTabs.some((tab) => tab.key === activeTabKey)
         ? (newTabs[newTabs.length - 1]?.key ?? null)
         : activeTabKey;
 
     let newSelected = selectedNode;
     if (selectedNode && (removedIds.has(selectedNode.id) || matchesDefinition(selectedNode))) {
-      newSelected = newActiveKey ? (newTabs.find((t) => t.key === newActiveKey)?.node ?? null) : null;
+      newSelected = isNonEmptyString(newActiveKey) ? (newTabs.find((t) => t.key === newActiveKey)?.node ?? null) : null;
     }
 
     set({ treeData: newTree, selectedNode: newSelected, openTabs: newTabs, activeTabKey: newActiveKey });
@@ -358,7 +357,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
   createGroup: async (name, pid) => {
     const id = await createJobGroup({ name, pid });
     await invalidateDefinitions();
-    get().addNode({ id: String(id), name, kind: "group", pid, children: [] });
+    get().addNode({ id, name, kind: "group", pid, children: [] });
   },
 
   createWorkflow: async (name, pid) => {
@@ -374,7 +373,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     );
     if (workspaceId !== activeWorkspaceId()) return;
     const node: JobTreeNode = {
-      id: `flow:${id}`,
+      id: `flow:${String(id)}`,
       refId: id,
       name,
       kind: "workflow",
@@ -411,7 +410,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
 
   openTaskDraft: (task, pid) => {
     const node: JobTreeNode = {
-      id: `draft:${++nextTaskDraftId}`,
+      id: `draft:${String(++nextTaskDraftId)}`,
       name: task.name,
       kind: "task",
       jobType: task.type,
@@ -443,6 +442,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
 
     const tabs = [...openTabs];
     const [tab] = tabs.splice(from, 1);
+    if (tab === undefined) return;
     tabs.splice(to, 0, tab);
     set({ openTabs: tabs });
   },
@@ -458,7 +458,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     set({
       openTabs: newTabs,
       activeTabKey: newActiveKey,
-      selectedNode: newActiveKey ? (newTabs.find((t) => t.key === newActiveKey)?.node ?? null) : null,
+      selectedNode: isNonEmptyString(newActiveKey) ? (newTabs.find((t) => t.key === newActiveKey)?.node ?? null) : null,
     });
   },
 
@@ -472,11 +472,11 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     const node = findTaskEditorNode(get(), nodeId);
     if (node && node.refId == null) return null;
     const id = String(node?.refId ?? nodeId);
-    return queryClient.fetchQuery({
+    return queryClient.query({
       queryKey: queryKeys.definitions.job(activeWorkspaceId(), id),
       queryFn: async () => {
         const job = await getJobInfo(id);
-        if (job?.id == null) throw new Error("Task definition was not found");
+        if (job.id == null) throw new Error("Task definition was not found");
         return job;
       },
     });
@@ -497,10 +497,11 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
       lifecycleStatus: saved.status,
     };
     // Update the definition ID after creation while retaining the editor's tab key.
-    if (!info.id && saved.id != null) {
-      const id = `job:${saved.id}`;
+    const hadId = Boolean(info.id);
+    if (!hadId && saved.id != null) {
+      const id = `job:${String(saved.id)}`;
       patch.id = id;
-      if (node?.pid && !findNodeById(get().treeData, node.id)) {
+      if (isNonEmptyString(node?.pid) && !findNodeById(get().treeData, node.id)) {
         get().addNode({ ...node, ...patch, id });
       }
     }
@@ -517,7 +518,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
       if (node?.kind === "task") {
         return taskSettingsAsFlow(await getJobInfo(id));
       }
-      return await queryClient.fetchQuery({
+      return await queryClient.query({
         queryKey: queryKeys.definitions.flow(activeWorkspaceId(), id),
         queryFn: () => getJobFlow(id),
       });
@@ -544,7 +545,8 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     const patch = await workflowSettingsPatch(node?.refId ?? nodeId, flow);
     if (workspaceId !== activeWorkspaceId()) return;
     await updateJobFlow(patch);
-    if (flow.name && workspaceId === activeWorkspaceId()) get().patchNode(nodeId, { name: flow.name, refId: patch.id });
+    if (isNonEmptyString(flow.name) && workspaceId === activeWorkspaceId())
+      get().patchNode(nodeId, { name: flow.name, refId: patch.id });
     await queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) });
   },
 

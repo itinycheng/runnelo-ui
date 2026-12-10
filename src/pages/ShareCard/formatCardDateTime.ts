@@ -14,7 +14,7 @@ export function formatCardDateTime(value: string, timeZone: string): string {
       hourCycle: "h23",
     }).formatToParts(date);
     const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-    return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second}`;
+    return `${String(values["year"])}-${String(values["month"])}-${String(values["day"])} ${String(values["hour"])}:${String(values["minute"])}:${String(values["second"])}`;
   } catch {
     return "—";
   }

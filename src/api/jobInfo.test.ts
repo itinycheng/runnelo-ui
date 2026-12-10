@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { setupServer } from "msw/node";
 import { workflowHandlers } from "@/mocks/handlers/job";
@@ -7,8 +8,12 @@ import { createJobInfo, getJobInfo, updateJobInfo } from "./job";
 vi.mock("@/app/errorFeedback", () => ({ reportAppError: vi.fn() }));
 
 const server = setupServer(...workflowHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("jobInfo API + mock", () => {
   it("creates then gets a JobInfo, assigning an id and ONLINE status", async () => {
@@ -22,7 +27,7 @@ describe("jobInfo API + mock", () => {
     });
     expect(typeof created.id).toBe("number");
     expect(created.status).toBe("ONLINE");
-    const fetched = await getJobInfo(created.id!);
+    const fetched = await getJobInfo(requireDefined(created.id));
     expect(fetched.name).toBe("j1");
   });
 

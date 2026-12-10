@@ -19,7 +19,7 @@ function StudioLinkNotice({ state }: { state: LinkState }) {
   const { t } = useTranslation();
   if (state === "loading") return <Spin size="small" style={{ alignSelf: "center", margin: 12 }} />;
   if (state === "idle") return null;
-  return <Alert type="error" showIcon message={t(`studioLink.${state}`)} style={{ margin: 12 }} />;
+  return <Alert type="error" showIcon title={t(`studioLink.${state}`)} style={{ margin: 12 }} />;
 }
 
 function matchesDefinition(node: JobTreeNode | undefined, target: DefinitionLinkTarget) {
@@ -70,22 +70,23 @@ function useDefinitionDeepLink(activeNode: JobTreeNode | undefined) {
       return;
     }
 
-    let alive = true;
+    const lifecycle = new AbortController();
+    const isActive = () => !lifecycle.signal.aborted;
     void (async () => {
       try {
         if ((await workspaceRefresh.current) === false) throw new Error("Workspace access could not be refreshed");
-        if (!alive) return;
+        if (!isActive()) return;
         workspaceRefresh.current = null;
 
         const node = await getDefinitionToOpen(target);
-        if (alive && node) await selectNode(node);
-        if (alive) setResult({ location, workspaceId: currentId, status: "idle" });
+        if (isActive() && node) await selectNode(node);
+        if (isActive()) setResult({ location, workspaceId: currentId, status: "idle" });
       } catch {
-        if (alive) setResult({ location, workspaceId: currentId, status: "failed" });
+        if (isActive()) setResult({ location, workspaceId: currentId, status: "failed" });
       }
     })();
     return () => {
-      alive = false;
+      lifecycle.abort();
     };
   }, [hasDefinition, target, loaded, workspaces, currentId, setCurrent, loadUserInfo, selectNode, location]);
 

@@ -2,30 +2,28 @@ import { http, delay, type RequestHandler } from "msw";
 import { ok, fail } from "@/mocks/lib/response";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
 import type { Resource } from "@/types/entities";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 let seq = 0;
 const nextId = () => ++seq;
 
 /** Seed: a few root DIRs (some nested) and FILEs, including a `.jar` for the picker. */
-const resourceStore: Resource[] = [
-  { id: nextId(), name: "jars", type: "DIR" },
-  { id: nextId(), name: "scripts", type: "DIR" },
-  { id: nextId(), name: "configs", type: "DIR" },
-  { id: nextId(), name: "bootstrap.sql", type: "FILE" },
-];
+const jars = { id: nextId(), name: "jars", type: "DIR" } satisfies Resource;
+const scripts = { id: nextId(), name: "scripts", type: "DIR" } satisfies Resource;
+const configs = { id: nextId(), name: "configs", type: "DIR" } satisfies Resource;
+const resourceStore: Resource[] = [jars, scripts, configs, { id: nextId(), name: "bootstrap.sql", type: "FILE" }];
 // Nest a couple of folders/files under the seeded roots.
+const spark = { id: nextId(), name: "spark", type: "DIR", pid: jars.id } satisfies Resource;
+const flink = { id: nextId(), name: "flink", type: "DIR", pid: jars.id } satisfies Resource;
+resourceStore.push(spark, flink);
 resourceStore.push(
-  { id: nextId(), name: "spark", type: "DIR", pid: resourceStore[0].id },
-  { id: nextId(), name: "flink", type: "DIR", pid: resourceStore[0].id },
-);
-resourceStore.push(
-  { id: nextId(), name: "spark-etl.jar", type: "FILE", pid: resourceStore[4].id },
-  { id: nextId(), name: "spark-ml.jar", type: "FILE", pid: resourceStore[4].id },
-  { id: nextId(), name: "flink-cdc.jar", type: "FILE", pid: resourceStore[5].id },
-  { id: nextId(), name: "daily_sync.sh", type: "FILE", pid: resourceStore[1].id },
-  { id: nextId(), name: "backfill.py", type: "FILE", pid: resourceStore[1].id },
-  { id: nextId(), name: "app.yaml", type: "FILE", pid: resourceStore[2].id },
-  { id: nextId(), name: "log4j.xml", type: "FILE", pid: resourceStore[2].id },
+  { id: nextId(), name: "spark-etl.jar", type: "FILE", pid: spark.id },
+  { id: nextId(), name: "spark-ml.jar", type: "FILE", pid: spark.id },
+  { id: nextId(), name: "flink-cdc.jar", type: "FILE", pid: flink.id },
+  { id: nextId(), name: "daily_sync.sh", type: "FILE", pid: scripts.id },
+  { id: nextId(), name: "backfill.py", type: "FILE", pid: scripts.id },
+  { id: nextId(), name: "app.yaml", type: "FILE", pid: configs.id },
+  { id: nextId(), name: "log4j.xml", type: "FILE", pid: configs.id },
 );
 
 /** Walk the `pid` graph downward: `id` plus every descendant id. */
@@ -61,7 +59,7 @@ export const resourceHandlers: RequestHandler[] = [
     const url = new URL(request.url);
     const { page, size } = parsePageSize(url);
     const pidParam = url.searchParams.get("pid");
-    const pid = pidParam ? Number(pidParam) : undefined;
+    const pid = isNonEmptyString(pidParam) ? Number(pidParam) : undefined;
     const name = (url.searchParams.get("name") ?? "").toLowerCase();
     let list = resourceStore.filter((r) => (pid === undefined ? r.pid == null : r.pid === pid));
     if (name) list = list.filter((r) => r.name.toLowerCase().includes(name));
@@ -74,8 +72,8 @@ export const resourceHandlers: RequestHandler[] = [
     const type = url.searchParams.get("type");
     const ext = url.searchParams.get("ext");
     let list = resourceStore;
-    if (type) list = list.filter((r) => r.type === type);
-    if (ext) list = list.filter((r) => r.name.endsWith("." + ext));
+    if (isNonEmptyString(type)) list = list.filter((r) => r.type === type);
+    if (isNonEmptyString(ext)) list = list.filter((r) => r.name.endsWith("." + ext));
     return ok(list);
   }),
 
@@ -107,24 +105,24 @@ export const resourceHandlers: RequestHandler[] = [
 
   http.get("/api/resource/get/:id", async ({ params }) => {
     await delay(100);
-    const id = Number(params.id);
+    const id = Number(params["id"]);
     const found = resourceStore.find((r) => r.id === id);
     return found ? ok(found) : fail(1404, "resource not found");
   }),
 
   http.get("/api/resource/getWithParents/:id", async ({ params }) => {
     await delay(100);
-    const id = Number(params.id);
+    const id = Number(params["id"]);
     return ok(ancestorChain(id));
   }),
 
   http.get("/api/resource/delete/:id", async ({ params }) => {
     await delay(200);
-    const id = Number(params.id);
+    const id = Number(params["id"]);
     if (!resourceStore.some((r) => r.id === id)) return ok(false);
     const doomed = descendantIds(id);
     for (let i = resourceStore.length - 1; i >= 0; i--) {
-      const rid = resourceStore[i].id;
+      const rid = resourceStore[i]?.id;
       if (rid != null && doomed.has(rid)) resourceStore.splice(i, 1);
     }
     return ok(true);

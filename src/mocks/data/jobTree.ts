@@ -79,7 +79,7 @@ function seedLeaf(gi: number, groupId: string): JobTreeNode {
     id: isWorkflow ? `wf-${faker.string.nanoid(6)}` : `task-${faker.string.nanoid(6)}`,
     name: isWorkflow
       ? faker.helpers.arrayElement(["日报汇总", "数据同步流程", "ETL Pipeline", "报表生成流程"]) +
-        ` ${gi}-${faker.number.int({ min: 1, max: 99 })}`
+        ` ${String(gi)}-${String(faker.number.int({ min: 1, max: 99 }))}`
       : faker.helpers.arrayElement([
           "MySQL 数据同步",
           "Kafka 消费任务",
@@ -87,7 +87,7 @@ function seedLeaf(gi: number, groupId: string): JobTreeNode {
           "Shell 清理脚本",
           "Hive 分区整理",
           "Flink CDC 实时同步",
-        ]) + ` ${gi}-${faker.number.int({ min: 1, max: 99 })}`,
+        ]) + ` ${String(gi)}-${String(faker.number.int({ min: 1, max: 99 }))}`,
     kind: isWorkflow ? "workflow" : "task",
     jobType: isWorkflow ? undefined : jobType,
     refId: nextDefinitionRef(),
@@ -185,7 +185,11 @@ function matchesLeaf(leaf: JobTreeNode, filter: SearchFilter): boolean {
   );
 }
 
-export function searchTree(p: { keyword?: string; types?: string[]; statuses?: string[] }): JobTreeNode[] {
+export function searchTree(p: {
+  keyword?: string | undefined;
+  types?: string[] | undefined;
+  statuses?: string[] | undefined;
+}): JobTreeNode[] {
   const filter: SearchFilter = {
     keyword: (p.keyword ?? "").toLowerCase().trim(),
     // Task types are backend JobType values (e.g. FLINK_SQL) and are matched
@@ -215,7 +219,7 @@ export function searchTree(p: { keyword?: string; types?: string[]; statuses?: s
 /** Create a group row. Nesting beyond one level is rejected (backend model is 2-level: top group > subgroup). */
 export function createGroupRow(name: string, pid: string): string {
   if (pid !== "" && jobGroupStore.get(pid)?.pid !== "") {
-    throw { code: 1001, desc: "不支持在子分组下创建子分组" };
+    throw Object.assign(new Error("不支持在子分组下创建子分组"), { code: 1001, desc: "不支持在子分组下创建子分组" });
   }
   const id = `g-${faker.string.nanoid(6)}`;
   jobGroupStore.set(id, { id, name, pid });

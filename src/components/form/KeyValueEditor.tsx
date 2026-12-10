@@ -59,17 +59,33 @@ export default function KeyValueEditor({ value, onChange, keyPlaceholder, valueP
           <Input
             placeholder={keyPlaceholder ?? t("common.key")}
             value={row.k}
-            onChange={(e) => update(rows.map((r, j) => (j === i ? { ...r, k: e.target.value } : r)))}
+            onChange={(e) => {
+              update(rows.map((r, j) => (j === i ? { ...r, k: e.target.value } : r)));
+            }}
           />
           <Input
             placeholder={valuePlaceholder ?? t("common.value")}
             value={row.v}
-            onChange={(e) => update(rows.map((r, j) => (j === i ? { ...r, v: e.target.value } : r)))}
+            onChange={(e) => {
+              update(rows.map((r, j) => (j === i ? { ...r, v: e.target.value } : r)));
+            }}
           />
-          <Button type="text" icon={<DeleteOutlined />} onClick={() => update(rows.filter((_, j) => j !== i))} />
+          <Button
+            type="text"
+            icon={<DeleteOutlined />}
+            onClick={() => {
+              update(rows.filter((_, j) => j !== i));
+            }}
+          />
         </Space>
       ))}
-      <Button type="dashed" icon={<PlusOutlined />} onClick={() => update([...rows, { k: "", v: "" }])}>
+      <Button
+        type="dashed"
+        icon={<PlusOutlined />}
+        onClick={() => {
+          update([...rows, { k: "", v: "" }]);
+        }}
+      >
         {t("common.add")}
       </Button>
     </Flex>

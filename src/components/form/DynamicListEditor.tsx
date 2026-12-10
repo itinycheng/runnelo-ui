@@ -4,8 +4,8 @@ import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 
 interface Props<T> {
-  value?: T[];
-  onChange?: (v: T[]) => void;
+  value?: T[] | undefined;
+  onChange?: ((v: T[]) => void) | undefined;
   newItem: () => T;
   renderItem: (item: T, onItemChange: (next: T) => void, index: number) => ReactNode;
   addLabel?: string;

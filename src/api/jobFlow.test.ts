@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
 import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
@@ -20,8 +21,12 @@ import {
 } from "./jobFlow";
 
 const server = setupServer(...jobFlowHandlers, ...workflowHandlers, ...runHandlers, ...auditHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("jobFlow API + mock", () => {
   it("start/stop schedule flips status", async () => {
@@ -71,7 +76,7 @@ it("writes only graph structure and preserves legacy layouts and conditions", as
     edges: [],
   });
 
-  await expect(getJobInfo(job.id!)).resolves.toMatchObject({ name: "extract", subject: "select 1" });
+  await expect(getJobInfo(requireDefined(job.id))).resolves.toMatchObject({ name: "extract", subject: "select 1" });
   await expect(getWorkflowCanvas(flowId).then(({ graph }) => graph)).resolves.toEqual({
     nodes: [
       expect.objectContaining({
@@ -108,13 +113,12 @@ it("runs only the selected task in a saved DAG or legacy task list", async () =>
   const target = await resolveTaskRunTarget(task, canvas);
   expect(target.startJobId).toBe(72);
   await submitTaskRun(target);
-  const { data } = await getTaskRuns(task.id!, 1);
+  const { data } = await getTaskRuns(requireDefined(task.id), 1);
   expect(data).toEqual([expect.objectContaining({ jobId: String(task.id), name: "selected" })]);
-  expect(data[0].id).not.toBe(String(flowId));
-  await expect(getJobRunLog(data[0].id)).resolves.toMatchObject({
-    content: expect.stringContaining("selected: SUCCESS"),
-  });
-  await expect(getTaskRuns(other.id!, 1)).resolves.toMatchObject({ total: 0 });
+  expect(requireDefined(data[0]).id).not.toBe(String(flowId));
+  const log = await getJobRunLog(requireDefined(data[0]).id);
+  expect(log.content).toContain("selected: SUCCESS");
+  await expect(getTaskRuns(requireDefined(other.id), 1)).resolves.toMatchObject({ total: 0 });
 
   const listId = await createJobFlow({ name: "legacy-list", type: "JOB_LIST" });
   const listTask = await createJobInfo({ ...task, name: "list task", flowId: listId });
@@ -123,7 +127,7 @@ it("runs only the selected task in a saved DAG or legacy task list", async () =>
   const listTarget = await resolveTaskRunTarget(listTask);
   expect(listTarget.startJobId).toBe(listTask.id);
   await submitTaskRun(listTarget);
-  await expect(getTaskRuns(listTask.id!, 1)).resolves.toMatchObject({
+  await expect(getTaskRuns(requireDefined(listTask.id), 1)).resolves.toMatchObject({
     data: [expect.objectContaining({ jobId: String(listTask.id) })],
   });
 });
@@ -140,23 +144,24 @@ it("scopes change history to the saved task and workspace without recording runs
     const target = await resolveTaskRunTarget(task);
     await submitTaskRun(target);
     await submitTaskRun(target);
-    await expect(getTaskRuns(task.id!, 1)).resolves.toMatchObject({ total: 2 });
-    await expect(getTaskChangeHistory(1, task.id!, 1)).resolves.toMatchObject({
+    await expect(getTaskRuns(requireDefined(task.id), 1)).resolves.toMatchObject({ total: 2 });
+    const history = await getTaskChangeHistory(1, requireDefined(task.id), 1);
+    expect(history).toMatchObject({
       total: 2,
       data: [
         expect.objectContaining({
           action: "UPDATE",
           target: String(task.id),
-          detail: expect.stringContaining("edited task"),
         }),
         expect.objectContaining({ action: "INSERT", target: String(task.id) }),
       ],
     });
-    await expect(getTaskChangeHistory(1, other.id!, 1)).resolves.toMatchObject({
+    expect(requireDefined(history.data[0]).detail).toContain("edited task");
+    await expect(getTaskChangeHistory(1, requireDefined(other.id), 1)).resolves.toMatchObject({
       data: [expect.objectContaining({ target: String(other.id) })],
     });
     localStorage.setItem(STORAGE_KEYS.workspaceId, "2");
-    await expect(getTaskChangeHistory(2, task.id!, 1)).resolves.toMatchObject({ data: [] });
+    await expect(getTaskChangeHistory(2, requireDefined(task.id), 1)).resolves.toMatchObject({ data: [] });
   } finally {
     if (previous == null) localStorage.removeItem(STORAGE_KEYS.workspaceId);
     else localStorage.setItem(STORAGE_KEYS.workspaceId, previous);

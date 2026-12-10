@@ -56,13 +56,19 @@ describe("Studio deep links", () => {
     });
     renderStudio(taskPath);
 
-    await waitFor(() => expect(useJobStore.getState().activeTabKey).toBe("job:123"));
+    await waitFor(() => {
+      expect(useJobStore.getState().activeTabKey).toBe("job:123");
+    });
     expect(useJobStore.getState().selectedNode?.name).toBe("Daily labels");
     expect(getJobInfo).toHaveBeenCalledWith(123);
-    act(() => useJobStore.getState().closeTab("job:123"));
+    act(() => {
+      useJobStore.getState().closeTab("job:123");
+    });
     await waitFor(() => expect(screen.getByTestId("studio-url")).toHaveTextContent(/^\/studio$/));
     fireEvent.click(screen.getByRole("button", { name: "Open task link" }));
-    await waitFor(() => expect(useJobStore.getState().activeTabKey).toBe("job:123"));
+    await waitFor(() => {
+      expect(useJobStore.getState().activeTabKey).toBe("job:123");
+    });
     expect(getJobInfo).toHaveBeenCalledTimes(2);
   });
 
@@ -85,7 +91,9 @@ describe("Studio deep links", () => {
 
     const { container } = renderStudio(taskPath);
     const loadingIndicator = '[aria-busy="true"]';
-    await waitFor(() => expect(container.querySelector(loadingIndicator)).toBeNull());
+    await waitFor(() => {
+      expect(container.querySelector(loadingIndicator)).toBeNull();
+    });
 
     const mutations: MutationRecord[] = [];
     const observer = new MutationObserver((records) => mutations.push(...records));
@@ -101,7 +109,9 @@ describe("Studio deep links", () => {
       const addedLoadingIndicator = [...mutations, ...observer.takeRecords()]
         .flatMap((record) => Array.from(record.addedNodes))
         .some(
-          (node) => node instanceof Element && (node.matches(loadingIndicator) || node.querySelector(loadingIndicator)),
+          (node) =>
+            node instanceof Element &&
+            (node.matches(loadingIndicator) || node.querySelector(loadingIndicator) !== null),
         );
       expect(addedLoadingIndicator).toBe(false);
       expect(getJobInfo).not.toHaveBeenCalled();

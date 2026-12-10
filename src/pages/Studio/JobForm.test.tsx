@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -68,7 +69,7 @@ beforeEach(() => {
   useTaskDraftStore.setState({ drafts: {} });
   useJobStore.setState({
     loadJobInfo: vi.fn().mockResolvedValue(savedTask),
-    saveJobInfo: vi.fn(async (_nodeId: string, info: JobInfo) => info),
+    saveJobInfo: vi.fn((_nodeId: string, info: JobInfo) => Promise.resolve(info)),
   });
 });
 
@@ -109,12 +110,12 @@ describe("JobForm saving", () => {
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Version" }), { key: "ArrowDown", keyCode: 40 });
     fireEvent.click(await screen.findByText("FULL_VERSION", { selector: ".ant-select-item-option-content" }));
     fireEvent.click(saveButton);
-    await waitFor(() =>
+    await waitFor(() => {
       expect(saveJobInfo).toHaveBeenCalledExactlyOnceWith(
         "10",
         expect.objectContaining({ id: 10, status: "ONLINE", subject: "SELECT 2", version: "FULL_VERSION" }),
-      ),
-    );
+      );
+    });
   });
 
   it("keeps later edits dirty after an in-flight save succeeds", async () => {
@@ -130,13 +131,20 @@ describe("JobForm saving", () => {
     const save = screen.getByRole("button", { name: /^save$/i });
     fireEvent.change(name, { target: { value: "first edit" } });
     fireEvent.click(save);
-    await waitFor(() => expect(saveJobInfo).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(saveJobInfo).toHaveBeenCalledTimes(1);
+    });
     fireEvent.change(name, { target: { value: "second edit" } });
-    await act(async () => finishSave(saveJobInfo.mock.calls[0][1]));
+    await act(async () => {
+      finishSave(requireDefined(saveJobInfo.mock.calls[0])[1]);
+      await Promise.resolve();
+    });
 
     expect(name).toHaveValue("second edit");
     fireEvent.click(save);
-    await waitFor(() => expect(saveJobInfo).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(saveJobInfo).toHaveBeenCalledTimes(2);
+    });
     expect(saveJobInfo).toHaveBeenLastCalledWith("10", expect.objectContaining({ name: "second edit" }));
   });
 });
@@ -171,9 +179,11 @@ it("runs clean tasks directly, saves dirty tasks once, and opens logs by the sel
   await screen.findByText("Could not confirm the run submission. Check Run History before retrying.");
   expect(save).toHaveBeenCalledTimes(2);
   expect(save).toHaveBeenLastCalledWith("10", expect.objectContaining({ subject: "SELECT 2" }));
-  expect(save.mock.invocationCallOrder[1]).toBeLessThan(submit.mock.invocationCallOrder[1]);
+  expect(save.mock.invocationCallOrder[1]).toBeLessThan(requireDefined(submit.mock.invocationCallOrder[1]));
   fireEvent.click(run);
-  await waitFor(() => expect(submit).toHaveBeenCalledTimes(3));
+  await waitFor(() => {
+    expect(submit).toHaveBeenCalledTimes(3);
+  });
   expect(save).toHaveBeenCalledTimes(2);
 });
 
@@ -188,18 +198,18 @@ it("shares a task draft between Explorer and workflow hosts", async () => {
     </>,
   );
   const [explorer, workflow] = await screen.findAllByRole("textbox", { name: "code-editor" });
-  fireEvent.change(explorer, { target: { value: "SELECT 'shared'" } });
+  fireEvent.change(requireDefined(explorer), { target: { value: "SELECT 'shared'" } });
   expect(workflow).toHaveValue("SELECT 'shared'");
-  fireEvent.change(workflow, { target: { value: "SELECT 'from workflow'" } });
+  fireEvent.change(requireDefined(workflow), { target: { value: "SELECT 'from workflow'" } });
   expect(explorer).toHaveValue("SELECT 'from workflow'");
-  fireEvent.click(screen.getAllByRole("button", { name: /^save$/i })[1]);
+  fireEvent.click(requireDefined(screen.getAllByRole("button", { name: /^save$/i })[1]));
   await screen.findByText("Saved successfully");
-  fireEvent.click(screen.getAllByRole("button", { name: /^save$/i })[0]);
+  fireEvent.click(requireDefined(screen.getAllByRole("button", { name: /^save$/i })[0]));
   expect(await screen.findByText("No changes to save")).toBeInTheDocument();
   expect(useJobStore.getState().saveJobInfo).toHaveBeenCalledTimes(1);
-  fireEvent.change(explorer, { target: { value: "SELECT 'discarded'" } });
+  fireEvent.change(requireDefined(explorer), { target: { value: "SELECT 'discarded'" } });
   expect(workflow).toHaveValue("SELECT 'discarded'");
-  act(() => changes.getState().explorer.task.discard?.());
+  act(() => requireDefined(changes.getState()["explorer"]?.["task"]).discard?.());
   expect(explorer).toHaveValue("SELECT 'from workflow'");
   expect(workflow).toHaveValue("SELECT 'from workflow'");
 });
@@ -227,13 +237,13 @@ describe("JobForm errors and validation", () => {
     fireEvent.click(await screen.findByText("All matched"));
 
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
-    await waitFor(() =>
-      expect(saveJobInfo).toHaveBeenCalledExactlyOnceWith(
-        "12",
-        expect.objectContaining({ config: expect.objectContaining({ type: "CONDITION" }), execMode: "BATCH" }),
-      ),
-    );
-    expect(vi.mocked(saveJobInfo).mock.calls[0][1].config).not.toHaveProperty("dsId");
+    await waitFor(() => {
+      expect(saveJobInfo).toHaveBeenCalledTimes(1);
+    });
+    const [id, payload] = requireDefined(vi.mocked(saveJobInfo).mock.calls[0]);
+    expect(id).toBe("12");
+    expect(payload).toMatchObject({ config: { type: "CONDITION" }, execMode: "BATCH" });
+    expect(payload.config).not.toHaveProperty("dsId");
   });
 });
 

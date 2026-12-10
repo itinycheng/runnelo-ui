@@ -82,16 +82,18 @@ describe("AppErrorFeedbackHost lifecycle", () => {
     act(() => {
       for (let index = 1; index <= 4; index += 1) {
         reportAppError({
-          key: `error-${index}`,
-          title: `Failure ${index}`,
-          description: `Request ${index} failed`,
+          key: `error-${String(index)}`,
+          title: `Failure ${String(index)}`,
+          description: `Request ${String(index)} failed`,
           persistent: true,
         });
       }
     });
 
     expect(await screen.findByText("Failure 4")).toBeVisible();
-    await waitFor(() => expect(screen.getAllByTestId("app-error-notification")).toHaveLength(3));
+    await waitFor(() => {
+      expect(screen.getAllByTestId("app-error-notification")).toHaveLength(3);
+    });
     expect(screen.queryByText("Failure 1")).not.toBeInTheDocument();
   });
 

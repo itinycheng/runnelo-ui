@@ -50,7 +50,7 @@ function PickTaskDialog({ workflowId, workspaceId, placed, onAdd, onClose }: Pic
       {query.isError ? (
         <Alert
           type="error"
-          message={t("dag.loadExistingTasksFailed")}
+          title={t("dag.loadExistingTasksFailed")}
           action={
             <Button size="small" onClick={() => void query.refetch()}>
               {t("common.retry")}
@@ -71,7 +71,7 @@ function PickTaskDialog({ workflowId, workspaceId, placed, onAdd, onClose }: Pic
           showSearch={{ optionFilterProp: "label" }}
           options={available.map((job) => ({
             value: job.id,
-            label: `${job.name} · ${t(`enums.JobType.${job.type}`)} (#${job.id})`,
+            label: `${job.name} · ${t(`enums.JobType.${job.type}`)} (#${String(job.id)})`,
           }))}
         />
       )}
@@ -96,11 +96,21 @@ export default function WorkflowTaskPicker({
         size="small"
         icon={<PlusOutlined aria-hidden />}
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+        }}
       >
         {t("dag.addExistingTask")}
       </Button>
-      {open && <PickTaskDialog {...props} workspaceId={workspaceId} onClose={() => setOpen(false)} />}
+      {open && (
+        <PickTaskDialog
+          {...props}
+          workspaceId={workspaceId}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }

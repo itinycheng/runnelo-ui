@@ -10,6 +10,7 @@ import {
   type LegacyJobRunDto,
 } from "@/api/legacy/contracts";
 import { formatLegacyDateTime } from "@/api/legacy/date";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 const LEGACY_CLIENT_FILTER_LIMIT = 1_000;
 
@@ -18,7 +19,7 @@ interface FlowRunRequestOptions {
 }
 
 function getLegacyFlowRunPage(params: FlowRunListParams, status = params.status, options?: FlowRunRequestOptions) {
-  const needsClientFiltering = Boolean(params.flowId || params.type);
+  const needsClientFiltering = Boolean(isNonEmptyString(params.flowId) || params.type);
   return http.get<IPage<LegacyFlowRunDto>>("/jobFlowRun/page", {
     suppressErrorToast: options?.suppressErrorToast,
     params: {
@@ -37,7 +38,9 @@ function getLegacyFlowRunPage(params: FlowRunListParams, status = params.status,
 
 function clientFilter(items: FlowRun[], params: FlowRunListParams): FlowRun[] {
   return items.filter(
-    (run) => (!params.flowId || run.flowId === params.flowId) && (!params.type || run.type === params.type),
+    (run) =>
+      (!isNonEmptyString(params.flowId) || run.flowId === params.flowId) &&
+      (!isNonEmptyString(params.type) || run.type === params.type),
   );
 }
 
@@ -52,7 +55,7 @@ export function getFlowRuns(
   params: FlowRunListParams,
   options?: FlowRunRequestOptions,
 ): Promise<PaginatedResponse<FlowRun>> {
-  const statuses = params.statuses?.length ? params.statuses : undefined;
+  const statuses = params.statuses != null && params.statuses.length > 0 ? params.statuses : undefined;
   if (statuses && statuses.length > 1) {
     // Fetch the prefix required for this page from each status before merging the results.
     const mergedPage = { ...params, page: 1, pageSize: params.page * params.pageSize };
@@ -62,7 +65,10 @@ export function getFlowRuns(
         const start = (params.page - 1) * params.pageSize;
         return {
           data: all.slice(start, start + params.pageSize),
-          total: params.flowId || params.type ? all.length : pages.reduce((total, page) => total + page.total, 0),
+          total:
+            isNonEmptyString(params.flowId) || isNonEmptyString(params.type)
+              ? all.length
+              : pages.reduce((total, page) => total + page.total, 0),
           page: params.page,
           pageSize: params.pageSize,
         };
@@ -72,7 +78,7 @@ export function getFlowRuns(
 
   return getLegacyFlowRunPage(params, statuses?.[0], options).then((page) => {
     const mapped = clientFilter(page.records.map(adaptFlowRun), params);
-    if (params.flowId || params.type) {
+    if (isNonEmptyString(params.flowId) || isNonEmptyString(params.type)) {
       const start = (params.page - 1) * params.pageSize;
       return {
         data: mapped.slice(start, start + params.pageSize),
@@ -106,7 +112,7 @@ export function killFlowRun(id: string): Promise<FlowRun> {
 export async function getTaskRuns(taskId: number, page: number, signal?: AbortSignal) {
   const result = await http.get<IPage<LegacyJobRunDto>>("/jobRun/page", {
     params: { ...toPageParams({ page, pageSize: 10 }), jobId: taskId, sort: "-id" },
-    signal,
+    ...(signal === undefined ? {} : { signal }),
     suppressErrorToast: true,
   });
   return ipageToPaginated({ ...result, records: result.records.map(adaptJobRun) });
@@ -115,6 +121,9 @@ export async function getTaskRuns(taskId: number, page: number, signal?: AbortSi
 /** Log for a single node-level job run. */
 export function getJobRunLog(jobRunId: string, signal?: AbortSignal): Promise<RunLog> {
   return http
-    .get<LegacyJobRunDto>(`/jobRun/get/${jobRunId}`, { signal, suppressErrorToast: !!signal })
+    .get<LegacyJobRunDto>(`/jobRun/get/${jobRunId}`, {
+      ...(signal === undefined ? {} : { signal }),
+      suppressErrorToast: signal !== undefined,
+    })
     .then(adaptRunLog);
 }

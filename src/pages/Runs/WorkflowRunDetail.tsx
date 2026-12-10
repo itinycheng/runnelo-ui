@@ -41,7 +41,9 @@ export default function WorkflowRunDetail({ run }: { run: FlowRunDetail }) {
                   value: item.id,
                   label: `${item.name} · ${t(`enums.ExecutionStatus.${item.status}`)}`,
                 }))}
-                onChange={(id: string) => setTaskId(id)}
+                onChange={(id: string) => {
+                  setTaskId(id);
+                }}
               />
             ),
           }}

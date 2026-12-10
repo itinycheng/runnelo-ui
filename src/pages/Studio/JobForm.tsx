@@ -11,7 +11,7 @@ type LoadResult = { key: string; task: JobInfo | null } | { key: string; failed:
 
 interface JobFormProps {
   nodeId: string;
-  initialDraft?: JobInfo;
+  initialDraft?: JobInfo | undefined;
   fixedWorkflow?: boolean;
   canvasRunContext?: CanvasTaskRunContext;
   onSaved?: (task: JobInfo) => void;
@@ -66,7 +66,15 @@ export default function JobForm({
         type="error"
         showIcon
         title={t("taskForm.loadFailed")}
-        action={<Button onClick={() => setAttempt((count) => count + 1)}>{t("common.retry")}</Button>}
+        action={
+          <Button
+            onClick={() => {
+              setAttempt((count) => count + 1);
+            }}
+          >
+            {t("common.retry")}
+          </Button>
+        }
       />
     );
   }

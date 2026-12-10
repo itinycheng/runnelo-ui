@@ -20,21 +20,22 @@ export function RunKillButton({ run, onKill, compact, loading }: RunKillButtonPr
   return (
     <Popconfirm
       title={t("runs.killConfirm")}
-      description={compact ? undefined : `${run.name} · #${run.id}`}
-      onConfirm={() => onKill(run.id)}
-      okText={t(compact ? "common.ok" : "runs.killAction")}
+      onConfirm={() => {
+        onKill(run.id);
+      }}
+      okText={t(compact === true ? "common.ok" : "runs.killAction")}
       cancelText={t("common.cancel")}
-      okButtonProps={compact ? undefined : { danger: true }}
+      {...(compact === true ? {} : { description: `${run.name} · #${run.id}`, okButtonProps: { danger: true } })}
     >
       <Button
-        type={compact ? "link" : "default"}
-        size={compact ? "small" : "middle"}
-        style={compact ? { paddingInline: 4 } : undefined}
+        type={compact === true ? "link" : "default"}
+        size={compact === true ? "small" : "middle"}
+        style={compact === true ? { paddingInline: 4 } : undefined}
         danger
-        loading={loading}
+        {...(loading === undefined ? {} : { loading: loading })}
         disabled={run.status === "KILLING"}
       >
-        {t(compact ? "runs.killAction" : "runs.terminateRun")}
+        {t(compact === true ? "runs.killAction" : "runs.terminateRun")}
       </Button>
     </Popconfirm>
   );

@@ -4,8 +4,12 @@ import { queryHandlers } from "@/mocks/handlers/query";
 import { execQuery, getDatabases, getTables } from "@/api/query";
 
 const server = setupServer(...queryHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("query envelope", () => {
   it("execQuery unwraps to a QueryResult", async () => {

@@ -2,6 +2,7 @@ import { http } from "@/utils/request";
 import type { QueryRequest, QueryResult } from "@/types/query";
 import type { DataSource } from "@/types/admin";
 import type { DbType, JobType } from "@/constants/enums";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 interface LegacyReactiveResult {
   sync: boolean;
@@ -23,12 +24,12 @@ function adaptReactiveResult(result: LegacyReactiveResult, elapsedMs: number): Q
     Object.fromEntries(columns.map((column, index) => [column, values[index] as string | number | null])),
   );
   return {
-    success: !result.exception,
+    success: !isNonEmptyString(result.exception),
     columns,
     rows,
     log:
       result.exception ??
-      (result.sync ? `Query completed (${rows.length} rows)` : `Execution started: ${result.execId}`),
+      (result.sync ? `Query completed (${String(rows.length)} rows)` : `Execution started: ${result.execId}`),
     elapsedMs,
   };
 }

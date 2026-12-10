@@ -38,7 +38,7 @@ function PanelBarItem({ label, isActive, onClick, disabled }: PanelBarItemProps 
       type="text"
       className="studio-panel-toggle"
       aria-pressed={isActive}
-      disabled={disabled}
+      {...(disabled === undefined ? {} : { disabled: disabled })}
       onClick={onClick}
       style={{
         writingMode: "vertical-rl",
@@ -78,7 +78,9 @@ function SettingsDrawer({
       title={panel ? t(`sidePanel.${panel}`) : ""}
       placement="right"
       open={panel !== null}
-      onClose={() => onSelect(null)}
+      onClose={() => {
+        onSelect(null);
+      }}
       getContainer={false}
       closable={false}
       mask={false}
@@ -97,11 +99,16 @@ function SettingsDrawer({
             const Panel = panelComponents[key];
             return (
               <div key={key} hidden={panel !== key}>
-                <Panel nodeId={node.id} onSaveFailed={() => onSelect(key)} />
+                <Panel
+                  nodeId={node.id}
+                  onSaveFailed={() => {
+                    onSelect(key);
+                  }}
+                />
               </div>
             );
           })
-        : panel && <Alert type="info" showIcon message={t("sidePanel.taskSettingsUnavailable")} />}
+        : panel && <Alert type="info" showIcon title={t("sidePanel.taskSettingsUnavailable")} />}
     </Drawer>
   );
 }
@@ -113,7 +120,7 @@ export default function JobTabWrapper({
 }: {
   node: JobTreeNode;
   tabKey?: string;
-  initialTask?: JobInfo;
+  initialTask?: JobInfo | undefined;
 }) {
   const { t } = useTranslation();
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
@@ -142,7 +149,9 @@ export default function JobTabWrapper({
             nodeId={tabKey}
             initialDraft={initialTask}
             parametersOpen={taskParameters}
-            onCloseParameters={() => setActivePanel((panel) => (panel === "params" ? null : panel))}
+            onCloseParameters={() => {
+              setActivePanel((panel) => (panel === "params" ? null : panel));
+            }}
           />
         )}
         {hasDefinitionSettings && node.refId != null && (
@@ -174,7 +183,9 @@ export default function JobTabWrapper({
               label={t(panel.titleKey)}
               isActive={activePanel === panel.key}
               disabled={node.refId == null && panel.key !== "params"}
-              onClick={() => toggle(panel.key)}
+              onClick={() => {
+                toggle(panel.key);
+              }}
             />
           ))}
         </Flex>

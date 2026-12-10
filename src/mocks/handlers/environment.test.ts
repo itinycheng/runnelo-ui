@@ -5,8 +5,12 @@ import { getEnvironmentIdentity } from "@/api/environment";
 import { environmentHandlers } from "./environment";
 
 const server = setupServer(...environmentHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 afterEach(() => {
   vi.unstubAllEnvs();
   server.resetHandlers();

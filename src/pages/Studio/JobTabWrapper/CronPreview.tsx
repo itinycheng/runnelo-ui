@@ -14,8 +14,12 @@ interface CronPreviewProps {
 function useDebouncedValue<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(value), delayMs);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      setDebounced(value);
+    }, delayMs);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [value, delayMs]);
   return debounced;
 }
@@ -40,10 +44,10 @@ export default function CronPreview({ expression }: CronPreviewProps) {
     queryClient,
   );
 
-  if (!expression?.trim()) return null;
+  if (typeof expression !== "string" || !expression.trim()) return null;
 
   if (!looksLikeQuartz || isError) {
-    return <Alert type="error" showIcon message={t("sidePanel.cronInvalid")} style={{ marginBottom: 8 }} />;
+    return <Alert type="error" showIcon title={t("sidePanel.cronInvalid")} style={{ marginBottom: 8 }} />;
   }
 
   if (isFetching) return <Spin size="small" />;

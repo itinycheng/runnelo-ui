@@ -39,7 +39,7 @@ function TaskHistoryPage({ workspaceId, taskId }: { workspaceId: number; taskId:
     return (
       <Alert
         type="error"
-        message={t("studioHistory.loadFailed")}
+        title={t("studioHistory.loadFailed")}
         action={
           <Button size="small" onClick={() => void query.refetch()}>
             {t("common.retry")}
@@ -76,7 +76,7 @@ function TaskHistoryPage({ workspaceId, taskId }: { workspaceId: number; taskId:
   );
 }
 
-export default function TaskChangeHistory({ taskId }: { taskId?: number }) {
+export default function TaskChangeHistory({ taskId }: { taskId?: number | undefined }) {
   const { t } = useTranslation();
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const permissions = useAuthPermissions();
@@ -88,5 +88,5 @@ export default function TaskChangeHistory({ taskId }: { taskId?: number }) {
     return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("studioHistory.noPermission")} />;
   }
   if (taskId == null) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("studioHistory.unsaved")} />;
-  return <TaskHistoryPage key={`${workspaceId}:${taskId}`} workspaceId={workspaceId} taskId={taskId} />;
+  return <TaskHistoryPage key={`${String(workspaceId)}:${String(taskId)}`} workspaceId={workspaceId} taskId={taskId} />;
 }

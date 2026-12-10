@@ -23,12 +23,15 @@ interface FolderTreeNode {
 function folderTree(groups: JobTreeNode[], loaded: Record<string, JobTreeNode[]>): FolderTreeNode[] {
   return groups
     .filter((node) => node.kind === "group")
-    .map((node) => ({
-      title: node.name,
-      value: node.id,
-      isLeaf: node.id === LEGACY_DEFINITIONS_ROOT_ID || loaded[node.id]?.length === 0,
-      children: loaded[node.id] && folderTree(loaded[node.id], loaded),
-    }));
+    .map((node) => {
+      const children = loaded[node.id];
+      return {
+        title: node.name,
+        value: node.id,
+        isLeaf: node.id === LEGACY_DEFINITIONS_ROOT_ID || children?.length === 0,
+        ...(children === undefined ? {} : { children: folderTree(children, loaded) }),
+      };
+    });
 }
 
 export default function DefinitionFolderSelect({
@@ -55,7 +58,7 @@ export default function DefinitionFolderSelect({
   );
   const loadChildren = async ({ value: groupId }: { value?: string | number }) => {
     if (typeof groupId !== "string" || groupId in loaded) return;
-    const children = await queryClient.fetchQuery({
+    const children = await queryClient.query({
       queryKey: queryKeys.definitions.children(workspaceId, groupId),
       queryFn: () => getJobsByGroup(groupId),
     });
@@ -65,9 +68,9 @@ export default function DefinitionFolderSelect({
     <Flex vertical gap={4}>
       <TreeSelect
         {...aria}
-        id={id}
-        value={value}
-        onChange={onChange}
+        {...(id === undefined ? {} : { id: id })}
+        {...(value === undefined ? {} : { value: value })}
+        {...(onChange === undefined ? {} : { onChange: onChange })}
         labelInValue
         showSearch={false}
         placeholder={t("studioCreate.chooseFolder")}

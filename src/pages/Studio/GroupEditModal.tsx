@@ -6,10 +6,10 @@ interface GroupEditModalProps {
   open: boolean;
   /** "create" for a new group, "rename" for an existing one. */
   mode: "create" | "rename";
-  initialName?: string;
+  initialName?: string | undefined;
   confirmLoading?: boolean;
   /** Names of same-level groups (excluding self) used to reject duplicates. */
-  siblingNames?: string[];
+  siblingNames?: string[] | undefined;
   onOk: (name: string) => void | Promise<void>;
   onCancel: () => void;
 }
@@ -60,7 +60,7 @@ export function GroupEditModal({
             { required: true, whitespace: true, message: t("workflow.groupNameRequired") },
             {
               validator: (_, value: string) => {
-                const v = (value ?? "").trim();
+                const v = (typeof value === "string" ? value : "").trim();
                 return v && siblingNames.includes(v)
                   ? Promise.reject(new Error(t("workflow.groupNameDuplicate")))
                   : Promise.resolve();

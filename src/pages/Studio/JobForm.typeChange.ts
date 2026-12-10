@@ -1,4 +1,5 @@
 import type { JobType } from "@/constants/enums";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export const TASK_RETRY_DEFAULTS = { retryTimes: 0, retryInterval: "5s" };
 
@@ -26,7 +27,7 @@ export interface TypeChangeField {
 export function typeChangeFields(nextType: JobType, prevExecMode?: string, prevDeployMode?: string): TypeChangeField[] {
   const isFlink = nextType === "FLINK_SQL" || nextType === "FLINK_JAR";
   const deployMode = isFlink
-    ? prevDeployMode && prevDeployMode !== "RUN_LOCAL"
+    ? isNonEmptyString(prevDeployMode) && prevDeployMode !== "RUN_LOCAL"
       ? prevDeployMode
       : "FLINK_YARN_PER"
     : "RUN_LOCAL";

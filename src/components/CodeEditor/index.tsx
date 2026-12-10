@@ -21,7 +21,7 @@ export default function CodeEditor({ ref, ...props }: CodeEditorProps & { ref?: 
         <Flex
           align="center"
           justify="center"
-          style={{ minHeight: props.minHeight ?? 120, flex: props.fill ? 1 : undefined }}
+          style={{ minHeight: props.minHeight ?? 120, flex: props.fill === true ? 1 : undefined }}
         >
           <Loading size="small" />
         </Flex>

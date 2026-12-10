@@ -34,11 +34,21 @@ export function useWorkflowTaskEditors(nodes: Node[], setNodes: Dispatch<SetStat
     });
 
   const editors = visited
-    .filter((node) => node.id === activeId || changes[nodeChangeId(node.id)])
+    .filter((node) => node.id === activeId || changes[nodeChangeId(node.id)] != null)
     .map((node) => ({
       node: nodes.find((current) => current.id === node.id) ?? node,
       dirty: changes[nodeChangeId(node.id)]?.dirty ?? false,
     }));
 
-  return { activeId, editors, open, onSaved, nodesForSave, back: () => setActiveId(undefined), reveal: setActiveId };
+  return {
+    activeId,
+    editors,
+    open,
+    onSaved,
+    nodesForSave,
+    back: () => {
+      setActiveId(undefined);
+    },
+    reveal: setActiveId,
+  };
 }

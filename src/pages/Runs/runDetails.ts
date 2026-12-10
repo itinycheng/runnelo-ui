@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import type { FlowRunDetail, JobRun } from "@/types/run";
 import { isFlowType } from "./runStatus";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export function isSingleTaskRun(run: FlowRunDetail): boolean {
   // The legacy API also wraps standalone tasks in a one-vertex job list.
@@ -8,7 +9,7 @@ export function isSingleTaskRun(run: FlowRunDetail): boolean {
 }
 
 export function parseRunTime(value?: string): number | undefined {
-  if (!value) return undefined;
+  if (!isNonEmptyString(value)) return undefined;
   const time = dayjs(value).valueOf();
   return Number.isFinite(time) ? time : undefined;
 }
@@ -26,4 +27,8 @@ export function getRunTasks(run: FlowRunDetail): RunTask[] {
     .filter((node) => !recordedIds.has(node.id))
     .map(({ id, label, type, status }) => ({ id, name: label, type, status }));
   return [...run.nodes, ...pending];
+}
+
+export function formatRunTags(tags: string[] | undefined): string {
+  return (tags ?? []).join(", ") || "-";
 }

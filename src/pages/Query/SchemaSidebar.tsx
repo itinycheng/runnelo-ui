@@ -5,13 +5,14 @@ import { Button, Empty, Flex, Input, Select, Spin, Tree, type TreeDataNode } fro
 import { DatabaseOutlined, MenuFoldOutlined, SearchOutlined, TableOutlined } from "@ant-design/icons";
 import { getDatabases, getTables } from "@/api/query";
 import { SIDEBAR_HEADER_HEIGHT, SIDEBAR_PADDING } from "@/constants/layout";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 interface SchemaSidebarProps {
-  datasourceId?: string;
+  datasourceId?: string | undefined;
   datasources: { label: string; value: string }[];
   onDatasourceChange: (id: string) => void;
   showHeader?: boolean;
-  onCollapse?: () => void;
+  onCollapse?: (() => void) | undefined;
   /** Insert the clicked table (qualified as `db.table`) into the editor. */
   onInsert: (text: string) => void;
 }
@@ -34,7 +35,7 @@ function filterTree(nodes: TreeDataNode[], q: string): TreeDataNode[] {
     if (String(db.key).toLowerCase().includes(q)) {
       out.push(db);
     } else {
-      const kids = (db.children ?? []).filter((c) => String(c.title).toLowerCase().includes(q));
+      const kids = (db.children ?? []).filter((c) => typeof c.title === "string" && c.title.toLowerCase().includes(q));
       if (kids.length) out.push({ ...db, children: kids });
     }
   }
@@ -42,7 +43,7 @@ function filterTree(nodes: TreeDataNode[], q: string): TreeDataNode[] {
 }
 
 /** Sider header: database icon + "Schema" label. */
-function SchemaHeader({ onCollapse }: { onCollapse?: () => void }) {
+function SchemaHeader({ onCollapse }: { onCollapse?: (() => void) | undefined }) {
   const { t } = useTranslation();
   return (
     <Flex align="center" justify="space-between" style={{ minHeight: SIDEBAR_HEADER_HEIGHT }}>
@@ -89,7 +90,7 @@ export default function SchemaSidebar({
     const load = async () => {
       setTreeData([]);
       setExpandedKeys([]);
-      if (!datasourceId) return;
+      if (!isNonEmptyString(datasourceId)) return;
       setLoading(true);
       try {
         const dbs = await getDatabases(datasourceId);
@@ -107,7 +108,7 @@ export default function SchemaSidebar({
   }, [datasourceId]);
 
   const onLoadData = async (node: TreeDataNode) => {
-    if (!datasourceId || node.children) return;
+    if (!isNonEmptyString(datasourceId) || node.children) return;
     const db = String(node.key);
     const tables = await getTables(datasourceId, db);
     setTreeData((origin) =>
@@ -137,10 +138,9 @@ export default function SchemaSidebar({
           size="small"
           placeholder={t("query.selectDatasource")}
           options={datasources}
-          value={datasourceId}
+          {...(datasourceId === undefined ? {} : { value: datasourceId })}
           onChange={onDatasourceChange}
-          showSearch
-          optionFilterProp="label"
+          showSearch={{ optionFilterProp: "label" }}
           data-testid="datasource-select"
         />
         <Input
@@ -149,8 +149,10 @@ export default function SchemaSidebar({
           prefix={<SearchOutlined />}
           placeholder={t("query.searchTable")}
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          disabled={!datasourceId}
+          onChange={(e) => {
+            setFilter(e.target.value);
+          }}
+          disabled={!isNonEmptyString(datasourceId)}
         />
       </Flex>
       <div
@@ -178,7 +180,7 @@ export default function SchemaSidebar({
 }
 
 interface SchemaBodyProps {
-  datasourceId?: string;
+  datasourceId?: string | undefined;
   loading: boolean;
   empty: boolean;
   treeData: TreeDataNode[];
@@ -192,7 +194,7 @@ function SchemaBody(props: SchemaBodyProps) {
   const { t } = useTranslation();
   const { datasourceId, loading, empty, treeData, expandedKeys, onExpand, onLoadData, onInsert } = props;
 
-  if (!datasourceId) {
+  if (!isNonEmptyString(datasourceId)) {
     return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("query.selectDatasourceForTables")} />;
   }
   if (loading) {
@@ -215,7 +217,7 @@ function SchemaBody(props: SchemaBodyProps) {
       onExpand={onExpand}
       onSelect={(_, { node }) => {
         // Leaf = table → insert; database row → toggle expand (loads tables lazily).
-        if (node.isLeaf) {
+        if (node.isLeaf === true) {
           onInsert(String(node.key));
           return;
         }

@@ -10,17 +10,18 @@ import { Button, Flex, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 import type { JobType } from "@/constants/enums";
 import { ExecutionFields } from "./TaskEditorFields";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export type TaskEditorPanel = "properties" | "history" | "review" | "parameters";
 
 interface TaskEditorToolbarProps {
-  taskType?: JobType;
+  taskType?: JobType | undefined;
   hasCode: boolean;
   dirty: boolean;
   action: TaskActionsProps;
   panel: TaskEditorPanel | null;
   panelId: string;
-  onFormat?: () => void;
+  onFormat?: (() => void) | undefined;
   formatting: boolean;
   onPanel: (panel: TaskEditorPanel) => void;
 }
@@ -30,7 +31,7 @@ interface TaskActionsProps {
   running: boolean;
   busy: boolean;
   canSave: boolean;
-  runDisabledReason?: string;
+  runDisabledReason?: string | undefined;
   onRun: () => void;
   onSave: () => void;
 }
@@ -38,7 +39,7 @@ interface TaskActionsProps {
 function TaskActions({ action, dirty }: { action: TaskActionsProps; dirty: boolean }) {
   const { t } = useTranslation();
   const runDisabled = action.busy || Boolean(action.runDisabledReason);
-  const runHint = action.runDisabledReason
+  const runHint = isNonEmptyString(action.runDisabledReason)
     ? t(`taskEditor.${action.runDisabledReason}`)
     : t(dirty ? "taskEditor.saveAndRun" : "taskEditor.runHint");
   return (
@@ -87,7 +88,9 @@ function TaskPanelControls({
             aria-label={t("taskEditor.properties")}
             aria-expanded={panel === "properties"}
             aria-controls={panelId}
-            onClick={() => onPanel("properties")}
+            onClick={() => {
+              onPanel("properties");
+            }}
           >
             <span className="task-editor-panel-label">{t("taskEditor.properties")}</span>
           </Button>
@@ -101,7 +104,9 @@ function TaskPanelControls({
           aria-label={t("taskEditor.history")}
           aria-expanded={panel === "history"}
           aria-controls={panelId}
-          onClick={() => onPanel("history")}
+          onClick={() => {
+            onPanel("history");
+          }}
         >
           <span className="task-editor-panel-label">{t("taskEditor.history")}</span>
         </Button>
@@ -141,7 +146,9 @@ export function TaskEditorToolbar({
                 icon={<BulbOutlined aria-hidden />}
                 aria-expanded={panel === "review"}
                 aria-controls={panelId}
-                onClick={() => onPanel("review")}
+                onClick={() => {
+                  onPanel("review");
+                }}
               >
                 {t("taskEditor.review")}
               </Button>

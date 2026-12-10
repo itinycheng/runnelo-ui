@@ -12,8 +12,8 @@ import type { JobRun } from "@/types/run";
 
 interface OutputProps {
   workspaceId: number | null;
-  taskId?: number;
-  submission?: JobInfo;
+  taskId?: number | undefined;
+  submission?: JobInfo | undefined;
   showResults: boolean;
 }
 
@@ -25,10 +25,10 @@ function SubmissionSummary({ task }: { task: JobInfo }) {
   const { t } = useTranslation();
   const datasource = task.config && "dsId" in task.config ? task.config.dsId : undefined;
   const details = [
-    datasource != null && `${t("taskForm.datasource")} #${datasource}`,
+    datasource != null && `${t("taskForm.datasource")} #${String(datasource)}`,
     task.deployMode && t(`enums.DeployMode.${task.deployMode}`),
-    task.execMode && t(`enums.ExecutionMode.${task.execMode}`),
-    task.version && `${t("taskForm.version")} ${task.version}`,
+    t(`enums.ExecutionMode.${task.execMode}`),
+    task.version == null || task.version === "" ? undefined : `${t("taskForm.version")} ${task.version}`,
   ].filter(Boolean);
   return (
     <Flex vertical className="task-editor-run-summary" role="status">
@@ -57,7 +57,7 @@ function OutputRefresh({ loading, onClick }: { loading: boolean; onClick: () => 
 interface TaskHistoryProps {
   taskId: number;
   workspaceId: number;
-  submission?: JobInfo;
+  submission?: JobInfo | undefined;
   onSelect: (run: JobRun) => void;
 }
 
@@ -69,7 +69,7 @@ function TaskRunHistory({ workspaceId, taskId, submission, onSelect }: TaskHisto
     queryKey: queryKeys.runs.task(workspaceId, taskId, page),
     queryFn: ({ signal }) => getTaskRuns(taskId, page, signal),
     refetchInterval: ({ state }) =>
-      Date.now() < pollUntil || state.data?.data.some((run) => execIsRunning(run.status)) ? 5_000 : false,
+      Date.now() < pollUntil || state.data?.data.some((run) => execIsRunning(run.status)) === true ? 5_000 : false,
   });
   return (
     <>
@@ -80,7 +80,12 @@ function TaskRunHistory({ workspaceId, taskId, submission, onSelect }: TaskHisto
       {query.isError && <Typography.Text type="danger">{t("taskEditor.runHistoryFailed")}</Typography.Text>}
       {query.data?.data.map((run) => (
         <Flex key={run.id} className="task-editor-run-row" align="center" wrap gap={8}>
-          <Button type="link" onClick={() => onSelect(run)}>
+          <Button
+            type="link"
+            onClick={() => {
+              onSelect(run);
+            }}
+          >
             {t("taskEditor.runLogFor", { id: run.id })}
           </Button>
           {run.startTime && (
@@ -167,7 +172,9 @@ export default function TaskEditorOutput({ workspaceId, taskId, submission, show
       items={items}
       styles={{ indicator: { background: "var(--ant-color-border)" } }}
       onChange={setView}
-      onTabClick={() => setOpen(true)}
+      onTabClick={() => {
+        setOpen(true);
+      }}
       tabBarExtraContent={
         <Tooltip trigger={["hover", "focus"]} title={label}>
           <Button
@@ -175,7 +182,9 @@ export default function TaskEditorOutput({ workspaceId, taskId, submission, show
             aria-label={label}
             aria-expanded={open}
             icon={open ? <DownOutlined aria-hidden /> : <UpOutlined aria-hidden />}
-            onClick={() => setOpen((wasOpen) => !wasOpen)}
+            onClick={() => {
+              setOpen((wasOpen) => !wasOpen);
+            }}
           />
         </Tooltip>
       }

@@ -16,6 +16,7 @@ import { queryClient } from "@/app/queryClient";
 import { queryKeys } from "@/api/queryKeys";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { useInvalidateWorkspaceList } from "@/app/useWorkspacePageQuery";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 /** Folder navigation, upload, create-folder and delete actions for the resource browser. */
 export function useResourceActions() {
@@ -23,15 +24,19 @@ export function useResourceActions() {
   const invalidate = useInvalidateWorkspaceList("resources");
   const [searchParams, setSearchParams] = useSearchParams();
   const folder = searchParams.get("folder");
-  const folderId = folder ? Number(folder) : undefined;
+  const folderId = isNonEmptyString(folder) ? Number(folder) : undefined;
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
-  const navigateFolder = (id?: number) => setSearchParams(id != null ? { folder: String(id) } : {});
+  const navigateFolder = (id?: number) => {
+    setSearchParams(id != null ? { folder: String(id) } : {});
+  };
 
   const handleUpload = async (file: File) => {
     setUploadProgress(0);
     try {
-      await uploadResource(file, folderId, (percent) => setUploadProgress(percent));
+      await uploadResource(file, folderId, (percent) => {
+        setUploadProgress(percent);
+      });
       message.success(t("resource.uploadSuccess", { name: file.name }));
       await invalidate();
     } catch {
@@ -113,5 +118,5 @@ export function formatFileSize(bytes: number): string {
   const k = 1024;
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   const value = bytes / Math.pow(k, i);
-  return `${value.toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
+  return `${value.toFixed(i === 0 ? 0 : 2)} ${String(units[i])}`;
 }

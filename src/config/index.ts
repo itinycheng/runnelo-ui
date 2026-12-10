@@ -1,3 +1,4 @@
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 /**
  * Central runtime configuration.
  *
@@ -25,7 +26,8 @@ export const API = {
  * - "proxy"  — dev server proxies VITE_API_BASE_URL to VITE_API_PROXY (real backend)
  * - "direct" — call VITE_API_BASE_URL directly (staging / production)
  */
-export const API_MODE = import.meta.env.VITE_API_MODE || "mock";
+const configuredApiMode = import.meta.env.VITE_API_MODE;
+export const API_MODE = isNonEmptyString(configuredApiMode) ? configuredApiMode : "mock";
 
 /** Whether to start MSW request mocking (development only). Active only in "mock" mode. */
 export const ENABLE_MOCK = API_MODE === "mock";

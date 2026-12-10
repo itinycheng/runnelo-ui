@@ -4,6 +4,7 @@ import type { AuditLog } from "@/types/admin";
 import type { JobInfo } from "@/types/entities";
 import { ok } from "@/mocks/lib/response";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 function generateAuditLogs(count: number): AuditLog[] {
   const actions = ["CREATE", "UPDATE", "DELETE", "LOGIN", "LOGOUT", "RUN", "ONLINE", "OFFLINE"];
@@ -35,7 +36,7 @@ let nextTaskAuditId = 0;
 
 export function recordMockTaskChange(workspaceId: string | null, task: JobInfo, action: "INSERT" | "UPDATE") {
   mockAuditLogs.unshift({
-    id: `job-audit-${++nextTaskAuditId}`,
+    id: `job-audit-${String(++nextTaskAuditId)}`,
     operator: "1",
     action,
     module: "job",
@@ -75,7 +76,7 @@ export const auditHandlers: RequestHandler[] = [
     const endTime = url.searchParams.get("endTime") ?? "";
 
     const filtered = mockAuditLogs
-      .filter((log) => !target || log.target === target)
+      .filter((log) => !isNonEmptyString(target) || log.target === target)
       .filter((log) =>
         matchesAuditFilters(log, {
           operator,

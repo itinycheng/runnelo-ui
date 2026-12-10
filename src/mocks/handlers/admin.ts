@@ -14,6 +14,7 @@ import type {
 } from "@/types/admin";
 import { ok } from "@/mocks/lib/response";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 // ---- Seed data generated with faker ----
 
@@ -50,15 +51,15 @@ function generateDataSources(count: number): DataSource[] {
   const types: DataSourceType[] = ["CLICKHOUSE", "MYSQL", "HIVE"];
   const connections = { CLICKHOUSE: "clickhouse:8123", MYSQL: "mysql:3306", HIVE: "hive2:10000" };
   return Array.from({ length: count }, (_, index) => {
-    const type = types[index % types.length];
-    const [driver, port] = connections[type].split(":");
+    const type = types[index % types.length] ?? "CLICKHOUSE";
+    const [driver = "clickhouse", port = "8123"] = connections[type].split(":");
     const now = faker.date.recent({ days: 60 }).toISOString();
     return {
       id: `ds-${faker.string.nanoid(6)}`,
       name: `${type.toLowerCase()}-${faker.word.noun()}`,
       type,
       params: {
-        url: `jdbc:${driver}://db-${index + 1}.example.test:${port}/${faker.word.noun()}`,
+        url: `jdbc:${driver}://db-${String(index + 1)}.example.test:${port}/${faker.word.noun()}`,
         username: faker.internet.username(),
         password: faker.internet.password({ length: 10 }),
         properties: { useSSL: "false", connectTimeout: "5000" },
@@ -129,7 +130,7 @@ function generateSysConfigs(count: number): SysConfig[] {
       id: `cfg-${faker.string.nanoid(6)}`,
       name: `${type.toLowerCase()}-${faker.word.noun()}`,
       type,
-      version: `${faker.number.int({ min: 1, max: 3 })}.${faker.number.int({ min: 0, max: 9 })}`,
+      version: `${String(faker.number.int({ min: 1, max: 3 }))}.${String(faker.number.int({ min: 0, max: 9 }))}`,
       status: faker.helpers.arrayElement(["ENABLE", "DISABLE"] as const),
       config: {
         type: "FLINK",
@@ -228,7 +229,7 @@ export const adminHandlers: RequestHandler[] = [
     const url = new URL(request.url);
     const { page, size } = parsePageSize(url);
     const type = url.searchParams.get("type");
-    const rows = type ? mockDataSources.filter((source) => source.type === type) : mockDataSources;
+    const rows = isNonEmptyString(type) ? mockDataSources.filter((source) => source.type === type) : mockDataSources;
     return ok(ipage(rows, page, size));
   }),
 
@@ -366,7 +367,7 @@ export const adminHandlers: RequestHandler[] = [
 
   http.get("/api/attr/versions", ({ request }) => {
     const { searchParams } = new URL(request.url);
-    const versions = mockSysConfigs.filter((config) => config.type === "FLINK" && config.status === "ENABLE");
+    const versions = mockSysConfigs.filter((config) => config.status === "ENABLE");
     return ok(searchParams.get("type") === "FLINK" ? versions.map((config) => config.version) : ["FULL_VERSION"]);
   }),
 

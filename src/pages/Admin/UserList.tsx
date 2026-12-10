@@ -43,7 +43,7 @@ interface WsOption {
 /** Renders the user's global role (UserRoles.global). */
 function UserRoleTag({ roles }: { roles: ManagedUser["roles"] }) {
   const { t } = useTranslation();
-  const global = roles?.global;
+  const global = roles.global;
   return global ? <Tag color={enumColor(global)}>{t(`enums.Role.${global}`)}</Tag> : <Tag>-</Tag>;
 }
 
@@ -68,7 +68,9 @@ function UserActionsCell({ record, onEdit, onToggleStatus }: UserActionsCellProp
           key: "edit",
           tooltip: t("common.edit"),
           icon: <EditOutlined />,
-          onClick: () => onEdit(record),
+          onClick: () => {
+            onEdit(record);
+          },
         },
         {
           key: "toggle",
@@ -122,7 +124,7 @@ function WorkspaceRoleRow({ field, wsOptions, t, onRemove }: WorkspaceRoleRowPro
 interface UserFormModalProps {
   open: boolean;
   isEdit: boolean;
-  form: FormInstance;
+  form: FormInstance<UserFormValues>;
   confirmLoading: boolean;
   wsOptions: WsOption[];
   onOk: () => void;
@@ -179,36 +181,23 @@ function UserFormModal({ open, isEdit, form, confirmLoading, wsOptions, onOk, on
             data-testid="select-roles"
           />
         </Form.Item>
-        <Form.Item label={t("user2.workspaceRolesLabel")} style={{ marginBottom: 0 }}>
-          <Form.List name="workspaceRoles">
-            {(fields, { add, remove }) => (
-              <>
-                {fields.map((field) => (
-                  <WorkspaceRoleRow
-                    key={field.key}
-                    field={field}
-                    wsOptions={wsOptions}
-                    t={t}
-                    onRemove={() => remove(field.name)}
-                  />
-                ))}
-                <Button type="dashed" size="small" onClick={() => add()} icon={<PlusOutlined />} block>
-                  {t("user2.addWorkspaceRole")}
-                </Button>
-              </>
-            )}
-          </Form.List>
-        </Form.Item>
+        <WorkspaceRolesField wsOptions={wsOptions} />
       </Form>
     </Modal>
   );
 }
 
 function isFormValidationError(error: unknown): boolean {
-  return !!error && typeof error === "object" && "errorFields" in error;
+  return error !== null && typeof error === "object" && "errorFields" in error;
 }
 
 /** One row of the `workspaceRoles` Form.List (see `WorkspaceRoleRow`). */
+type UserFormValues = Omit<ManagedUser, "id" | "createdAt" | "roles" | "status" | "email"> & {
+  email?: string | undefined;
+  globalRole?: Role | undefined;
+  workspaceRoles?: WorkspaceRoleEntry[];
+};
+
 interface WorkspaceRoleEntry {
   workspaceId?: number;
   role?: Role;
@@ -225,7 +214,7 @@ function buildRoles(globalRole: Role | undefined, workspaceRoles: WorkspaceRoleE
       .filter((r): r is Required<WorkspaceRoleEntry> => r.workspaceId != null && !!r.role)
       .map((r) => [r.workspaceId, r.role]),
   );
-  return { global: globalRole, workspaces };
+  return { ...(globalRole === undefined ? {} : { global: globalRole }), workspaces };
 }
 
 /** Loads the workspace options for the per-workspace role Select (numeric ids). */
@@ -236,7 +225,7 @@ function useWorkspaceOptions(): WsOption[] {
     queryClient,
   );
   return data.map((workspace) => ({
-    label: workspace.isDefault ? t("workspace.defaultName") : workspace.name,
+    label: workspace.isDefault === true ? t("workspace.defaultName") : workspace.name,
     value: workspace.id,
   }));
 }
@@ -248,7 +237,7 @@ function useUserCrud() {
   const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
   const wsOptions = useWorkspaceOptions();
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<UserFormValues>();
   const invalidateUsers = () =>
     queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "admin", "users"] });
 
@@ -263,8 +252,8 @@ function useUserCrud() {
     form.setFieldsValue({
       username: record.username,
       email: record.email,
-      globalRole: record.roles?.global,
-      workspaceRoles: Object.entries(record.roles?.workspaces ?? {}).map(([id, role]) => ({
+      globalRole: record.roles.global,
+      workspaceRoles: Object.entries(record.roles.workspaces ?? {}).map(([id, role]) => ({
         workspaceId: Number(id),
         role,
       })),
@@ -274,8 +263,12 @@ function useUserCrud() {
 
   const handleModalOk = async () => {
     try {
-      const { globalRole, workspaceRoles, ...values } = await form.validateFields();
-      const payload = { ...values, roles: buildRoles(globalRole, workspaceRoles) };
+      const { globalRole, workspaceRoles, email, ...values } = await form.validateFields();
+      const payload = {
+        ...values,
+        ...(email === undefined ? {} : { email }),
+        roles: buildRoles(globalRole, workspaceRoles),
+      };
       setConfirmLoading(true);
       if (editingUser) {
         await updateUser(editingUser.id, payload);
@@ -436,7 +429,9 @@ export default function UserList() {
           pageSize: pagination.pageSize,
           total: usersQuery.data?.total ?? 0,
           showSizeChanger: true,
-          onChange: (page, pageSize) => setPagination({ page, pageSize }),
+          onChange: (page, pageSize) => {
+            setPagination({ page, pageSize });
+          },
         }}
       />
       <UserFormModal
@@ -449,5 +444,41 @@ export default function UserList() {
         onCancel={crud.handleModalCancel}
       />
     </div>
+  );
+}
+
+function WorkspaceRolesField({ wsOptions }: { wsOptions: WsOption[] }) {
+  const { t } = useTranslation();
+  return (
+    <Form.Item label={t("user2.workspaceRolesLabel")} style={{ marginBottom: 0 }}>
+      <Form.List name="workspaceRoles">
+        {(fields, { add, remove }) => (
+          <>
+            {fields.map((field) => (
+              <WorkspaceRoleRow
+                key={field.key}
+                field={field}
+                wsOptions={wsOptions}
+                t={t}
+                onRemove={() => {
+                  remove(field.name);
+                }}
+              />
+            ))}
+            <Button
+              type="dashed"
+              size="small"
+              onClick={() => {
+                add();
+              }}
+              icon={<PlusOutlined />}
+              block
+            >
+              {t("user2.addWorkspaceRole")}
+            </Button>
+          </>
+        )}
+      </Form.List>
+    </Form.Item>
   );
 }

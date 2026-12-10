@@ -6,9 +6,15 @@ import { http } from "msw";
 import { ok } from "@/mocks/lib/response";
 
 const server = setupServer(...authHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
-afterEach(() => server.resetHandlers());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
+afterEach(() => {
+  server.resetHandlers();
+});
 
 describe("auth handlers", () => {
   it("login unwraps to {token, workspaceId}", async () => {
@@ -23,12 +29,12 @@ describe("auth handlers", () => {
   });
 
   it("accepts OIDC and CAS callback credentials", async () => {
-    await expect(login({ code: "code-1", state: "state-1" })).resolves.toEqual(
-      expect.objectContaining({ token: expect.any(String), workspaceId: 1 }),
-    );
-    await expect(login({ ticket: "ST-1" })).resolves.toEqual(
-      expect.objectContaining({ token: expect.any(String), workspaceId: 1 }),
-    );
+    const oidc = await login({ code: "code-1", state: "state-1" });
+    expect(oidc.workspaceId).toBe(1);
+    expect(oidc.token).toBeTypeOf("string");
+    const cas = await login({ ticket: "ST-1" });
+    expect(cas.workspaceId).toBe(1);
+    expect(cas.token).toBeTypeOf("string");
   });
 
   it("normalizes the backend's lowercase local auth type", async () => {

@@ -1,3 +1,4 @@
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import type { JobTreeNode } from "@/types/job";
 
 /**
@@ -41,22 +42,19 @@ export function updateNodeById(
   id: string,
   updater: (node: JobTreeNode) => JobTreeNode,
 ): JobTreeNode[] {
-  let changed = false;
   const next = tree.map((node) => {
     if (node.id === id) {
-      changed = true;
       return updater(node);
     }
     if (node.children) {
       const children = updateNodeById(node.children, id, updater);
       if (children !== node.children) {
-        changed = true;
         return { ...node, children };
       }
     }
     return node;
   });
-  return changed ? next : tree;
+  return next.some((node, index) => node !== tree[index]) ? next : tree;
 }
 
 /** Immutably remove the node matching `id` from anywhere in the tree. */
@@ -95,4 +93,17 @@ export function collectSubtreeIds(node: JobTreeNode): string[] {
   const ids = [node.id];
   node.children?.forEach((child) => ids.push(...collectSubtreeIds(child)));
   return ids;
+}
+
+export function removeTreeNodeWithCount(
+  tree: JobTreeNode[],
+  nodeId: string,
+  target: JobTreeNode | null,
+): JobTreeNode[] {
+  const withoutNode = removeNodeById(tree, nodeId);
+  if (!isNonEmptyString(target?.pid)) return withoutNode;
+  return updateNodeById(withoutNode, target.pid, (parent) => ({
+    ...parent,
+    childCount: parent.childCount == null ? undefined : Math.max(0, parent.childCount - 1),
+  }));
 }

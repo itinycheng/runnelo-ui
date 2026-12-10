@@ -2,6 +2,7 @@
 // Use `statusColor` for values with good/bad semantics, `enumColor` for neutral categories.
 // Both return Ant Design Tag color tokens (or preset palette names).
 import type { ExecutionStatus } from "@/constants/enums";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 interface ExecutionStatusVisual {
   tagColor: string;
@@ -86,7 +87,7 @@ const STATUS_COLOR: Record<string, string> = {
 
 /** Color for a status-like value (active/online/success/failed/…). Falls back to neutral. */
 export function statusColor(value: string | undefined | null): string {
-  if (!value) return "default";
+  if (!isNonEmptyString(value)) return "default";
   return STATUS_COLOR[value.toLowerCase()] ?? "default";
 }
 
@@ -96,10 +97,10 @@ const ENUM_PALETTE = ["blue", "geekblue", "purple", "cyan", "magenta", "gold", "
 
 /** Stable color for a neutral category value — the same string always maps to the same color. */
 export function enumColor(value: string | undefined | null): string {
-  if (!value) return "default";
+  if (!isNonEmptyString(value)) return "default";
   let hash = 0;
   for (let i = 0; i < value.length; i++) hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
-  return ENUM_PALETTE[hash % ENUM_PALETTE.length];
+  return ENUM_PALETTE[hash % ENUM_PALETTE.length] ?? "default";
 }
 
 /** Audit actions are categorical, but a few carry established semantic meaning. */
@@ -115,6 +116,6 @@ const ACTION_COLOR: Record<string, string> = {
 };
 
 export function actionColor(value: string | undefined | null): string {
-  if (!value) return "default";
+  if (!isNonEmptyString(value)) return "default";
   return ACTION_COLOR[value.toUpperCase()] ?? enumColor(value);
 }

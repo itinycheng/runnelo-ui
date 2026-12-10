@@ -32,7 +32,9 @@ export function TagEditModal({ open, value, confirmLoading, onOk, onCancel }: Ta
     <Modal
       title={t("definitions.tagModalTitle")}
       open={open}
-      onOk={() => onOk(selected)}
+      onOk={() => {
+        onOk(selected);
+      }}
       onCancel={onCancel}
       confirmLoading={confirmLoading}
       destroyOnHidden

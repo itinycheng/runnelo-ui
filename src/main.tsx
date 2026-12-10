@@ -17,11 +17,15 @@ async function bootstrap() {
     await worker.start({ onUnhandledRequest: "bypass" });
   }
 
-  createRoot(document.getElementById("root")!).render(
+  const root = document.getElementById("root");
+  if (root === null) throw new Error("Missing application root element");
+  createRoot(root).render(
     <StrictMode>
       <App />
     </StrictMode>,
   );
 }
 
-bootstrap().catch((err) => console.error("[bootstrap] failed", err));
+bootstrap().catch((err: unknown) => {
+  console.error("[bootstrap] failed", err);
+});

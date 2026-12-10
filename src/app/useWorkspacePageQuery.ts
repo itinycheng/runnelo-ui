@@ -27,7 +27,9 @@ export function useWorkspacePageQuery<T>(resource: string, loader: PageLoader<T>
       current: params.page,
       pageSize: params.pageSize,
       showSizeChanger: true,
-      onChange: (page: number, pageSize: number) => setParams({ page, pageSize }),
+      onChange: (page: number, pageSize: number) => {
+        setParams({ page, pageSize });
+      },
     },
   };
 }

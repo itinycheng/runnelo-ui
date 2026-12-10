@@ -10,9 +10,9 @@ import { executionStatusTagColor } from "@/utils/statusColor";
 /** Format a duration given in seconds as a human-readable string. */
 export function formatDuration(seconds: number): string {
   if (!seconds) return "-";
-  if (seconds < 60) return `${seconds}s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
-  return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+  if (seconds < 60) return `${String(seconds)}s`;
+  if (seconds < 3600) return `${String(Math.floor(seconds / 60))}m ${String(seconds % 60)}s`;
+  return `${String(Math.floor(seconds / 3600))}h ${String(Math.floor((seconds % 3600) / 60))}m`;
 }
 
 export type RunSemantic = "success" | "failed" | "running" | "killed" | "waiting";
@@ -60,4 +60,4 @@ export const RUNNING_EXEC_STATUSES = EXECUTION_STATUSES.filter((s) => execIsRunn
 
 /** True if `type` is a composite flow type (`JOB_FLOW`/`JOB_LIST`) rather than a single-task `JobType`. */
 export const isFlowType = (type: JobType | JobFlowType): boolean =>
-  (JOB_FLOW_TYPES as readonly string[]).includes(type);
+  JOB_FLOW_TYPES.some((flowType) => flowType === type);

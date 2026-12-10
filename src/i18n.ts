@@ -23,9 +23,13 @@ i18n
     fallbackLng: "en",
     interpolation: { escapeValue: false },
   })
-  .catch((err) => console.error("[i18n] init failed", err));
+  .catch((err: unknown) => {
+    console.error("[i18n] init failed", err);
+  });
 
 // Persist the language whenever it changes so it survives reloads.
-i18n.on("languageChanged", (lng) => localStorage.setItem(STORAGE_KEYS.lang, lng));
+i18n.on("languageChanged", (lng) => {
+  localStorage.setItem(STORAGE_KEYS.lang, lng);
+});
 
 export default i18n;

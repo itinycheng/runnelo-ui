@@ -24,12 +24,13 @@ export function useDefinitionLifecycle(messageApi: MessageInstance) {
 
   const handleLifecycle = useCallback(
     async (key: string, node: JobTreeNode) => {
+      const status = Object.hasOwn(STATUS_ACTION, key) ? STATUS_ACTION[key] : undefined;
       try {
         if (key === "runOnce") {
           const flowRunId = await runOnce(node.id);
           void messageApi.success(t("definitions.runTriggered", { id: flowRunId }));
-        } else if (key in STATUS_ACTION) {
-          await setLifecycleStatus(node.id, STATUS_ACTION[key]);
+        } else if (status !== undefined) {
+          await setLifecycleStatus(node.id, status);
           void messageApi.success(t("common.actionSuccess"));
         } else if (key === "copy") {
           await copyDefinition(node.id);
@@ -65,7 +66,9 @@ export function useDefinitionLifecycle(messageApi: MessageInstance) {
     handleLifecycle,
     tagNode,
     saving,
-    closeTag: () => setTagNode(null),
+    closeTag: () => {
+      setTagNode(null);
+    },
     saveTags,
   };
 }

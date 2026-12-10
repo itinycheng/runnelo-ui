@@ -70,13 +70,17 @@ export default function AlertsPanel(props: SettingsPanelProps) {
                 field={field}
                 alertOptions={alertOptions}
                 t={t}
-                onRemove={() => remove(field.name)}
+                onRemove={() => {
+                  remove(field.name);
+                }}
               />
             ))}
             <Button
               type="dashed"
               size="small"
-              onClick={() => add({ alertId: undefined, statuses: [] })}
+              onClick={() => {
+                add({ alertId: undefined, statuses: [] });
+              }}
               icon={<PlusOutlined />}
               block
             >

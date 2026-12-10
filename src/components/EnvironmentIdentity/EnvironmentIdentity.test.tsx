@@ -70,7 +70,9 @@ describe("environment identity", () => {
 
     renderIdentity();
 
-    await waitFor(() => expect(getEnvironmentIdentity).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(getEnvironmentIdentity).toHaveBeenCalledTimes(1);
+    });
     expect(screen.queryByTestId("environment-header")).not.toBeInTheDocument();
     expect(screen.queryByTestId("environment-watermark")).not.toBeInTheDocument();
   });

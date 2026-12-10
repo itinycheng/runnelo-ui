@@ -9,20 +9,20 @@ export interface JobTreeNode {
   name: string;
   kind: TreeNodeKind;
   /** Backend JobType, leaf only — drives the icon for task nodes. */
-  jobType?: JobType;
+  jobType?: JobType | undefined;
   /** jobInfo/jobFlow backend id (leaf). */
-  refId?: number;
+  refId?: number | undefined;
   /** Parent group id; "" = top level. */
   pid: string;
-  children?: JobTreeNode[];
+  children?: JobTreeNode[] | undefined;
   /** Total number of direct children (for the group count badge); may exceed loaded `children` when paginated. */
-  childCount?: number;
+  childCount?: number | undefined;
   /** Latest run status, used when filtering definitions by run outcome. */
-  status?: JobStatus;
+  status?: JobStatus | undefined;
   /** Lifecycle status of a definition node (Task or Workflow). Absent on group nodes. */
-  lifecycleStatus?: WorkflowLifecycleStatus;
+  lifecycleStatus?: WorkflowLifecycleStatus | undefined;
   /** Tags bound to this definition. */
-  tags?: string[];
+  tags?: string[] | undefined;
 }
 
 /** Lifecycle status shown for task and workflow definitions in Studio. */

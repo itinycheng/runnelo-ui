@@ -28,7 +28,9 @@ export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
       if (event.key === "Escape") setFull(false);
     };
     window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+    };
   }, [full]);
 
   const nodes = useMemo<Node[]>(
@@ -42,7 +44,7 @@ export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
     [graph],
   );
   const edges = useMemo<Edge[]>(
-    () => graph.edges.map((e, i) => ({ id: `e-${i}`, source: e.source, target: e.target, type: "status" })),
+    () => graph.edges.map((e, i) => ({ id: `e-${String(i)}`, source: e.source, target: e.target, type: "status" })),
     [graph],
   );
 
@@ -60,7 +62,9 @@ export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
           size="small"
           aria-label={fullscreenLabel}
           icon={full ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
-          onClick={() => setFull((f) => !f)}
+          onClick={() => {
+            setFull((f) => !f);
+          }}
           className="run-flow-graph-toggle"
         />
       </Tooltip>

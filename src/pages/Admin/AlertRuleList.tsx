@@ -32,7 +32,9 @@ function AlertRuleActionsCell({ record, onEdit, onDelete }: AlertRuleActionsCell
           key: "edit",
           tooltip: t("common.edit"),
           icon: <EditOutlined />,
-          onClick: () => onEdit(record),
+          onClick: () => {
+            onEdit(record);
+          },
         },
         {
           key: "delete",
@@ -40,7 +42,9 @@ function AlertRuleActionsCell({ record, onEdit, onDelete }: AlertRuleActionsCell
           icon: <DeleteOutlined />,
           danger: true,
           confirm: t("alertRule.deleteConfirmDesc", { name: record.name }),
-          onClick: () => onDelete(record.id),
+          onClick: () => {
+            onDelete(record.id);
+          },
         },
       ]}
     />

@@ -7,6 +7,6 @@ export function replaceAuditLogFilters(current: AuditLogQuery, values: Record<st
     const value = values[key];
     if (typeof value === "string" && value) next[key] = value;
   }
-  if (values.result === "success" || values.result === "failed") next.result = values.result;
+  if (values["result"] === "success" || values["result"] === "failed") next.result = values["result"];
   return next;
 }

@@ -60,7 +60,9 @@ function LocalLoginForm({
               aria-label={t(passwordVisible ? "login.hidePassword" : "login.showPassword")}
               aria-pressed={passwordVisible}
               icon={passwordVisible ? <EyeOutlined aria-hidden /> : <EyeInvisibleOutlined aria-hidden />}
-              onClick={() => setPasswordVisible((visible) => !visible)}
+              onClick={() => {
+                setPasswordVisible((visible) => !visible);
+              }}
             />
           }
           placeholder={t("login.password")}
@@ -89,7 +91,7 @@ function SsoLoginPanel({ ssoLoginUrl, onRedirect }: { ssoLoginUrl: string; onRed
         type="primary"
         size="large"
         block
-        href={ssoLoginUrl || undefined}
+        {...(ssoLoginUrl === "" ? {} : { href: ssoLoginUrl })}
         onClick={onRedirect}
         data-testid="sso-login-button"
       >
@@ -124,7 +126,9 @@ function useLoginBootstrap() {
           void navigate(consumeReturnTo(), { replace: true });
         })
         .catch(() => void navigate("/login?ssoFailed=1", { replace: true }))
-        .finally(() => setLoading(false));
+        .finally(() => {
+          setLoading(false);
+        });
       return;
     }
     let mounted = true;
@@ -184,7 +188,12 @@ export default function Login() {
         ) : authType === "LOCAL" ? (
           <LocalLoginForm form={form} onFinish={handleSubmit} loading={loading} />
         ) : (
-          <SsoLoginPanel ssoLoginUrl={ssoLoginUrl} onRedirect={() => rememberReturnTo(returnTo)} />
+          <SsoLoginPanel
+            ssoLoginUrl={ssoLoginUrl}
+            onRedirect={() => {
+              rememberReturnTo(returnTo);
+            }}
+          />
         )}
       </Card>
     </Flex>

@@ -92,18 +92,24 @@ function usePanelWidth() {
 export default function SiderPanel() {
   const { t } = useTranslation();
   const [activePanel, setActivePanel] = useState<PanelKey | null>(() =>
-    typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches ? null : "tree",
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 767px)").matches
+      ? null
+      : "tree",
   );
   const { width, startResize, resizeWithKey } = usePanelWidth();
 
   useEffect(() => {
-    const media = window.matchMedia?.("(max-width: 767px)");
-    if (!media) return;
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(max-width: 767px)");
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) setActivePanel(null);
     };
     media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    return () => {
+      media.removeEventListener("change", onChange);
+    };
   }, []);
 
   const handlePanelClick = useCallback((key: PanelKey) => {
@@ -162,7 +168,9 @@ function ActivityBar({
             icon={panel.icon}
             aria-label={t(panel.tooltip)}
             aria-pressed={activePanel === panel.key}
-            onClick={() => onPanelClick(panel.key)}
+            onClick={() => {
+              onPanelClick(panel.key);
+            }}
           />
         </Tooltip>
       ))}
@@ -226,7 +234,9 @@ function FilterPopoverContent({
           <Tag.CheckableTag
             key={item.value}
             checked={selected.includes(item.value)}
-            onChange={() => onToggle(item.value)}
+            onChange={() => {
+              onToggle(item.value);
+            }}
             style={{ cursor: "pointer", margin: 0 }}
           >
             {item.label}
@@ -265,7 +275,7 @@ function TreeFilterHeader({
   open,
   active,
 }: {
-  onAddRootGroup?: () => void;
+  onAddRootGroup?: (() => void) | undefined;
   onToggleFilter: () => void;
   open: boolean;
   active: boolean;
@@ -308,7 +318,7 @@ function TreeFilterBar({
   onAddRootGroup,
 }: {
   onChange: (filter: FilterState) => void;
-  onAddRootGroup?: () => void;
+  onAddRootGroup?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -317,7 +327,9 @@ function TreeFilterBar({
   const [statuses, setStatuses] = useState<string[]>([]);
   const activeFilterCount = types.length + statuses.length;
 
-  useEffect(() => onChange({ keyword, types, statuses }), [keyword, types, statuses, onChange]);
+  useEffect(() => {
+    onChange({ keyword, types, statuses });
+  }, [keyword, types, statuses, onChange]);
 
   // Collapsing the filter also clears it, so a hidden filter never silently narrows the tree.
   const toggleOpen = useCallback(() => {
@@ -331,8 +343,9 @@ function TreeFilterBar({
     });
   }, []);
 
-  const toggle = (value: string, setList: React.Dispatch<React.SetStateAction<string[]>>) =>
+  const toggle = (value: string, setList: React.Dispatch<React.SetStateAction<string[]>>) => {
     setList((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]));
+  };
 
   const active = open && (keyword.trim() !== "" || activeFilterCount > 0);
 
@@ -348,7 +361,9 @@ function TreeFilterBar({
             size="small"
             autoFocus
             value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+            }}
           />
           <Popover
             trigger="click"
@@ -357,8 +372,12 @@ function TreeFilterBar({
               <FilterPopoverContent
                 types={types}
                 statuses={statuses}
-                onToggleType={(v) => toggle(v, setTypes)}
-                onToggleStatus={(v) => toggle(v, setStatuses)}
+                onToggleType={(v) => {
+                  toggle(v, setTypes);
+                }}
+                onToggleStatus={(v) => {
+                  toggle(v, setStatuses);
+                }}
                 onClear={() => {
                   setTypes([]);
                   setStatuses([]);
@@ -385,12 +404,24 @@ function TreePanel() {
     <Flex vertical style={{ height: "100%" }}>
       <TreeFilterBar
         onChange={setFilter}
-        onAddRootGroup={USE_MOCK_DEFINITION_GROUPS ? () => setCreatingRoot(true) : undefined}
+        onAddRootGroup={
+          USE_MOCK_DEFINITION_GROUPS
+            ? () => {
+                setCreatingRoot(true);
+              }
+            : undefined
+        }
       />
       <div className="studio-sider-body">
         <JobTree searchKeyword={filter.keyword} typeFilter={filter.types} statusFilter={filter.statuses} />
       </div>
-      <GroupCreateModal open={creatingRoot} parentId="" onClose={() => setCreatingRoot(false)} />
+      <GroupCreateModal
+        open={creatingRoot}
+        parentId=""
+        onClose={() => {
+          setCreatingRoot(false);
+        }}
+      />
     </Flex>
   );
 }
@@ -417,7 +448,9 @@ function SearchPanel() {
           allowClear
           size="small"
           value={searchKeyword}
-          onChange={(e) => setSearchKeyword(e.target.value)}
+          onChange={(e) => {
+            setSearchKeyword(e.target.value);
+          }}
           autoFocus
         />
         <Flex wrap gap={4}>
@@ -425,7 +458,9 @@ function SearchPanel() {
             <Tag.CheckableTag
               key={item.value}
               checked={typeFilter.includes(item.value)}
-              onChange={() => toggleTypeFilter(item.value)}
+              onChange={() => {
+                toggleTypeFilter(item.value);
+              }}
               style={{ cursor: "pointer", margin: 0 }}
             >
               {item.label}

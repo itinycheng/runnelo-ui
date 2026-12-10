@@ -22,6 +22,7 @@ import WorkflowTaskEditor from "./WorkflowTaskEditor";
 import WorkflowTaskPicker from "./WorkflowTaskPicker";
 import { useWorkflowTaskEditors } from "./useWorkflowTaskEditors";
 import "./DAGEditor.css";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 interface DAGEditorProps {
   workflowId: number | undefined;
@@ -66,7 +67,8 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
 
   const workflowId = String(refId ?? "");
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const initialEdges: Edge[] = [];
+  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
   const [taskListOpen, setTaskListOpen] = useState(true);
   const editing = useWorkflowTaskEditors(nodes, setNodes);
@@ -78,16 +80,14 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
     () =>
       useTaskDraftStore.subscribe((state, previous) => {
         setNodes((current) => {
-          let changed = false;
           const updated = current.map((node) => {
-            if (typeof node.data.jobId !== "number") return node;
-            const key = taskDraftKey(workspaceId, node.data.jobId);
+            if (typeof node.data["jobId"] !== "number") return node;
+            const key = taskDraftKey(workspaceId, node.data["jobId"]);
             const saved = state.drafts[key]?.saved;
             if (!saved || saved === previous.drafts[key]?.saved) return node;
-            changed = true;
             return withTaskDefinition(node, saved);
           });
-          return changed ? updated : current;
+          return updated.some((node, index) => node !== current[index]) ? updated : current;
         });
       }),
     [workspaceId, setNodes],
@@ -122,7 +122,7 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
       workflowId={workflowId}
       isDag={isDag}
       disabled={!reactFlowInstance}
-      placed={new Set(nodes.map((node) => node.data.jobId))}
+      placed={new Set(nodes.map((node) => node.data["jobId"]))}
       onAdd={placement.addExistingTask}
     />
   );
@@ -131,11 +131,15 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
   useEffect(() => {
     if (isLoading || !hasNodes || !reactFlowInstance) return;
     const timer = window.setTimeout(() => void reactFlowInstance.fitView({ padding: 0.2, maxZoom: 1 }), 80);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [hasNodes, isLoading, reactFlowInstance]);
 
   const onConnect = useCallback(
-    (params: Connection) => setEdges((edges) => appendStatusEdge(params, edges)),
+    (params: Connection) => {
+      setEdges((edges) => appendStatusEdge(params, edges));
+    },
     [setEdges],
   );
 
@@ -145,7 +149,11 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
       <Flex
         vertical
         inert={Boolean(editing.activeId)}
-        style={{ height: "100%", minHeight: 0, visibility: editing.activeId ? "hidden" : "visible" }}
+        style={{
+          height: "100%",
+          minHeight: 0,
+          visibility: isNonEmptyString(editing.activeId) ? "hidden" : "visible",
+        }}
       >
         <DAGToolbar
           workflowPath={workflowPath}
@@ -154,7 +162,9 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
           saving={saving}
           dirty={dirty}
           taskListOpen={taskListOpen}
-          onToggleTaskList={() => setTaskListOpen((open) => !open)}
+          onToggleTaskList={() => {
+            setTaskListOpen((open) => !open);
+          }}
           addExistingTask={addExistingTask}
         />
         <Flex style={{ flex: 1, minHeight: 0 }}>
@@ -173,7 +183,9 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
               onNodeContextMenu={ctx.onNodeContextMenu}
               onEdgeContextMenu={ctx.onEdgeContextMenu}
               onPaneClick={ctx.closeContextMenu}
-              onNodeDoubleClick={(_e, node) => editing.open(node.id)}
+              onNodeDoubleClick={(_e, node) => {
+                editing.open(node.id);
+              }}
               onInit={setReactFlowInstance}
               onDragOver={placement.onDragOver}
               onDrop={canSave ? placement.onDrop : undefined}
@@ -199,8 +211,12 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
             canvasId={canvasId}
             active={node.id === editing.activeId}
             onBack={editing.back}
-            onCloseSaveFailed={() => editing.reveal(node.id)}
-            onSaved={(job) => editing.onSaved(node.id, job)}
+            onCloseSaveFailed={() => {
+              editing.reveal(node.id);
+            }}
+            onSaved={(job) => {
+              editing.onSaved(node.id, job);
+            }}
           />
         ))}
     </div>

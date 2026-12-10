@@ -11,7 +11,15 @@ export default function JobTreeContextMenu({ state, getMenuItems, onAction }: Jo
   if (!state.visible || !state.node) return null;
   const node = state.node;
   return (
-    <Dropdown open menu={{ items: getMenuItems(node), onClick: ({ key }) => onAction(key, node) }}>
+    <Dropdown
+      open
+      menu={{
+        items: getMenuItems(node) ?? [],
+        onClick: ({ key }) => {
+          onAction(key, node);
+        },
+      }}
+    >
       <div style={{ position: "fixed", left: state.x, top: state.y, width: 1, height: 1 }} />
     </Dropdown>
   );

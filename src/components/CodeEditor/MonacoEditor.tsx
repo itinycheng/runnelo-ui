@@ -1,3 +1,4 @@
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import {
   forwardRef,
   useCallback,
@@ -7,9 +8,11 @@ import {
   useRef,
   useState,
   type ForwardedRef,
-  type MutableRefObject,
+  type RefObject,
 } from "react";
-import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
+import Editor from "@monaco-editor/react";
+import type * as MonacoModule from "monaco-editor";
+type Monaco = typeof MonacoModule;
 import type { editor, IRange, languages } from "monaco-editor";
 import type { StudioDarkPreset } from "@/theme";
 import "@/lib/monaco/setup";
@@ -46,7 +49,7 @@ export interface CodeEditorProps {
   fill?: boolean;
   readOnly?: boolean;
   /** Overlay text shown when the editor is empty (Monaco has no native placeholder). */
-  placeholder?: string;
+  placeholder?: string | undefined;
   /** Invoked when the user presses Cmd/Ctrl+Enter inside the editor. */
   onRun?: () => void;
   /** Adds suggestions from a caller-owned source such as database metadata. */
@@ -89,13 +92,19 @@ function useAutoGrowHeight(minHeight: number, maxHeight?: number) {
 
   useEffect(() => {
     if (maxHeight != null) return;
-    const onResize = () => setViewportMax(viewportMaxHeight());
+    const onResize = () => {
+      setViewportMax(viewportMaxHeight());
+    };
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+    };
   }, [maxHeight]);
 
   const notifyContentHeight = useCallback(
-    (contentHeight: number) => setHeight(Math.min(Math.max(contentHeight, minHeight), maxPx)),
+    (contentHeight: number) => {
+      setHeight(Math.min(Math.max(contentHeight, minHeight), maxPx));
+    },
     [minHeight, maxPx],
   );
 
@@ -174,16 +183,18 @@ function toMonacoCompletion(monaco: Monaco, item: CodeCompletion, range: IRange)
   return {
     label: item.label,
     insertText: item.insertText ?? item.label,
-    detail: item.detail,
-    documentation: item.documentation,
+    ...(item.detail === undefined ? {} : { detail: item.detail }),
+    ...(item.documentation === undefined ? {} : { documentation: item.documentation }),
     kind: completionKind(monaco, item.kind),
     range,
-    sortText: item.sortText,
-    insertTextRules: item.snippet ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined,
+    ...(item.sortText === undefined ? {} : { sortText: item.sortText }),
+    ...(item.snippet === true
+      ? { insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet }
+      : {}),
   };
 }
 
-function useLatestRef<T>(value: T): MutableRefObject<T> {
+function useLatestRef<T>(value: T): RefObject<T> {
   const ref = useRef(value);
   useEffect(() => {
     ref.current = value;
@@ -192,9 +203,9 @@ function useLatestRef<T>(value: T): MutableRefObject<T> {
 }
 
 interface CompletionRefs {
-  provider: MutableRefObject<CodeCompletionProvider | undefined>;
-  basic: MutableRefObject<boolean>;
-  taskType: MutableRefObject<string | undefined>;
+  provider: RefObject<CodeCompletionProvider | undefined>;
+  basic: RefObject<boolean>;
+  taskType: RefObject<string | undefined>;
 }
 
 function createCompletionProvider(
@@ -218,7 +229,9 @@ function createCompletionProvider(
       const base = refs.basic.current ? basicCompletionsFor(language) : [];
       let contextual: readonly CodeCompletion[] = [];
       const abortController = new AbortController();
-      const cancellation = token.onCancellationRequested(() => abortController.abort());
+      const cancellation = token.onCancellationRequested(() => {
+        abortController.abort();
+      });
       try {
         contextual = refs.provider.current
           ? await refs.provider.current({
@@ -243,8 +256,8 @@ function createCompletionProvider(
 }
 
 interface CompletionRegistrationOptions {
-  editorRef: MutableRefObject<editor.IStandaloneCodeEditor | null>;
-  monacoRef: MutableRefObject<Monaco | null>;
+  editorRef: RefObject<editor.IStandaloneCodeEditor | null>;
+  monacoRef: RefObject<Monaco | null>;
   editorReady: boolean;
   language: CodeEditorLanguage;
   refs: CompletionRefs;
@@ -265,22 +278,26 @@ function useCompletionRegistration({
       language,
       createCompletionProvider(monaco, targetModel, language, refs),
     );
-    return () => disposable.dispose();
+    return () => {
+      disposable.dispose();
+    };
   }, [editorReady, editorRef, language, monacoRef, refs]);
 }
 
 function useCodeEditorHandle(
   ref: ForwardedRef<CodeEditorHandle>,
-  editorRef: MutableRefObject<editor.IStandaloneCodeEditor | null>,
+  editorRef: RefObject<editor.IStandaloneCodeEditor | null>,
 ) {
   useImperativeHandle(ref, () => ({
     getSelectedText: () => readSelection(editorRef.current),
-    insertText: (text) => insertAtCursor(editorRef.current, text),
+    insertText: (text) => {
+      insertAtCursor(editorRef.current, text);
+    },
   }));
 }
 
 function useEditorHeightSync(
-  editorRef: MutableRefObject<editor.IStandaloneCodeEditor | null>,
+  editorRef: RefObject<editor.IStandaloneCodeEditor | null>,
   notifyContentHeight: (height: number) => void,
 ) {
   useEffect(() => {
@@ -290,7 +307,29 @@ function useEditorHeightSync(
 }
 
 function editorSizing(fill: boolean | undefined, height: number) {
-  return fill ? { className: "code-editor code-editor--fill", height: "100%" } : { className: "code-editor", height };
+  return fill === true
+    ? { className: "code-editor code-editor--fill", height: "100%" }
+    : { className: "code-editor", height };
+}
+
+function useExternalEditorValue(
+  editorRef: RefObject<editor.IStandaloneCodeEditor | null>,
+  suppressChangeRef: RefObject<boolean>,
+  value: string,
+) {
+  // Sync *external* value changes (e.g. switching tasks) into the model, but
+  // never while the user is typing — echoing our own `onChange` back into a
+  // controlled `value` prop races with rapid keystrokes and scrambles input.
+  // The editor is the source of truth while focused.
+  useEffect(() => {
+    const ed = editorRef.current;
+    if (!ed || ed.hasTextFocus()) return;
+    if (value !== ed.getValue()) {
+      suppressChangeRef.current = true;
+      ed.setValue(value);
+      suppressChangeRef.current = false;
+    }
+  }, [editorRef, suppressChangeRef, value]);
 }
 
 /** Monaco editor that fills its container or auto-grows between its configured height limits. */
@@ -339,28 +378,18 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
   useEditorHeightSync(editorRef, notifyContentHeight);
   useCompletionRegistration({ editorRef, monacoRef, editorReady, language: resolvedLanguage, refs: completionRefs });
 
-  const handleMount: OnMount = (ed, monaco) => {
+  const handleMount = (ed: editor.IStandaloneCodeEditor, monaco: Monaco) => {
     editorRef.current = ed;
     monacoRef.current = monaco;
     setEditorReady(true);
     notifyContentHeight(ed.getContentHeight());
-    ed.onDidContentSizeChange(() => notifyContentHeight(ed.getContentHeight()));
+    ed.onDidContentSizeChange(() => {
+      notifyContentHeight(ed.getContentHeight());
+    });
     ed.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => onRunRef.current?.());
   };
 
-  // Sync *external* value changes (e.g. switching tasks) into the model, but
-  // never while the user is typing — echoing our own `onChange` back into a
-  // controlled `value` prop races with rapid keystrokes and scrambles input.
-  // The editor is the source of truth while focused.
-  useEffect(() => {
-    const ed = editorRef.current;
-    if (!ed || ed.hasTextFocus()) return;
-    if (value !== ed.getValue()) {
-      suppressChangeRef.current = true;
-      ed.setValue(value);
-      suppressChangeRef.current = false;
-    }
-  }, [value]);
+  useExternalEditorValue(editorRef, suppressChangeRef, value);
 
   const handleChange = (v: string | undefined) => {
     if (!suppressChangeRef.current) onChange(v ?? "");
@@ -376,17 +405,26 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
         defaultValue={value}
         onChange={handleChange}
         onMount={handleMount}
-        options={{ ...EDITOR_OPTIONS, ...options, readOnly, ariaLabel }}
+        options={{ ...EDITOR_OPTIONS, ...options, readOnly, ...(ariaLabel === undefined ? {} : { ariaLabel }) }}
       />
-      {!value && placeholder ? <div className="code-editor__placeholder">{placeholder}</div> : null}
+      {!value && isNonEmptyString(placeholder) ? <div className="code-editor__placeholder">{placeholder}</div> : null}
       {showStatusBar ? (
-        <div className="code-editor__status" aria-hidden="true">
-          <span className="code-editor__language">{languageLabel(resolvedLanguage)}</span>
-          {!readOnly && (onRun ? <span>Ctrl/⌘ Enter</span> : <span>Ctrl/⌘ Space</span>)}
-        </div>
+        <CodeEditorStatus
+          language={resolvedLanguage}
+          shortcut={readOnly ? undefined : onRun ? "Ctrl/⌘ Enter" : "Ctrl/⌘ Space"}
+        />
       ) : null}
     </div>
   );
 });
 
 export default CodeEditor;
+
+function CodeEditorStatus({ language, shortcut }: { language: CodeEditorLanguage; shortcut?: string | undefined }) {
+  return (
+    <div className="code-editor__status" aria-hidden="true">
+      <span className="code-editor__language">{languageLabel(language)}</span>
+      {shortcut !== undefined && <span>{shortcut}</span>}
+    </div>
+  );
+}

@@ -25,9 +25,11 @@ export function useTaskCodeFormatter(
   }, []);
 
   const formatCode = async () => {
-    const code = form.getFieldValue("subject");
+    const code: unknown = form.getFieldValue("subject");
     if (!dialect || formatting || typeof code !== "string" || !code.trim()) return;
-    const draft = { id: form.getFieldValue("id"), type: form.getFieldValue("type"), subject: code };
+    const id: unknown = form.getFieldValue("id");
+    const type: unknown = form.getFieldValue("type");
+    const draft = { id, type, subject: code };
     setFormatting(true);
     try {
       const formatted =

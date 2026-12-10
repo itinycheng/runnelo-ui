@@ -37,12 +37,16 @@ function EnvironmentsEditor({
           <Input
             placeholder={t("worker.envName")}
             value={item.name}
-            onChange={(e) => onItemChange({ ...item, name: e.target.value })}
+            onChange={(e) => {
+              onItemChange({ ...item, name: e.target.value });
+            }}
           />
           <Input
             placeholder={t("worker.envValue")}
             value={item.value}
-            onChange={(e) => onItemChange({ ...item, value: e.target.value })}
+            onChange={(e) => {
+              onItemChange({ ...item, value: e.target.value });
+            }}
           />
         </>
       )}
@@ -65,7 +69,9 @@ function WorkerActionsCell({ record, onEdit, onDelete }: WorkerActionsCellProps)
           key: "edit",
           tooltip: t("common.edit"),
           icon: <EditOutlined />,
-          onClick: () => onEdit(record),
+          onClick: () => {
+            onEdit(record);
+          },
         },
         {
           key: "delete",
@@ -73,7 +79,9 @@ function WorkerActionsCell({ record, onEdit, onDelete }: WorkerActionsCellProps)
           icon: <DeleteOutlined />,
           danger: true,
           confirm: t("worker.deleteConfirmDesc", { name: record.name }),
-          onClick: () => onDelete(record.id),
+          onClick: () => {
+            onDelete(record.id);
+          },
         },
       ]}
     />

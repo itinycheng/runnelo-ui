@@ -33,6 +33,7 @@ import { useDarkPreview } from "@/app/useDarkPreview";
 import { APP_HEADER_HEIGHT, appLayoutTokens, appPalette } from "@/theme";
 import { EnvironmentHeader, EnvironmentWatermark } from "@/components/EnvironmentIdentity";
 import "./MainLayout.css";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 type TFunc = (key: string) => string;
 
@@ -46,11 +47,11 @@ const headerActionTheme: ThemeConfig = {
 
 /** Sidebar metrics exposed to CSS so components share one source of truth. */
 const SIDEBAR_CSS_VARS = {
-  "--app-sidebar-rail-width": `${SIDEBAR_RAIL_WIDTH}px`,
-  "--app-sidebar-item-size": `${SIDEBAR_ITEM_SIZE}px`,
-  "--app-sidebar-icon-size": `${SIDEBAR_ICON_SIZE}px`,
-  "--app-sidebar-header-height": `${SIDEBAR_HEADER_HEIGHT}px`,
-  "--app-sidebar-padding": `${SIDEBAR_PADDING}px`,
+  "--app-sidebar-rail-width": `${String(SIDEBAR_RAIL_WIDTH)}px`,
+  "--app-sidebar-item-size": `${String(SIDEBAR_ITEM_SIZE)}px`,
+  "--app-sidebar-icon-size": `${String(SIDEBAR_ICON_SIZE)}px`,
+  "--app-sidebar-header-height": `${String(SIDEBAR_HEADER_HEIGHT)}px`,
+  "--app-sidebar-padding": `${String(SIDEBAR_PADDING)}px`,
 } as CSSProperties;
 
 const SIDER_MENU_CONFIG = { collapsedWidth: SIDEBAR_RAIL_WIDTH };
@@ -84,7 +85,8 @@ function filterMenuByPermission(
         if (!children || children.length === 0) return null;
         return { ...item, routes: children };
       }
-      const permission = item.path ? getRoutePermission(item.path) : undefined;
+      const path: unknown = item["path"];
+      const permission = typeof path === "string" && path.length > 0 ? getRoutePermission(path) : undefined;
       if (permission && !hasPermission(effective, permission)) return null;
       return item;
     })
@@ -123,16 +125,17 @@ function buildLayoutRoutes(t: TFunc): LayoutRoute {
 function getSiderMenuData(items: MenuDataItem[], isAdminPage: boolean): MenuDataItem[] {
   return items.flatMap((item) => {
     // The mobile drawer receives the full menu tree. Keep Admin pages at the same depth as the desktop sidebar.
-    if (item.path !== ADMIN_PATH || !item.children?.length) return [item];
+    if (item.path !== ADMIN_PATH || item.children == null || item.children.length === 0) return [item];
     return isAdminPage ? item.children : [{ ...item, children: undefined }];
   });
 }
 
 function currentTopLevelMenuName(route: ProLayoutProps["route"], pathname: string): string | undefined {
-  const item = route?.routes?.find(
-    (candidate) => candidate.path && (pathname === candidate.path || pathname.startsWith(`${candidate.path}/`)),
-  );
-  return typeof item?.name === "string" ? item.name : undefined;
+  const item = route?.routes?.find((candidate) => {
+    const path: unknown = candidate["path"];
+    return typeof path === "string" && path.length > 0 && (pathname === path || pathname.startsWith(`${path}/`));
+  });
+  return typeof item?.["name"] === "string" ? item["name"] : undefined;
 }
 
 function renderHeaderTitle(logoColor?: string) {
@@ -155,8 +158,8 @@ function MobileNavigationButton({
   t,
 }: {
   collapsed: boolean;
-  onCollapse?: (next: boolean) => void;
-  currentPageName?: string;
+  onCollapse?: ((next: boolean) => void) | undefined;
+  currentPageName?: string | undefined;
   t: TFunc;
 }) {
   const actionLabel = t(collapsed ? "nav.openNavigation" : "nav.closeNavigation");
@@ -165,7 +168,7 @@ function MobileNavigationButton({
       type="text"
       size="small"
       icon={<MenuOutlined aria-hidden />}
-      aria-label={currentPageName ? `${actionLabel}: ${currentPageName}` : actionLabel}
+      aria-label={isNonEmptyString(currentPageName) ? `${actionLabel}: ${currentPageName}` : actionLabel}
       aria-expanded={!collapsed}
       onClick={() => onCollapse?.(!collapsed)}
     >
@@ -180,9 +183,9 @@ function responsiveHeaderContent(
   t: TFunc,
   currentPageName?: string,
 ): ReactNode {
-  return props.isMobile ? (
+  return props.isMobile === true ? (
     <MobileNavigationButton
-      collapsed={!!props.collapsed}
+      collapsed={!(props.collapsed !== true)}
       onCollapse={props.onCollapse}
       currentPageName={currentPageName}
       t={t}
@@ -209,6 +212,19 @@ function DashboardFooter() {
   );
 }
 
+function layoutContentStyle(isDashboard: boolean): React.CSSProperties {
+  return {
+    display: "flex",
+    flexDirection: "column" as const,
+    height: isDashboard
+      ? `calc(100vh - ${String(APP_HEADER_HEIGHT)}px - 28px)`
+      : `calc(100vh - ${String(APP_HEADER_HEIGHT)}px)`,
+    overflow: "hidden",
+    padding: 0,
+    margin: 0,
+  };
+}
+
 export default function MainLayout() {
   const location = useLocation();
   const { t, i18n } = useTranslation();
@@ -224,7 +240,10 @@ export default function MainLayout() {
   const palette = darkPreview?.palette ?? appPalette;
 
   const layoutRoutes = buildLayoutRoutes(t);
-  const filteredRoutes = { ...layoutRoutes, routes: filterMenuByPermission(layoutRoutes.routes, effectivePermissions) };
+  const filteredRoutes = {
+    ...layoutRoutes,
+    routes: filterMenuByPermission(layoutRoutes.routes, effectivePermissions) ?? [],
+  };
   const currentPageName = currentTopLevelMenuName(filteredRoutes, location.pathname);
 
   return (
@@ -246,13 +265,17 @@ export default function MainLayout() {
         menu={SIDER_MENU_CONFIG}
         postMenuData={(items = []) => getSiderMenuData(items, isAdminPage)}
         menuItemRender={(item, dom, { isMobile }) =>
-          item.path ? (
+          isNonEmptyString(item.path) ? (
             <Link
               to={item.path}
               aria-label={typeof item.name === "string" ? item.name : undefined}
               aria-current={location.pathname === item.path ? "page" : undefined}
-              onClick={isMobile ? item.onClick : undefined}
-              onFocus={(event) => event.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" })}
+              onClick={isMobile === true ? item.onClick : undefined}
+              onFocus={(event) => {
+                if (typeof event.currentTarget.scrollIntoView === "function") {
+                  event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+                }
+              }}
             >
               {dom}
             </Link>
@@ -262,14 +285,7 @@ export default function MainLayout() {
         }
         actionsRender={() => [<HeaderActions key="header-actions" />]}
         footerRender={isDashboard ? () => <DashboardFooter /> : false}
-        contentStyle={{
-          display: "flex",
-          flexDirection: "column" as const,
-          height: isDashboard ? `calc(100vh - ${APP_HEADER_HEIGHT}px - 28px)` : `calc(100vh - ${APP_HEADER_HEIGHT}px)`,
-          overflow: "hidden",
-          padding: 0,
-          margin: 0,
-        }}
+        contentStyle={layoutContentStyle(isDashboard)}
       >
         <div
           id="page-container-wrapper"

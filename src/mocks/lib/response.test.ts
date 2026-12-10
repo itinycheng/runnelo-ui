@@ -8,7 +8,7 @@ describe("mock response helpers", () => {
     await expect(res.json()).resolves.toEqual({ code: 0, desc: "success", data: { id: 7 } });
   });
 
-  it("ok() forwards a custom status", async () => {
+  it("ok() forwards a custom status", () => {
     const res = ok({ id: 7 }, { status: 201 });
     expect(res.status).toBe(201);
   });

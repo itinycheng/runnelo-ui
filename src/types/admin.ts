@@ -20,7 +20,7 @@ export interface CustomParam {
   paramValue: string;
   type: JobParamType;
   /** Present only for JOB_FLOW-scoped params. */
-  flowId?: string;
+  flowId?: string | undefined;
   description?: string;
   status?: Status;
 }
@@ -35,8 +35,8 @@ export interface DataSource {
   name: string;
   type: DataSourceType;
   /** Structured connection parameters (mirrors backend DatasourceParam). */
-  params: DatasourceParam;
-  description?: string;
+  params?: DatasourceParam;
+  description?: string | undefined;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,7 +61,7 @@ export interface Worker {
   name: string;
   ip: string;
   port: string;
-  grpcPort?: number;
+  grpcPort?: number | undefined;
   /** Worker status (ACTIVE/INACTIVE/DELETED); backend JSON key is `role`. */
   role: WorkerStatus;
   desc?: string;
@@ -116,9 +116,9 @@ export interface AuditLog {
   operator: string; // who performed the action (username)
   action: string; // e.g. CREATE / UPDATE / DELETE / LOGIN / RUN (backend enum)
   module: string; // resource type / module (backend enum)
-  target?: string; // affected entity name or id
+  target?: string | undefined; // affected entity name or id
   result: AuditResult;
   ip?: string;
-  detail?: string; // change detail, typically before/after JSON string
+  detail?: string | undefined; // change detail, typically before/after JSON string
   createdAt: string; // ISO timestamp
 }

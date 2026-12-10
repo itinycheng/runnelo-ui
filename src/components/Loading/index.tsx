@@ -30,17 +30,18 @@ export interface LoadingProps {
  * Requirements: 9.1
  */
 export default function Loading({ loading = true, tip, size = "large", fullPage = false, children }: LoadingProps) {
-  if (children) {
+  const hasChildren = Boolean(children);
+  if (hasChildren) {
     return (
       <div data-testid="loading-wrapper">
-        <Spin spinning={loading} tip={tip} size={size}>
+        <Spin spinning={loading} description={tip} size={size}>
           {children}
         </Spin>
       </div>
     );
   }
 
-  const spinner = <Spin spinning={loading} tip={tip} size={size} data-testid="loading-spinner" />;
+  const spinner = <Spin spinning={loading} description={tip} size={size} data-testid="loading-spinner" />;
 
   if (fullPage) {
     return (

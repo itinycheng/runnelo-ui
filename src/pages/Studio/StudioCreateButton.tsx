@@ -14,8 +14,8 @@ function creationContext() {
   const group = selectedNode?.kind === "group" ? selectedNode : findNodeById(treeData, selectedNode?.pid ?? "");
   const activeNode = openTabs.find((tab) => tab.key === activeTabKey)?.node;
   return {
-    folder: group?.kind === "group" ? { value: group.id, label: group.name } : undefined,
-    flowId: activeNode?.kind === "workflow" ? activeNode.refId : undefined,
+    ...(group?.kind === "group" ? { folder: { value: group.id, label: group.name } } : {}),
+    ...(activeNode?.kind === "workflow" && activeNode.refId !== undefined ? { flowId: activeNode.refId } : {}),
   };
 }
 
@@ -48,11 +48,21 @@ function DefinitionTypeMenu({
         placeholder={t("studioCreate.searchTypes")}
         aria-label={t("studioCreate.searchTypes")}
         value={search}
-        onChange={(event) => setSearch(event.target.value)}
+        onChange={(event) => {
+          setSearch(event.target.value);
+        }}
       />
       <Flex vertical className="studio-create-types">
         {matches.map(({ value, label }) => (
-          <Button key={value} size="small" type="text" aria-label={label} onClick={() => onSelect(value)}>
+          <Button
+            key={value}
+            size="small"
+            type="text"
+            aria-label={label}
+            onClick={() => {
+              onSelect(value);
+            }}
+          >
             <TaskIcon type={value} />
             {label}
           </Button>
@@ -84,7 +94,9 @@ export default function StudioCreateButton() {
               setRequest({ type, ...creationContext() });
               setOpen(false);
             }}
-            onClose={() => setOpen(false)}
+            onClose={() => {
+              setOpen(false);
+            }}
           />
         }
       >
@@ -98,7 +110,14 @@ export default function StudioCreateButton() {
           title={label}
         />
       </Popover>
-      {request && <DefinitionCreateDialog request={request} onClose={() => setRequest(undefined)} />}
+      {request && (
+        <DefinitionCreateDialog
+          request={request}
+          onClose={() => {
+            setRequest(undefined);
+          }}
+        />
+      )}
     </>
   );
 }

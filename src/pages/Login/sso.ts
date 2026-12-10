@@ -5,18 +5,22 @@
  */
 import type { LoginRequest } from "@/api/auth";
 import { STORAGE_KEYS } from "@/constants/storage";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export function readSsoCallback(search: string): LoginRequest | null {
   const params = new URLSearchParams(search);
   const ticket = params.get("ticket");
   const code = params.get("code");
-  if (ticket) return { ticket };
-  if (code) return { code, state: params.get("state") ?? undefined };
+  if (isNonEmptyString(ticket)) return { ticket };
+  if (isNonEmptyString(code)) {
+    const state = params.get("state");
+    return state === null ? { code } : { code, state };
+  }
   return null;
 }
 
 export function safeReturnTo(value: string | null): string {
-  return value?.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
+  return value?.startsWith("/") === true && !value.startsWith("//") ? value : "/dashboard";
 }
 
 export function rememberReturnTo(returnTo: string): void {

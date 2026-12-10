@@ -10,9 +10,15 @@ import { CatalogSelect } from "./RemoteMultiSelect";
 import FlowSelect from "./FlowSelect";
 
 const server = setupServer();
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterEach(() => {
+  server.resetHandlers();
+});
+afterAll(() => {
+  server.close();
+});
 
 it("recovers from a non-array response without clearing the selected workflow", async () => {
   useWorkspaceStore.setState({ currentId: 1 });

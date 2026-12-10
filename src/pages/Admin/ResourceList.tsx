@@ -44,7 +44,11 @@ function ResourceBreadcrumb({ path, onNavigate }: ResourceBreadcrumbProps) {
   const items = [
     {
       title: (
-        <a onClick={() => onNavigate(undefined)}>
+        <a
+          onClick={() => {
+            onNavigate(undefined);
+          }}
+        >
           <HomeOutlined /> {t("resource.home")}
         </a>
       ),
@@ -52,7 +56,17 @@ function ResourceBreadcrumb({ path, onNavigate }: ResourceBreadcrumbProps) {
     ...path.map((item, i) => {
       const isCurrent = i === path.length - 1;
       return {
-        title: isCurrent ? item.name : <a onClick={() => onNavigate(item.id)}>{item.name}</a>,
+        title: isCurrent ? (
+          item.name
+        ) : (
+          <a
+            onClick={() => {
+              onNavigate(item.id);
+            }}
+          >
+            {item.name}
+          </a>
+        ),
       };
     }),
   ];
@@ -69,7 +83,11 @@ interface ResourceNameCellProps {
 function ResourceNameCell({ record, onOpen }: ResourceNameCellProps) {
   if (record.type === "DIR") {
     return (
-      <a onClick={() => record.id != null && onOpen(record.id)}>
+      <a
+        onClick={() => {
+          if (record.id != null) onOpen(record.id);
+        }}
+      >
         <FolderFilled style={{ marginRight: 8, color: "#e8b339" }} />
         {record.name}
       </a>
@@ -103,13 +121,17 @@ function ResourceActionsCell({ record, onRename, onMove, onDelete }: ResourceAct
           key: "rename",
           tooltip: t("resource.rename"),
           icon: <EditOutlined />,
-          onClick: () => onRename(record),
+          onClick: () => {
+            onRename(record);
+          },
         },
         {
           key: "move",
           tooltip: t("resource.move"),
           icon: <FolderOpenOutlined />,
-          onClick: () => onMove(record),
+          onClick: () => {
+            onMove(record);
+          },
         },
         {
           key: "delete",
@@ -117,7 +139,9 @@ function ResourceActionsCell({ record, onRename, onMove, onDelete }: ResourceAct
           icon: <DeleteOutlined />,
           danger: true,
           confirm,
-          onClick: () => record.id != null && onDelete(record.id),
+          onClick: () => {
+            if (record.id != null) onDelete(record.id);
+          },
         },
       ]}
     />
@@ -209,7 +233,9 @@ function RenameModal({ target, onClose, onSubmit }: RenameModalProps) {
         autoFocus
         placeholder={t("resource.renamePlaceholder")}
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => {
+          setName(e.target.value);
+        }}
         onPressEnter={submit}
       />
     </Modal>
@@ -304,8 +330,7 @@ function MoveModal({ target, onClose, onSubmit }: MoveModalProps) {
         onChange={setValue}
         placeholder={t("resource.moveTargetPlaceholder")}
         treeDefaultExpandAll
-        showSearch
-        treeNodeFilterProp="title"
+        showSearch={{ treeNodeFilterProp: "title" }}
       />
     </Modal>
   );
@@ -333,12 +358,20 @@ function ResourceToolbar({ uploadProgress, onUpload, onCreateFolder }: ResourceT
   return (
     <Space align="center">
       {uploadProgress !== null && <Progress percent={uploadProgress} data-testid="upload-progress" />}
-      <Button icon={<FolderAddOutlined />} onClick={() => setModalOpen(true)} data-testid="new-folder-button">
+      <Button
+        icon={<FolderAddOutlined />}
+        onClick={() => {
+          setModalOpen(true);
+        }}
+        data-testid="new-folder-button"
+      >
         {t("resource.newFolder")}
       </Button>
       <Upload
         showUploadList={false}
-        customRequest={({ file }) => onUpload(file as File)}
+        customRequest={({ file }) => {
+          onUpload(file as File);
+        }}
         beforeUpload={(file) => {
           if (!validateFileSize(file.size)) {
             message.error(t("resource.fileTooLarge", { name: file.name, max: formatFileSize(MAX_FILE_SIZE) }));
@@ -355,7 +388,9 @@ function ResourceToolbar({ uploadProgress, onUpload, onCreateFolder }: ResourceT
         title={t("resource.newFolder")}
         open={modalOpen}
         onOk={submitFolder}
-        onCancel={() => setModalOpen(false)}
+        onCancel={() => {
+          setModalOpen(false);
+        }}
         okText={t("common.ok")}
         cancelText={t("common.cancel")}
         destroyOnHidden
@@ -364,7 +399,9 @@ function ResourceToolbar({ uploadProgress, onUpload, onCreateFolder }: ResourceT
           autoFocus
           placeholder={t("resource.folderNamePlaceholder")}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+          }}
           onPressEnter={submitFolder}
         />
       </Modal>
@@ -398,7 +435,7 @@ export default function ResourceList() {
 
   return (
     <>
-      <ProTable<Resource, { folder?: number }>
+      <ProTable<Resource, { folder?: number | undefined }>
         headerTitle={<ResourceBreadcrumb path={path} onNavigate={navigateFolder} />}
         rowKey="id"
         columns={columns}
@@ -419,14 +456,18 @@ export default function ResourceList() {
           pageSize: pagination.pageSize,
           total: resourcesQuery.data?.total ?? 0,
           showSizeChanger: true,
-          onChange: (page, pageSize) => setPagination({ page, pageSize }),
+          onChange: (page, pageSize) => {
+            setPagination({ page, pageSize });
+          },
         }}
       />
       {renameTarget && (
         <RenameModal
           key={renameTarget.id}
           target={renameTarget}
-          onClose={() => setRenameTarget(null)}
+          onClose={() => {
+            setRenameTarget(null);
+          }}
           onSubmit={(id, name) => void actions.handleRename(id, name)}
         />
       )}
@@ -434,7 +475,9 @@ export default function ResourceList() {
         <MoveModal
           key={moveTarget.id}
           target={moveTarget}
-          onClose={() => setMoveTarget(null)}
+          onClose={() => {
+            setMoveTarget(null);
+          }}
           onSubmit={(id, targetPid) => void actions.handleMove(id, targetPid)}
         />
       )}

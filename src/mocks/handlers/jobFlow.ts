@@ -5,11 +5,12 @@ import { ensureMockJobsForFlow, findStoredMockJobInfo } from "@/mocks/handlers/j
 import { recordMockTaskRun } from "@/mocks/handlers/run";
 import type { JobFlow, JobFlowDag } from "@/types/entities";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 // In-memory store, mirrors the backend /jobFlow endpoints for mock-only dev.
 const store = new Map<number, JobFlow>();
 
-function numId(idParam: string): number {
+function numId(idParam: string | readonly string[] | undefined): number {
   return Number(idParam);
 }
 
@@ -30,7 +31,7 @@ function isSeededWorkflow(id: number): boolean {
 function demoDag(flowId: number): JobFlowDag {
   const jobs = ensureMockJobsForFlow(flowId);
   return {
-    vertices: jobs.map((job, index) => ({ id: index + 1, jobId: job.id!, precondition: "ALL_MATCHED" })),
+    vertices: jobs.map((job, index) => ({ id: index + 1, jobId: job.id, precondition: "ALL_MATCHED" })),
     edges: jobs.slice(1).map((_, index) => ({
       fromVId: index + 1,
       toVId: index + 2,
@@ -39,7 +40,9 @@ function demoDag(flowId: number): JobFlowDag {
     nodeLayouts: Object.fromEntries(
       jobs.map((_, index) => [index + 1, { id: String(index + 1), type: "taskNode", x: 120 + index * 240, y: 120 }]),
     ),
-    edgeLayouts: Object.fromEntries(jobs.slice(1).map((_, index) => [index, { id: `edge-${index + 1}-${index + 2}` }])),
+    edgeLayouts: Object.fromEntries(
+      jobs.slice(1).map((_, index) => [index, { id: `edge-${String(index + 1)}-${String(index + 2)}` }]),
+    ),
   };
 }
 
@@ -61,7 +64,7 @@ function defaultFlow(id: number): JobFlow {
   const node = [...jobTreeStore.values()].find((item) => item.kind === "workflow" && item.refId === id);
   return {
     id,
-    name: `flow-${id}`,
+    name: `flow-${String(id)}`,
     type: "JOB_FLOW",
     status: node?.lifecycleStatus ?? "ONLINE",
     config: { parallelism: 1 },
@@ -103,7 +106,7 @@ export const jobFlowHandlers: RequestHandler[] = [
     const url = new URL(request.url);
     const { page, size } = parsePageSize(url);
     const name = url.searchParams.get("name")?.toLowerCase();
-    const rows = allFlows().filter((flow) => !name || flow.name.toLowerCase().includes(name));
+    const rows = allFlows().filter((flow) => !isNonEmptyString(name) || flow.name.toLowerCase().includes(name));
     return ok(ipage(rows, page, size));
   }),
 
@@ -112,7 +115,9 @@ export const jobFlowHandlers: RequestHandler[] = [
     const name = new URL(request.url).searchParams.get("name")?.toLowerCase();
     return ok(
       allFlows()
-        .filter((flow) => flow.status !== "DELETE" && (!name || flow.name.toLowerCase().includes(name)))
+        .filter(
+          (flow) => flow.status !== "DELETE" && (!isNonEmptyString(name) || flow.name.toLowerCase().includes(name)),
+        )
         .map(({ id, name: flowName }) => ({ id, name: flowName })),
     );
   }),
@@ -120,12 +125,12 @@ export const jobFlowHandlers: RequestHandler[] = [
   mswHttp.post("/api/jobFlow/create", async ({ request }) => {
     await delay(200);
     const { groupId, ...body } = (await request.json()) as JobFlow & { groupId?: string };
-    if (groupId && !jobGroupStore.has(groupId)) return fail(1003, "分组不存在");
+    if (isNonEmptyString(groupId) && !jobGroupStore.has(groupId)) return fail(1003, "分组不存在");
     const id = nextDefinitionRef();
     store.set(id, { ...body, id, status: "OFFLINE" });
-    if (groupId) {
+    if (isNonEmptyString(groupId)) {
       recordPlacement({
-        id: `flow:${id}`,
+        id: `flow:${String(id)}`,
         name: body.name,
         kind: "workflow",
         refId: id,
@@ -141,7 +146,8 @@ export const jobFlowHandlers: RequestHandler[] = [
   mswHttp.post("/api/jobFlow/update", async ({ request }) => {
     await delay(200);
     const body = (await request.json()) as JobFlow;
-    const id = body.id!;
+    const id = body.id;
+    if (id == null) return fail(1001, "工作流 ID 必须是数字");
     store.set(id, { ...(store.get(id) ?? {}), ...body });
     const node = [...jobTreeStore.values()].find((item) => item.kind === "workflow" && item.refId === id);
     if (node && body.status) node.lifecycleStatus = body.status;
@@ -150,7 +156,7 @@ export const jobFlowHandlers: RequestHandler[] = [
 
   mswHttp.get("/api/jobFlow/get/:id", async ({ params }) => {
     await delay(150);
-    const id = numId(params.id as string);
+    const id = numId(params["id"]);
     return Number.isFinite(id)
       ? ok({ ...ensureFlow(id, true), mockFolderPath: workflowFolderPath(id) })
       : fail(1001, "工作流 ID 必须是数字");
@@ -158,7 +164,7 @@ export const jobFlowHandlers: RequestHandler[] = [
 
   mswHttp.get("/api/jobFlow/copy/:id", async ({ params }) => {
     await delay(200);
-    const src = ensureFlow(numId(params.id as string), true);
+    const src = ensureFlow(numId(params["id"]), true);
     const id = nextDefinitionRef();
     store.set(id, { ...src, id, name: `${src.name}-copy` });
     return ok(id);
@@ -166,7 +172,7 @@ export const jobFlowHandlers: RequestHandler[] = [
 
   mswHttp.get("/api/jobFlow/schedule/start/:id", async ({ params }) => {
     await delay(150);
-    const flow = ensureFlow(numId(params.id as string));
+    const flow = ensureFlow(numId(params["id"]));
     flow.status = "SCHEDULING";
     const node = [...jobTreeStore.values()].find((item) => item.kind === "workflow" && item.refId === flow.id);
     if (node) node.lifecycleStatus = "SCHEDULING";
@@ -175,7 +181,7 @@ export const jobFlowHandlers: RequestHandler[] = [
 
   mswHttp.get("/api/jobFlow/schedule/stop/:id", async ({ params }) => {
     await delay(150);
-    const flow = ensureFlow(numId(params.id as string));
+    const flow = ensureFlow(numId(params["id"]));
     flow.status = "ONLINE";
     const node = [...jobTreeStore.values()].find((item) => item.kind === "workflow" && item.refId === flow.id);
     if (node) node.lifecycleStatus = "ONLINE";
@@ -189,11 +195,7 @@ export const jobFlowHandlers: RequestHandler[] = [
       config?: { strategy?: string; startJobId?: number };
     } | null;
     if (body?.config?.strategy === "ONLY_CUR_JOB") {
-      return runSelectedMockTask(
-        request.headers.get("X-Workspace-Id"),
-        numId(params.id as string),
-        body.config.startJobId,
-      );
+      return runSelectedMockTask(request.headers.get("X-Workspace-Id"), numId(params["id"]), body.config.startJobId);
     }
     return ok(nextDefinitionRef()); // fake flowRunId
   }),

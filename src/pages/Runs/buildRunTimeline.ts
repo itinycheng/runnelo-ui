@@ -3,8 +3,8 @@ import { getRunTasks, parseRunTime, type RunTask } from "./runDetails";
 
 export interface RunTimelineRow {
   task: RunTask;
-  submitted?: number;
-  ended?: number;
+  submitted?: number | undefined;
+  ended?: number | undefined;
   position?: number;
   width?: number;
 }

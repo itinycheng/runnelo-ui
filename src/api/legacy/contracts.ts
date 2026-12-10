@@ -1,5 +1,7 @@
+import { isRecord } from "@/utils/isRecord";
 import type { ExecutionStatus, JobFlowType, JobType } from "@/constants/enums";
 import type { FlowRun, FlowRunDetail, FlowRunGraph, JobRun, RunLog } from "@/types/run";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 /**
  * DTOs returned by the currently deployed (legacy) flink-platform-backend.
@@ -55,9 +57,9 @@ export interface LegacyJobRunDto {
   type: JobType;
   status: string;
   submitTime?: string;
-  endTime?: string;
+  endTime?: string | undefined;
   duration?: string | number;
-  params?: Record<string, unknown> | string;
+  params?: Record<string, unknown> | string | undefined;
   backInfo?:
     | string
     | {
@@ -79,22 +81,25 @@ export function toExecutionStatus(value: string | undefined): ExecutionStatus {
 /** Parse the backend's compact duration (for example `1h 3m 2s`) into seconds. */
 export function durationSeconds(value: string | number | undefined, start?: string, end?: string): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string") {
-    let seconds = 0;
-    let matched = false;
-    for (const match of value.matchAll(/(\d+)\s*(d|h|m|s)/gi)) {
-      matched = true;
-      const amount = Number(match[1]);
-      const unit = match[2].toLowerCase();
-      seconds += amount * ({ d: 86_400, h: 3_600, m: 60, s: 1 }[unit] ?? 0);
-    }
-    if (matched) return seconds;
-  }
-  if (start && end) {
+  const parsed = typeof value === "string" ? parseDuration(value) : undefined;
+  if (parsed !== undefined) return parsed;
+  if (isNonEmptyString(start) && isNonEmptyString(end)) {
     const elapsed = new Date(end).getTime() - new Date(start).getTime();
     if (Number.isFinite(elapsed) && elapsed > 0) return Math.round(elapsed / 1000);
   }
   return 0;
+}
+
+function parseDuration(value: string): number | undefined {
+  let seconds = 0;
+  let matched = false;
+  for (const match of value.matchAll(/(\d+)\s*(d|h|m|s)/gi)) {
+    matched = true;
+    const amount = Number(match[1]);
+    const unit = match[2]?.toLowerCase() ?? "";
+    seconds += amount * ({ d: 86_400, h: 3_600, m: 60, s: 1 }[unit] ?? 0);
+  }
+  return matched ? seconds : undefined;
 }
 
 export function adaptFlowRun(dto: LegacyFlowRunDto): FlowRun {
@@ -113,10 +118,18 @@ export function adaptFlowRun(dto: LegacyFlowRunDto): FlowRun {
 }
 
 function parseBackInfo(value: LegacyJobRunDto["backInfo"]): Exclude<LegacyJobRunDto["backInfo"], string | undefined> {
-  if (!value) return {};
+  if (value === undefined || value === "") return {};
   if (typeof value !== "string") return value;
   try {
-    return JSON.parse(value) as Exclude<LegacyJobRunDto["backInfo"], string | undefined>;
+    const parsed: unknown = JSON.parse(value);
+    if (!isRecord(parsed)) return {};
+    const fields: Exclude<LegacyJobRunDto["backInfo"], string | undefined> = {};
+    const keys = ["trackingUrl", "errMsg", "message", "stdMsg"] as const;
+    for (const key of keys) {
+      const text = parsed[key];
+      if (typeof text === "string") fields[key] = text;
+    }
+    return fields;
   } catch {
     return { stdMsg: value };
   }
@@ -145,12 +158,12 @@ function adaptRunGraph(flow: LegacyJobFlowDagDto | undefined, jobs: JobRun[]): F
   const layouts = flow?.nodeLayouts ?? {};
   const toNode = (vertex: NonNullable<LegacyJobFlowDagDto["vertices"]>[number], index: number) => {
     const job = jobByJobId.get(String(vertex.jobId));
-    const id = job ? job.id : `job-${vertex.jobId}`;
+    const id = job ? job.id : `job-${String(vertex.jobId)}`;
     vertexToNode.set(String(vertex.id), id);
     const layout = layouts[String(vertex.id)] ?? {};
     return {
       id,
-      label: job ? job.name : `Job ${vertex.jobId}`,
+      label: job ? job.name : `Job ${String(vertex.jobId)}`,
       type: job ? job.type : ("SHELL" as const),
       x: typeof layout.x === "number" ? layout.x : 80 + (index % 4) * 180,
       y: typeof layout.y === "number" ? layout.y : 80 + Math.floor(index / 4) * 120,
@@ -164,7 +177,7 @@ function adaptRunGraph(flow: LegacyJobFlowDagDto | undefined, jobs: JobRun[]): F
     edges: (flow?.edges ?? []).flatMap((edge) => {
       const source = vertexToNode.get(String(edge.fromVId));
       const target = vertexToNode.get(String(edge.toVId));
-      return source && target ? [{ source, target }] : [];
+      return isNonEmptyString(source) && target != null && target !== "" ? [{ source, target }] : [];
     }),
   };
 }

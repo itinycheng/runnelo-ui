@@ -26,7 +26,7 @@ function ScheduleFields() {
       <Form.Item name={["timeout", "enable"]} label={t("sidePanel.timeoutEnable")} valuePropName="checked">
         <Switch />
       </Form.Item>
-      {timeoutEnabled && (
+      {timeoutEnabled === true && (
         <>
           <Form.Item name={["timeout", "strategies"]} label={t("sidePanel.timeoutStrategies")}>
             <Select mode="multiple" options={enumOptions(TIMEOUT_STRATEGIES, "TimeoutStrategy", t)} />

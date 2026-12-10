@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, expect, it, vi } from "vitest";
 import { getJobInfo } from "@/api/job";
 import { getJobFlow } from "@/api/jobFlow";
@@ -15,8 +16,8 @@ describe("Studio definition links", () => {
   it("round trips a workspace-scoped task or workflow link", () => {
     const task = { kind: "task" as const, refId: 123, workspaceId: 7 };
     const flow = { kind: "workflow" as const, refId: 45 };
-    expect(parseDefinitionLink(studioDefinitionPath(task).split("?")[1])).toEqual(task);
-    expect(parseDefinitionLink(studioDefinitionPath(flow).split("?")[1])).toEqual(flow);
+    expect(parseDefinitionLink(requireDefined(studioDefinitionPath(task).split("?")[1]))).toEqual(task);
+    expect(parseDefinitionLink(requireDefined(studioDefinitionPath(flow).split("?")[1]))).toEqual(flow);
     expect(parseDefinitionLink("definition=job%3A0")).toBeNull();
     expect(parseDefinitionLink("definition=job%3A12&workspace=-1")).toBeNull();
     expect(parseDefinitionLink("definition=group%3A12")).toBeNull();

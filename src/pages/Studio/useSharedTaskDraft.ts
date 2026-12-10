@@ -1,15 +1,22 @@
+import { readAllFormValues } from "@/components/form/readAllFormValues";
 import { useEffect, useState } from "react";
 import type { FormInstance } from "antd";
 import type { JobInfo } from "@/types/entities";
 import { taskDraftKey, updateTaskDraft, useTaskDraftStore } from "@/stores/taskDraftStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { taskFingerprint, taskPayload } from "./taskPayload";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+function resolveDraftKey(workspaceId: number | null, taskId: number | undefined, draftId: string | undefined) {
+  if (taskId != null) return taskDraftKey(workspaceId, taskId);
+  return isNonEmptyString(draftId) ? `${String(workspaceId)}:draft:${draftId}` : undefined;
+}
 
 /** A persisted task may be open in several places, each with its own Form instance. */
 export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: JobInfo | null, draftId?: string) {
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const [taskId, setTaskId] = useState(initialTask?.id);
-  const key = taskId == null ? draftId && `${workspaceId}:draft:${draftId}` : taskDraftKey(workspaceId, taskId);
+  const key = resolveDraftKey(workspaceId, taskId, draftId);
   const [initialValues] = useState(() => resolveInitialValues(key, initialTask));
   const entry = useTaskDraftStore((state) => (key === undefined ? undefined : state.drafts[key]));
   const { baseline, baselineValues, dirty } = taskBaseline(entry, initialTask);
@@ -27,16 +34,16 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
   useEffect(() => {
     const latest = readDraft(key);
     if (!latest) return;
-    const values = form.getFieldsValue(true);
+    const values = readAllFormValues(form);
     if (values.status === latest.values.status && currentFingerprint(values) === currentFingerprint(latest.values))
       return;
     // Replace each top-level field. A deep merge can retain old type-specific keys.
-    form.setFields(Object.entries(latest.values).map(([name, value]) => ({ name, value })));
+    form.setFields(Object.entries<unknown>({ ...latest.values }).map(([name, value]) => ({ name, value })));
   }, [form, entry, key]);
 
   const publish = () => {
-    if (!key) return;
-    const values = taskPayload(form.getFieldsValue(true));
+    if (!isNonEmptyString(key)) return;
+    const values = taskPayload(readAllFormValues(form));
     updateTaskDraft(key, (current) => ({
       baseline,
       baselineValues,
@@ -47,9 +54,9 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
   };
 
   const beginSave = () => {
-    if (!key) return true;
-    if (useTaskDraftStore.getState().drafts[key]?.saving) return false;
-    const values = taskPayload(form.getFieldsValue(true));
+    if (!isNonEmptyString(key)) return true;
+    if (useTaskDraftStore.getState().drafts[key]?.saving === true) return false;
+    const values = taskPayload(readAllFormValues(form));
     updateTaskDraft(key, (current) => ({ baseline, baselineValues, ...current, values, saving: true }));
     return true;
   };
@@ -57,18 +64,18 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
   const finishSave = (saved?: JobInfo, submitted?: JobInfo, keepLocked = false) => {
     if (workspaceId !== useWorkspaceStore.getState().currentId) return;
     if (!saved || !submitted || saved.id == null) {
-      if (key) updateTaskDraft(key, (current) => current && { ...current, saving: false });
+      if (isNonEmptyString(key)) updateTaskDraft(key, (current) => current && { ...current, saving: false });
       return;
     }
     const savedKey = taskDraftKey(workspaceId, saved.id);
     const latest = readDraft(key)?.values;
-    const values = latest ?? taskPayload(form.getFieldsValue(true));
+    const values = latest ?? taskPayload(readAllFormValues(form));
     form.setFields([
       { name: "id", value: saved.id },
       { name: "status", value: saved.status },
     ]);
     setTaskId(saved.id);
-    if (key && key !== savedKey) updateTaskDraft(key, () => undefined);
+    if (isNonEmptyString(key) && key !== savedKey) updateTaskDraft(key, () => undefined);
     updateTaskDraft(savedKey, () => ({
       values: { ...values, id: saved.id, status: saved.status },
       baseline: taskFingerprint(submitted),
@@ -87,12 +94,14 @@ export function useSharedTaskDraft(form: FormInstance<JobInfo>, initialTask: Job
     publish,
     beginSave,
     finishSave,
-    discard: () => discardDraft(key),
+    discard: () => {
+      discardDraft(key);
+    },
   };
 }
 
 function readDraft(key?: string) {
-  return key ? useTaskDraftStore.getState().drafts[key] : undefined;
+  return isNonEmptyString(key) ? useTaskDraftStore.getState().drafts[key] : undefined;
 }
 
 function taskBaseline(entry: ReturnType<typeof readDraft>, task: JobInfo | null) {
@@ -101,14 +110,14 @@ function taskBaseline(entry: ReturnType<typeof readDraft>, task: JobInfo | null)
   return {
     baseline,
     baselineValues: entry?.baselineValues ?? values,
-    dirty: !baseline || Boolean(entry && taskFingerprint(entry.values) !== baseline),
+    dirty: !isNonEmptyString(baseline) || Boolean(entry && taskFingerprint(entry.values) !== baseline),
   };
 }
 
 function discardDraft(key?: string) {
-  if (!key) return;
+  if (!isNonEmptyString(key)) return;
   updateTaskDraft(key, (current) => {
-    if (current?.saving) return current;
+    if (current?.saving === true) return current;
     return current?.baselineValues && { ...current, values: current.baselineValues };
   });
 }

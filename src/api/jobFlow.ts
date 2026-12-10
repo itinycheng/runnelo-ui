@@ -4,6 +4,7 @@ import type { FlowGraph } from "@/types/flow";
 import { definitionRef, getJobInfosByIds, LEGACY_DEFINITIONS_ROOT_NAME } from "@/api/job";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import type { AxiosRequestConfig } from "axios";
+import { isRecord } from "@/utils/isRecord";
 
 function isFlowGraph(flow: JobFlow["flow"]): flow is FlowGraph {
   return !!flow && "nodes" in flow;
@@ -28,16 +29,16 @@ function legacyToFlowGraph(flow: JobFlowDag | undefined, jobs: JobInfo[]): FlowG
         layoutId: layout.id,
         layoutType: layout.type,
         taskType: job?.type ?? "SHELL",
-        label: job?.name ?? `Job ${vertex.jobId}`,
+        label: job?.name ?? `Job ${String(vertex.jobId)}`,
         description: job?.description,
-        config: job?.config as Record<string, unknown> | undefined,
+        config: isRecord(job?.config) ? job.config : undefined,
         subject: job?.subject,
         x: layout.x,
         y: layout.y,
       };
     }),
     edges: flow.edges.map((edge, index) => ({
-      id: flow.edgeLayouts?.[index]?.id ?? `edge-${edge.fromVId}-${edge.toVId}`,
+      id: flow.edgeLayouts?.[index]?.id ?? `edge-${String(edge.fromVId)}-${String(edge.toVId)}`,
       source: String(edge.fromVId),
       target: String(edge.toVId),
       status: edge.expectStatus === "FAILURE" ? "failure" : "success",
@@ -48,20 +49,24 @@ function legacyToFlowGraph(flow: JobFlowDag | undefined, jobs: JobInfo[]): FlowG
 
 function flowGraphToLegacy(flow: FlowGraph): JobFlowDag {
   const ids = mapVertexIds(flow.nodes.map((node) => node.id));
+  const vertexId = (nodeId: string) => {
+    const id = ids.get(nodeId);
+    if (id === undefined) throw new Error(`Unknown canvas node "${nodeId}"`);
+    return id;
+  };
   return {
-    vertices: flow.nodes.map((node) => ({
-      id: ids.get(node.id)!,
-      jobId: node.jobId!,
-      precondition: node.precondition ?? "ALL_MATCHED",
-    })),
+    vertices: flow.nodes.map((node) => {
+      if (node.jobId == null) throw new Error(`Task "${node.label}" has no saved definition`);
+      return { id: vertexId(node.id), jobId: node.jobId, precondition: node.precondition ?? "ALL_MATCHED" };
+    }),
     edges: flow.edges.map((edge) => ({
-      fromVId: ids.get(edge.source)!,
-      toVId: ids.get(edge.target)!,
+      fromVId: vertexId(edge.source),
+      toVId: vertexId(edge.target),
       expectStatus: edge.expectedStatus ?? (edge.status.toUpperCase() === "FAILURE" ? "FAILURE" : "SUCCESS"),
     })),
     nodeLayouts: Object.fromEntries(
       flow.nodes.map((node) => [
-        ids.get(node.id)!,
+        vertexId(node.id),
         { id: node.layoutId ?? node.id, type: node.layoutType ?? "taskNode", x: node.x, y: node.y },
       ]),
     ),
@@ -93,7 +98,7 @@ export function getJobFlow(
   id: string | number,
   options?: Pick<AxiosRequestConfig, "suppressErrorToast">,
 ): Promise<JobFlow> {
-  return http.get<JobFlow>(`/jobFlow/get/${definitionRef(id)}`, options);
+  return http.get<JobFlow>(`/jobFlow/get/${String(definitionRef(id))}`, options);
 }
 
 export async function getWorkflowCanvas(
@@ -119,29 +124,27 @@ export function updateJobFlow(data: Partial<JobFlow>): Promise<number> {
 
 /** Duplicate a workflow; returns the new id. */
 export function copyJobFlow(id: string | number): Promise<number> {
-  return http.get<number>(`/jobFlow/copy/${definitionRef(id)}`);
+  return http.get<number>(`/jobFlow/copy/${String(definitionRef(id))}`);
 }
 
 /** Persist graph membership, layout, and edges through the legacy graph endpoint. */
 export async function updateFlowGraph(id: string | number, flow: FlowGraph): Promise<number> {
-  const newNode = flow.nodes.find((node) => node.jobId == null);
-  if (newNode) throw new Error(`Task "${newNode.label}" has no saved definition`);
   return http.post<number>("/jobFlow/updateFlow", { id: definitionRef(id), flow: flowGraphToLegacy(flow) });
 }
 
 /** Start scheduling (ONLINE → SCHEDULING). */
 export function startSchedule(id: string | number): Promise<number> {
-  return http.get<number>(`/jobFlow/schedule/start/${definitionRef(id)}`);
+  return http.get<number>(`/jobFlow/schedule/start/${String(definitionRef(id))}`);
 }
 
 /** Stop scheduling (SCHEDULING → ONLINE). */
 export function stopSchedule(id: string | number): Promise<number> {
-  return http.get<number>(`/jobFlow/schedule/stop/${definitionRef(id)}`);
+  return http.get<number>(`/jobFlow/schedule/stop/${String(definitionRef(id))}`);
 }
 
 /** Trigger one immediate flow run; returns the flow-run id. Optional config overrides (e.g. backfill scheduleTime). */
 export function runFlowOnce(id: string | number, config?: ExecutionConfig): Promise<number> {
-  return http.post<number>(`/jobFlow/schedule/runOnce/${definitionRef(id)}`, config ?? {});
+  return http.post<number>(`/jobFlow/schedule/runOnce/${String(definitionRef(id))}`, config ?? {});
 }
 
 /** Preview the next trigger times using the backend's actual Quartz parser. */

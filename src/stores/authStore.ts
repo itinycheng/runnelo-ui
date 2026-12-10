@@ -9,6 +9,7 @@ import { computeEffectivePermissions } from "@/utils/permission";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { STORAGE_KEYS } from "@/constants/storage";
 import { queryClient } from "@/app/queryClient";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 // Bump whenever the shape or vocabulary of the persisted auth changes (e.g. a
 // permission-key rename). On mismatch we drop the stale token+user so the user
@@ -77,7 +78,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     restoreSession: () => {
       const { token, isAuthenticated } = get();
-      if (!token || isAuthenticated) return Promise.resolve();
+      if (!isNonEmptyString(token) || isAuthenticated) return Promise.resolve();
       if (restoring) return restoring;
 
       const version = sessionVersion;
@@ -107,13 +108,17 @@ export const useAuthStore = create<AuthState>((set, get) => {
     logout: async () => {
       const token = get().token;
       try {
-        return token ? (await apiLogout(token)).redirectUrl || undefined : undefined;
+        return isNonEmptyString(token)
+          ? isNonEmptyString((await apiLogout(token)).redirectUrl)
+            ? (await apiLogout(token)).redirectUrl
+            : undefined
+          : undefined;
       } finally {
         clearSession();
       }
     },
 
-    checkToken: () => !!get().token,
+    checkToken: () => isNonEmptyString(get().token),
   };
 });
 
@@ -130,7 +135,7 @@ export function useAuthPermissions(): Permission[] {
     if (!user) return [];
     // Every persisted workspace role includes the two VIEW permissions.
     // Membership from /workspace/list establishes that baseline.
-    if (user.legacyWorkspaceAccess && hasWorkspace) return ROLE_PERMISSIONS.VIEWER;
+    if (user.legacyWorkspaceAccess === true && hasWorkspace) return ROLE_PERMISSIONS.VIEWER;
     return computeEffectivePermissions(user.roles, currentWorkspaceId);
   }, [user, currentWorkspaceId, hasWorkspace]);
 }

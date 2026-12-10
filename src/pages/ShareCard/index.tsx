@@ -14,6 +14,7 @@ import BrandLogo from "@/components/BrandLogo";
 import { LIFECYCLE_LABEL_KEY } from "@/pages/Studio/lifecycle";
 import { formatCardDateTime } from "./formatCardDateTime";
 import "./ShareCard.css";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 const LEGEND: {
   semantic: RunSemantic;
@@ -49,7 +50,7 @@ function CardMetadata({ summary }: { summary: ShareCardSummary }) {
   const nextRun =
     status !== "SCHEDULING"
       ? t("shareCard.scheduleInactive")
-      : summary.nextRunAt
+      : isNonEmptyString(summary.nextRunAt)
         ? formatCardDateTime(summary.nextRunAt, summary.timeZone)
         : t("shareCard.nextRunUnknown");
   return (
@@ -144,10 +145,17 @@ function RunSummary({ summary }: { summary: ShareCardSummary }) {
             <div className="share-card-last-run-facts">
               <div className="share-card-last-run-fact">
                 <Typography.Text type="secondary">
-                  {t(inFlight || !last.endedAt ? "shareCard.startedAt" : "shareCard.endedAt")}
+                  {t(
+                    inFlight || last.endedAt == null || last.endedAt === ""
+                      ? "shareCard.startedAt"
+                      : "shareCard.endedAt",
+                  )}
                 </Typography.Text>
                 <Typography.Text strong>
-                  {formatCardDateTime(!inFlight && last.endedAt ? last.endedAt : last.startedAt, summary.timeZone)}
+                  {formatCardDateTime(
+                    !inFlight && last.endedAt != null && last.endedAt !== "" ? last.endedAt : last.startedAt,
+                    summary.timeZone,
+                  )}
                 </Typography.Text>
               </div>
               {last.durationSeconds != null && (
@@ -271,9 +279,9 @@ export default function ShareCardPage() {
       {contextHolder}
       <div className="share-card-page-content">
         <SharePageHeader embedded={embedded} disabled={!query.data} onCopy={() => void copyLink()} />
-        {!valid && <Alert type="error" showIcon message={t("shareCard.invalid")} />}
+        {!valid && <Alert type="error" showIcon title={t("shareCard.invalid")} />}
         {valid && query.isPending && <Spin className="share-card-loading" />}
-        {valid && query.isError && <Alert type="error" showIcon message={t("shareCard.unavailable")} />}
+        {valid && query.isError && <Alert type="error" showIcon title={t("shareCard.unavailable")} />}
         {query.data && <ShareCard summary={query.data} />}
         <SharePageNote embedded={embedded} />
       </div>

@@ -33,6 +33,7 @@ import JobTreeContextMenu from "./JobTreeContextMenu";
 import DefinitionCreateDialog, { type DefinitionCreateRequest } from "./DefinitionCreateDialog";
 import { copyDetailLink } from "./copyDetailLink";
 import "./JobTree.css";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 // ---------- constants & icons ----------
 
@@ -53,7 +54,7 @@ const treeSkeletonProps = {
   active: true,
   title: false,
   paragraph: { rows: 4, width: ["72%", "58%", "66%", "48%"] },
-  style: { padding: `4px ${SIDEBAR_PADDING}px` },
+  style: { padding: `4px ${String(SIDEBAR_PADDING)}px` },
 };
 
 /** Explorer row density and interaction colors, alongside the compact menu theme. */
@@ -92,7 +93,7 @@ function JobTreeNodeIcon({ node }: { node: JobTreeNode }) {
 interface JobTreeNodeTitleProps {
   displayName: string;
   node: JobTreeNode;
-  count?: number;
+  count?: number | undefined;
   onMore: (event: React.MouseEvent, node: JobTreeNode) => void;
 }
 
@@ -113,7 +114,7 @@ const JobTreeNodeTitle = React.memo(function JobTreeNodeTitle({
     <Flex component="span" align="center">
       {!isGroup && <JobTreeNodeIcon node={node} />}
       <span
-        title={statusLabel ? `${displayName} · ${statusLabel}` : displayName}
+        title={isNonEmptyString(statusLabel) ? `${displayName} · ${statusLabel}` : displayName}
         style={{
           flex: 1,
           minWidth: 0,
@@ -140,7 +141,9 @@ const JobTreeNodeTitle = React.memo(function JobTreeNodeTitle({
           type="button"
           className="job-tree-more"
           aria-label={`${t("common.operation")}: ${displayName}`}
-          onClick={(e) => onMore(e, node)}
+          onClick={(e) => {
+            onMore(e, node);
+          }}
         >
           <EllipsisOutlined aria-hidden />
         </button>
@@ -172,7 +175,9 @@ function useTreeFetching(searchKeyword: string, typeFilter: string[], statusFilt
   useEffect(() => {
     if (!hasSearch) return;
     const timer = setTimeout(() => void searchTree(searchKeyword.trim(), typeFilter, statusFilter), 300);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [searchKeyword, typeFilter, statusFilter, searchTree, hasSearch]);
 
   const hadSearchRef = useRef(false);
@@ -218,9 +223,13 @@ function useContextMenu(treeData: JobTreeNode[]) {
 
   useEffect(() => {
     if (!contextMenu.visible) return;
-    const handler = () => setContextMenu((prev) => ({ ...prev, visible: false }));
+    const handler = () => {
+      setContextMenu((prev) => ({ ...prev, visible: false }));
+    };
     document.addEventListener("click", handler);
-    return () => document.removeEventListener("click", handler);
+    return () => {
+      document.removeEventListener("click", handler);
+    };
   }, [contextMenu.visible]);
 
   const handleRightClick = useCallback(
@@ -277,11 +286,12 @@ function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
   const [createRequest, setCreateRequest] = useState<DefinitionCreateRequest>();
   const [groupParentId, setGroupParentId] = useState<string | null>(null);
 
-  const handleCreate = useCallback(
-    (group: JobTreeNode) => setCreateRequest({ folder: { value: group.id, label: group.name } }),
-    [],
-  );
-  const handleAddSubgroup = useCallback((parentId: string) => setGroupParentId(parentId), []);
+  const handleCreate = useCallback((group: JobTreeNode) => {
+    setCreateRequest({ folder: { value: group.id, label: group.name } });
+  }, []);
+  const handleAddSubgroup = useCallback((parentId: string) => {
+    setGroupParentId(parentId);
+  }, []);
 
   const handleDelete = useCallback(
     (node: JobTreeNode) => {
@@ -302,9 +312,13 @@ function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
     handleAddSubgroup,
     handleDelete,
     createRequest,
-    closeCreate: () => setCreateRequest(undefined),
+    closeCreate: () => {
+      setCreateRequest(undefined);
+    },
     groupParentId,
-    closeGroupCreate: () => setGroupParentId(null),
+    closeGroupCreate: () => {
+      setGroupParentId(null);
+    },
   };
 }
 
@@ -337,7 +351,7 @@ function useMenuActions({
       else if (key === "delete") handleDelete(node);
       else if (key === "copyDetailLink") void copyDetailLink(node, workspaceId, messageApi, t);
       else if (key === "previewShareCard" && node.kind !== "group" && node.refId != null && workspaceId != null)
-        window.location.hash = `#/share-preview/${node.kind}/${node.refId}?workspace=${workspaceId}`;
+        window.location.hash = `#/share-preview/${node.kind}/${String(node.refId)}?workspace=${String(workspaceId)}`;
       else void handleLifecycle(key, node);
     },
     [handleCreate, handleAddSubgroup, handleDelete, handleLifecycle, setRenameNode, workspaceId, messageApi, t],
@@ -367,12 +381,8 @@ function useBuiltTreeData(onMore: (event: React.MouseEvent, node: JobTreeNode) =
       }
       // Show the expand arrow before children are fetched; map them once loaded.
       const loaded = loadedGroups.has(node.id) || Boolean(node.children?.length);
-      return {
-        key: node.id,
-        title,
-        isLeaf: false,
-        children: loaded ? node.children?.map(buildNode) : undefined,
-      };
+      const children = loaded ? node.children?.map(buildNode) : undefined;
+      return { key: node.id, title, isLeaf: false, ...(children === undefined ? {} : { children }) };
     };
     return (Array.isArray(treeData) ? treeData : []).map(buildNode);
   }, [treeData, loadingGroups, loadedGroups, onMore]);
@@ -390,10 +400,12 @@ function useContainerHeight() {
     if (!el) return;
     const observer = new ResizeObserver((entries) => {
       const h = entries[0]?.contentRect.height;
-      if (h) setHeight(h);
+      if (h != null && h > 0) setHeight(h);
     });
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, []);
 
   return { ref, height };
@@ -445,6 +457,9 @@ export default function JobTree({
     [setContextMenu],
   );
 
+  const closeRename = () => {
+    setRenameNode(null);
+  };
   const builtTreeData = useBuiltTreeData(onMore);
   const { ref: containerRef, height } = useContainerHeight();
 
@@ -479,9 +494,9 @@ export default function JobTree({
         }}
       />
       <LifecycleModals lifecycle={lifecycle} />
-      <GroupRenameModal node={renameNode} onClose={() => setRenameNode(null)} />
+      <GroupRenameModal node={renameNode} onClose={closeRename} />
       <GroupCreateModal
-        open={!!actions.groupParentId}
+        open={isNonEmptyString(actions.groupParentId)}
         parentId={actions.groupParentId ?? ""}
         onClose={actions.closeGroupCreate}
       />

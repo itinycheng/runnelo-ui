@@ -16,8 +16,8 @@ function TimelineMarker({ row }: { row: RunTimelineRow }) {
     <div className="run-timeline-track" aria-hidden>
       <span
         style={{
-          insetInlineStart: `${row.position}%`,
-          width: `${row.width}%`,
+          insetInlineStart: `${String(row.position)}%`,
+          width: `${String(row.width)}%`,
           backgroundColor: executionStatusVisualColor(row.task.status),
         }}
       />
@@ -75,7 +75,11 @@ export function RunTimeline({ run, onOpenTask }: { run: FlowRunDetail; onOpenTas
         rowKey={(row) => row.task.id}
         columns={columns}
         dataSource={timeline.rows}
-        onRow={({ task }) => ({ onClick: () => onOpenTask(task.id) })}
+        onRow={({ task }) => ({
+          onClick: () => {
+            onOpenTask(task.id);
+          },
+        })}
         pagination={false}
         scroll={{ x: 940 }}
       />

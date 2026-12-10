@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect } from "vitest";
 import type { Node, Edge } from "@xyflow/react";
 import { serializeFlow, deserializeFlow } from "./dagSerialize";
@@ -37,15 +38,15 @@ describe("serializeFlow (new-UI FlowGraph)", () => {
       y: 41,
     });
     // optional fields omitted when absent
-    expect(g.nodes[1].description).toBeUndefined();
-    expect(g.nodes[1].priority).toBeUndefined();
+    expect(requireDefined(g.nodes[1]).description).toBeUndefined();
+    expect(requireDefined(g.nodes[1]).priority).toBeUndefined();
   });
 
   it("captures graph dependencies and statuses without canvas handle IDs", () => {
     const g = serializeFlow(nodes, edges);
     expect(g.edges).toEqual([{ id: "e1", source: "wf-1-task1", target: "wf-1-task2", status: "SUCCESS" }]);
     const g2 = serializeFlow(nodes, [{ id: "e2", source: "wf-1-task1", target: "wf-1-task2" } as Edge]);
-    expect(g2.edges[0].status).toBe("default");
+    expect(requireDefined(g2.edges[0]).status).toBe("default");
   });
 
   it("round-trips inline per-node config + subject", () => {
@@ -58,11 +59,11 @@ describe("serializeFlow (new-UI FlowGraph)", () => {
       },
     ];
     const graph = serializeFlow(withConfig, []);
-    expect(graph.nodes[0].config).toEqual({ dsId: 7, retryTimes: 0 });
-    expect(graph.nodes[0].subject).toBe("SELECT 1");
+    expect(requireDefined(graph.nodes[0]).config).toEqual({ dsId: 7, retryTimes: 0 });
+    expect(requireDefined(graph.nodes[0]).subject).toBe("SELECT 1");
 
     const restored = deserializeFlow(graph);
-    expect(restored.nodes[0].data.config).toEqual({ dsId: 7, retryTimes: 0 });
-    expect(restored.nodes[0].data.subject).toBe("SELECT 1");
+    expect(requireDefined(restored.nodes[0]).data["config"]).toEqual({ dsId: 7, retryTimes: 0 });
+    expect(requireDefined(restored.nodes[0]).data["subject"]).toBe("SELECT 1");
   });
 });

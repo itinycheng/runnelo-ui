@@ -6,6 +6,7 @@ import { queryClient } from "@/app/queryClient";
 import { useJobStore } from "@/stores/jobStore";
 import { useTaskDraftStore } from "@/stores/taskDraftStore";
 import { queryKeys } from "@/api/queryKeys";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 interface WorkspaceState {
   workspaces: Workspace[];
@@ -20,7 +21,7 @@ interface WorkspaceState {
 
 function readStoredId(): number | null {
   const raw = localStorage.getItem(STORAGE_KEYS.workspaceId);
-  if (!raw) return null;
+  if (!isNonEmptyString(raw)) return null;
   const n = Number(raw);
   return Number.isNaN(n) ? null : n;
 }
@@ -35,7 +36,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const token = localStorage.getItem(STORAGE_KEYS.token);
     set({ loading: true });
     try {
-      const list = await queryClient.fetchQuery({
+      const list = await queryClient.query({
         queryKey: queryKeys.workspaces,
         queryFn: () => getAllWorkspaces(),
         staleTime: 60_000,

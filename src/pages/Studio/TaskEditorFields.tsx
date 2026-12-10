@@ -30,7 +30,7 @@ function resetForType(form: FormInstance, nextType: JobType) {
 
 interface TaskPropertyFields {
   form: FormInstance<JobInfo>;
-  fixedWorkflow?: boolean;
+  fixedWorkflow?: boolean | undefined;
   onTypeChange: () => void;
 }
 
@@ -95,7 +95,7 @@ function RetryFields() {
   );
 }
 
-export function TaskProperties({ taskType, ...props }: TaskPropertyFields & { taskType?: JobType }) {
+export function TaskProperties({ taskType, ...props }: TaskPropertyFields & { taskType?: JobType | undefined }) {
   const def = taskType ? getTaskTypeDef(taskType) : undefined;
   const datasourceInToolbar = taskType && JOB_TYPE_DBTYPE[taskType];
   return (
@@ -115,10 +115,10 @@ function ExecutionSelect(props: SelectProps) {
   );
 }
 
-export function ExecutionFields({ taskType }: { taskType?: JobType }) {
+export function ExecutionFields({ taskType }: { taskType?: JobType | undefined }) {
   const { t } = useTranslation();
   const isFlink = taskType && JOB_TYPE_CLASSIFICATION[taskType] === "FLINK";
-  const deployModes = isFlink ? DEPLOY_MODES.filter((mode) => mode !== "RUN_LOCAL") : (["RUN_LOCAL"] as const);
+  const deployModes = isFlink === true ? DEPLOY_MODES.filter((mode) => mode !== "RUN_LOCAL") : (["RUN_LOCAL"] as const);
   return (
     <Flex wrap gap={6} align="start" className="task-editor-execution">
       <Form.Item name="version" className="task-editor-version" normalize={(value?: string) => value ?? ""}>
@@ -128,7 +128,7 @@ export function ExecutionFields({ taskType }: { taskType?: JobType }) {
       <Form.Item
         name="deployMode"
         help={false}
-        className={isFlink ? "task-editor-flink-deploy" : undefined}
+        {...(isFlink === true ? { className: "task-editor-flink-deploy" } : {})}
         rules={[{ required: true, message: t("taskForm.deployModeRequired") }]}
       >
         <ExecutionSelect
@@ -141,7 +141,7 @@ export function ExecutionFields({ taskType }: { taskType?: JobType }) {
         <ExecutionSelect
           aria-label={t("taskForm.execMode")}
           placeholder={`${t("taskEditor.executionLabel")} *`}
-          options={enumOptions(isFlink ? EXECUTION_MODES : (["BATCH"] as const), "ExecutionMode", t)}
+          options={enumOptions(isFlink === true ? EXECUTION_MODES : (["BATCH"] as const), "ExecutionMode", t)}
         />
       </Form.Item>
     </Flex>

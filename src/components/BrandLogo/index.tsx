@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { appPalette } from "@/theme";
 
 interface BrandLogoProps {
-  color?: string;
+  color?: string | undefined;
   height?: number;
   className?: string;
   style?: CSSProperties;

@@ -3,13 +3,13 @@ export interface AppErrorNotice {
   title: string;
   description: string;
   occurredAt?: string;
-  status?: number;
-  code?: number | string;
-  requestId?: string;
-  traceId?: string;
-  method?: string;
-  url?: string;
-  persistent?: boolean;
+  status?: number | undefined;
+  code?: number | string | undefined;
+  requestId?: string | undefined;
+  traceId?: string | undefined;
+  method?: string | undefined;
+  url?: string | undefined;
+  persistent?: boolean | undefined;
   retry?: () => void | Promise<void>;
 }
 
@@ -23,7 +23,9 @@ const listeners = new Set<ErrorFeedbackListener>();
  */
 export function reportAppError(notice: AppErrorNotice): void {
   const normalized = { ...notice, occurredAt: notice.occurredAt ?? new Date().toISOString() };
-  listeners.forEach((listener) => listener(normalized));
+  listeners.forEach((listener) => {
+    listener(normalized);
+  });
 }
 
 export function subscribeToAppErrors(listener: ErrorFeedbackListener): () => void {

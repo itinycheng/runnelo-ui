@@ -1,11 +1,16 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
 import { runHandlers } from "@/mocks/handlers/run";
 import { getFlowRuns, getFlowRunDetail, killFlowRun, getJobRunLog } from "@/api/run";
 
 const server = setupServer(...runHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("jobFlowRun endpoints", () => {
   it("pages flow runs with total", async () => {
@@ -16,14 +21,14 @@ describe("jobFlowRun endpoints", () => {
   });
   it("filters runs by workflow ID", async () => {
     const all = await getFlowRuns({ page: 1, pageSize: 50 });
-    const fid = all.data[0].flowId;
+    const fid = requireDefined(all.data[0]).flowId;
     const filtered = await getFlowRuns({ page: 1, pageSize: 50, flowId: fid });
     expect(filtered.data.length).toBeGreaterThan(0);
     expect(filtered.data.every((r) => r.flowId === fid)).toBe(true);
   });
   it("loads legacy flow detail and its node runs", async () => {
     const all = await getFlowRuns({ page: 1, pageSize: 50 });
-    const composite = all.data.find((r) => r.type === "JOB_FLOW")!;
+    const composite = requireDefined(all.data.find((r) => r.type === "JOB_FLOW"));
     expect((await getFlowRunDetail(composite.id)).nodes.length).toBeGreaterThan(1);
   });
   it("merges status groups across pages and reports the whole group's total", async () => {
@@ -32,21 +37,21 @@ describe("jobFlowRun endpoints", () => {
     const matches = all.data.filter((r) => statuses.some((status) => status === r.status));
     expect(matches.length).toBeGreaterThan(2);
     const page = await getFlowRuns({ page: 2, pageSize: 1, statuses: [...statuses] });
-    expect(page.data.map((run) => run.id)).toEqual([matches[1].id]);
+    expect(page.data.map((run) => run.id)).toEqual([requireDefined(matches[1]).id]);
     expect(page.total).toBe(matches.length);
   });
   it("kill sets status KILLED", async () => {
     const all = await getFlowRuns({ page: 1, pageSize: 50 });
-    const killed = await killFlowRun(all.data[0].id);
+    const killed = await killFlowRun(requireDefined(all.data[0]).id);
     expect(killed.status).toBe("KILLED");
   });
   it("loads a standalone task log by its execution ID", async () => {
     const all = await getFlowRuns({ page: 1, pageSize: 50 });
-    const single = all.data.find((run) => run.type === "JOB_LIST")!;
+    const single = requireDefined(all.data.find((run) => run.type === "JOB_LIST"));
     const detail = await getFlowRunDetail(single.id);
     expect(detail.nodes).toHaveLength(1);
-    expect(detail.nodes[0].id).not.toBe(single.id);
-    const log = await getJobRunLog(detail.nodes[0].id);
+    expect(requireDefined(detail.nodes[0]).id).not.toBe(single.id);
+    const log = await getJobRunLog(requireDefined(detail.nodes[0]).id);
     expect(typeof log.content).toBe("string");
   });
 });

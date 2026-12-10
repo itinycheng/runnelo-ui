@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { setupServer } from "msw/node";
 import { workflowHandlers } from "@/mocks/handlers/job";
@@ -21,8 +22,12 @@ vi.mock("@/config", () => ({
 }));
 
 const server = setupServer(...workflowHandlers, ...jobFlowHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("mock definition groups", () => {
   it("lists multiple roots and rejects a third folder level", async () => {
@@ -98,7 +103,7 @@ describe("mock task settings", () => {
         },
         rootId,
       );
-      const node = (await getJobsByGroup(rootId)).find((item) => item.refId === task.id)!;
+      const node = requireDefined((await getJobsByGroup(rootId)).find((item) => item.refId === task.id));
       useJobStore.setState({
         treeData: [],
         openTabs: [{ key: node.id, node }],
@@ -108,7 +113,7 @@ describe("mock task settings", () => {
       expect(settings?.name).toBe("Own settings");
       await Promise.all([
         useJobStore.getState().saveJobFlow(node.id, {
-          ...settings!,
+          ...requireDefined(settings),
           cronExpr: "0 0 9 * * ?",
           alerts: [{ alertId: 7, statuses: ["FAILURE"] }],
         }),
@@ -120,14 +125,21 @@ describe("mock task settings", () => {
         params: { region: "east" },
         alerts: [{ alertId: 7, statuses: ["FAILURE"] }],
       });
-      expect(await getJobInfo(task.id!)).toMatchObject({ subject: "echo latest", params: { region: "east" } });
+      expect(await getJobInfo(requireDefined(task.id))).toMatchObject({
+        subject: "echo latest",
+        params: { region: "east" },
+      });
 
-      const seeded = [...jobTreeStore.values()].find((item) => item.kind === "task" && item.refId !== task.id)!;
-      const seededInfo = await getJobInfo(seeded.refId!);
+      const seeded = requireDefined(
+        [...jobTreeStore.values()].find((item) => item.kind === "task" && item.refId !== task.id),
+      );
+      const seededInfo = await getJobInfo(requireDefined(seeded.refId));
       useJobStore.setState({ treeData: [seeded] });
       const seededSettings = await useJobStore.getState().loadJobFlow(seeded.id);
-      await useJobStore.getState().saveJobFlow(seeded.id, { ...seededSettings!, params: { checked: true } });
-      const jobs = await listJobsForFlow(seededInfo.flowId!);
+      await useJobStore
+        .getState()
+        .saveJobFlow(seeded.id, { ...requireDefined(seededSettings), params: { checked: true } });
+      const jobs = await listJobsForFlow(requireDefined(seededInfo.flowId));
       expect(new Set(jobs.map((job) => job.id)).size).toBe(jobs.length);
     } finally {
       await deleteJobGroup(rootId);

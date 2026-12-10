@@ -71,7 +71,7 @@ export default function CloseStudioTabDialog(props: CloseDialogProps) {
       open
       title={t("studioClose.title", { name: tab.node.name })}
       closable={false}
-      maskClosable={false}
+      mask={{ closable: false }}
       keyboard={!saving}
       onCancel={onCancel}
       footer={[
@@ -105,8 +105,8 @@ export default function CloseStudioTabDialog(props: CloseDialogProps) {
           ))}
         </ul>
       )}
-      {busy && !saving && <Alert type="info" message={t("studioClose.busy")} />}
-      {failed && <Alert type="error" message={t("studioClose.failed")} />}
+      {busy && !saving && <Alert type="info" title={t("studioClose.busy")} />}
+      {failed && <Alert type="error" title={t("studioClose.failed")} />}
     </Modal>
   );
 }

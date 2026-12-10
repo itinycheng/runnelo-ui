@@ -25,19 +25,19 @@ import type { FlowGraph } from "./flow";
 
 // ---- Job definition ----
 export interface JobInfo {
-  id?: number;
+  id?: number | undefined;
   name: string;
-  flowId?: number;
-  description?: string;
+  flowId?: number | undefined;
+  description?: string | undefined;
   type: JobType;
-  version?: string;
-  deployMode?: DeployMode;
+  version?: string | undefined;
+  deployMode?: DeployMode | undefined;
   execMode: ExecutionMode;
-  config?: JobConfig;
-  params?: Record<string, unknown>;
-  subject?: string;
+  config?: JobConfig | undefined;
+  params?: Record<string, unknown> | undefined;
+  subject?: string | undefined;
   routeUrl: number[]; // selected worker ids, required non-empty
-  status?: JobStatus;
+  status?: JobStatus | undefined;
 }
 
 // ---- Workflow (JobFlow) ----
@@ -79,20 +79,20 @@ export interface AlertConfig {
   statuses: ExecutionStatus[];
 }
 export interface JobFlow {
-  id?: number;
+  id?: number | undefined;
   code?: string;
   name: string;
   description?: string;
   type: JobFlowType;
-  cronExpr?: string;
+  cronExpr?: string | undefined;
   /** Legacy vertex/jobId DAG, or the new-UI FlowGraph; backend accepts both. */
   flow?: JobFlowDag | FlowGraph;
-  priority?: number;
-  config?: ExecutionConfig;
+  priority?: number | undefined;
+  config?: ExecutionConfig | undefined;
   tags?: string[];
-  alerts?: AlertConfig[];
-  timeout?: Timeout;
-  params?: Record<string, unknown>;
+  alerts?: AlertConfig[] | undefined;
+  timeout?: Timeout | undefined;
+  params?: Record<string, unknown> | undefined;
   status?: JobFlowStatus;
 }
 
@@ -125,8 +125,8 @@ export interface Resource {
   id?: number;
   name: string;
   fullName?: string;
-  description?: string;
-  pid?: number;
+  description?: string | undefined;
+  pid?: number | undefined;
   type: ResourceType;
 }
 
@@ -138,14 +138,14 @@ export interface EnvironmentSpec {
 export interface Worker {
   id?: number;
   name: string;
-  desc?: string;
+  desc?: string | undefined;
   ip: string;
   port: string;
-  grpcPort?: number;
+  grpcPort?: number | undefined;
   /** Worker status. Backend serializes this under the JSON key `role`. */
   role: WorkerStatus;
   heartbeat?: number;
-  environments?: EnvironmentSpec[];
+  environments?: EnvironmentSpec[] | undefined;
 }
 
 // ---- User ----

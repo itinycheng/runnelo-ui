@@ -33,16 +33,16 @@ export default function WorkflowTaskEditor({
 }: WorkflowTaskEditorProps) {
   const { t } = useTranslation();
   const [opening] = useState(() =>
-    typeof node.data.jobId === "number"
-      ? { id: `job:${node.data.jobId}` }
+    typeof node.data["jobId"] === "number"
+      ? { id: `job:${String(node.data["jobId"])}` }
       : {
           id: `${canvasId}:${node.id}`,
-          draft: newTaskDraft(String(node.data.label), node.data.taskType as JobType, workflowId),
+          draft: newTaskDraft(String(node.data["label"]), node.data["taskType"] as JobType, workflowId),
         },
   );
-  const taskName = String(node.data.label);
+  const taskName = String(node.data["label"]);
   const path = [workflowPath, taskName].filter(Boolean).join(" / ");
-  const pendingPlacement = Boolean(node.data.pendingPlacement);
+  const pendingPlacement = Boolean(node.data["pendingPlacement"]);
   return (
     <Flex vertical className="workflow-task-editor" hidden={!active}>
       <Flex wrap align="center" gap={8} className="workflow-editor-header">
@@ -54,9 +54,9 @@ export default function WorkflowTaskEditor({
             {path}
           </Typography.Text>
           <Typography.Text type="secondary" role="status">
-            {(dirty || node.data.jobId == null) && t("taskEditor.unsaved")}
+            {(dirty || node.data["jobId"] == null) && t("taskEditor.unsaved")}
           </Typography.Text>
-          {node.data.jobId != null && pendingPlacement && (
+          {node.data["jobId"] != null && pendingPlacement && (
             <Typography.Text type="secondary" role="status" className="workflow-placement-note">
               {t("dag.unsavedPlacement")}
             </Typography.Text>

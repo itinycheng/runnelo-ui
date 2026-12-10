@@ -9,7 +9,12 @@ import { STORAGE_KEYS } from "@/constants/storage";
 vi.mock("@/api/auth");
 vi.mock("@/api/workspace");
 
-const workspace = (id: number) => ({ id, name: `ws-${id}`, status: "ENABLE" as const, createdAt: "2026-01-01" });
+const workspace = (id: number) => ({
+  id,
+  name: `ws-${String(id)}`,
+  status: "ENABLE" as const,
+  createdAt: "2026-01-01",
+});
 const user = { username: "user", roles: {} };
 
 describe("authStore", () => {

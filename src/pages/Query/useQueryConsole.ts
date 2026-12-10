@@ -5,13 +5,13 @@ import type { CodeEditorHandle } from "@/components/CodeEditor";
 import { getDataSources } from "@/api/admin";
 import { execQuery } from "@/api/query";
 import { downloadCsv } from "@/utils/file";
-import type { QueryResult } from "@/types/query";
 import { useQueryHistory, type QueryHistoryEntry } from "./useQueryHistory";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/app/queryClient";
 import { queryKeys } from "@/api/queryKeys";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { DataSource } from "@/types/admin";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export interface DsOption {
   label: string;
@@ -47,12 +47,13 @@ export function useQueryConsole() {
   const execution = useMutation({ mutationFn: execQuery }, queryClient);
 
   const run = async () => {
-    if (!selectedDatasourceId) {
+    if (!isNonEmptyString(selectedDatasourceId)) {
       message.warning(t("query.selectDatasourceFirst"));
       return;
     }
     // Run the highlighted statement when there's a selection, else the whole editor.
-    const toRun = editorRef.current?.getSelectedText().trim() || sql.trim();
+    const selection = editorRef.current?.getSelectedText().trim();
+    const toRun = isNonEmptyString(selection) ? selection : sql.trim();
     if (!toRun) {
       message.warning(t("query.sqlRequired"));
       return;
@@ -83,12 +84,12 @@ export function useQueryConsole() {
 
   const pickHistory = (entry: QueryHistoryEntry) => {
     setSql(entry.sql);
-    if (entry.datasourceId) setDatasourceId(entry.datasourceId);
+    if (isNonEmptyString(entry.datasourceId)) setDatasourceId(entry.datasourceId);
   };
 
   const exportCsv = () => {
-    if (!execution.data?.success || execution.data.rows.length === 0) return;
-    downloadCsv(`query-${Date.now()}.csv`, execution.data.columns, execution.data.rows);
+    if (execution.data?.success !== true || execution.data.rows.length === 0) return;
+    downloadCsv(`query-${String(Date.now())}.csv`, execution.data.columns, execution.data.rows);
   };
 
   const insertToken = (text: string) => editorRef.current?.insertText(text);
@@ -101,7 +102,7 @@ export function useQueryConsole() {
     sql,
     setSql,
     running: execution.isPending,
-    result: (execution.data as QueryResult | undefined) ?? null,
+    result: execution.data ?? null,
     history,
     run: () => void run(),
     formatSql: () => void formatSql(),

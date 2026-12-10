@@ -6,6 +6,7 @@ import { useAuthStore, useAuthPermissions } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { compactMenuTheme } from "@/theme";
 import { enumColor } from "@/utils/statusColor";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export default function UserAvatar() {
   const user = useAuthStore((s) => s.user);
@@ -19,7 +20,7 @@ export default function UserAvatar() {
   if (!user) return null;
   const handleLogout = async () => {
     const redirectUrl = await logout();
-    if (redirectUrl) window.location.assign(redirectUrl);
+    if (isNonEmptyString(redirectUrl)) window.location.assign(redirectUrl);
     else void navigate("/login");
   };
   const globalRole = user.roles.global;
@@ -46,7 +47,7 @@ export default function UserAvatar() {
           {globalRole && <Tag color={enumColor(globalRole)}>{t(`enums.Role.${globalRole}`)}</Tag>}
           {workspaceRole && (
             <Tag color={enumColor(workspaceRole)}>
-              {currentWorkspaceName ? `${currentWorkspaceName}: ` : ""}
+              {isNonEmptyString(currentWorkspaceName) ? `${currentWorkspaceName}: ` : ""}
               {t(`enums.Role.${workspaceRole}`)}
             </Tag>
           )}

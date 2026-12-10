@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Input, Typography } from "antd";
 import { useTranslation } from "react-i18next";
+import { isRecord } from "@/utils/isRecord";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 interface Props {
   value?: Record<string, unknown>;
@@ -22,7 +24,11 @@ export default function JsonTextArea({ value, onChange, rows = 4 }: Props) {
 
   const handleBlur = () => {
     try {
-      const parsed = JSON.parse(text || "{}") as Record<string, unknown>;
+      const parsed: unknown = JSON.parse(text || "{}");
+      if (!isRecord(parsed)) {
+        setError(t("common.invalidJson"));
+        return;
+      }
       setError(null);
       onChange?.(parsed);
     } catch {
@@ -32,8 +38,15 @@ export default function JsonTextArea({ value, onChange, rows = 4 }: Props) {
 
   return (
     <>
-      <Input.TextArea rows={rows} value={text} onChange={(e) => setText(e.target.value)} onBlur={handleBlur} />
-      {error ? (
+      <Input.TextArea
+        rows={rows}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+        }}
+        onBlur={handleBlur}
+      />
+      {isNonEmptyString(error) ? (
         <Typography.Text type="danger" style={{ fontSize: 12 }}>
           {error}
         </Typography.Text>

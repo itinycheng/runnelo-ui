@@ -32,7 +32,8 @@ const edgeTypes = { status: StatusEdge };
 const nodeTypes = { taskNode: TaskNode };
 
 function CanvasEmptyState({ children }: { children?: React.ReactNode }) {
-  if (!children) return null;
+  const hasChildren = Boolean(children);
+  if (!hasChildren) return null;
   return (
     <div
       style={{
@@ -62,7 +63,7 @@ function CanvasContextMenu({
       <Dropdown
         open
         menu={{
-          items: contextMenu.type === "node" ? nodeMenuItems : edgeMenuItems,
+          items: (contextMenu.type === "node" ? nodeMenuItems : edgeMenuItems) ?? [],
           onClick: ({ key }) => onMenuClick?.(key),
         }}
         styles={{ root: { position: "fixed" } }}
@@ -97,47 +98,71 @@ export interface FlowCanvasProps {
   onNodeDoubleClick?: NodeMouseHandler;
   onInit?: (instance: ReactFlowInstance) => void;
   onDragOver?: (e: React.DragEvent) => void;
-  onDrop?: (e: React.DragEvent) => void;
-  contextMenu?: { type: "node" | "edge"; id: string; x: number; y: number } | null;
+  onDrop?: ((e: React.DragEvent) => void) | undefined;
+  contextMenu?: { type: "node" | "edge"; id: string; x: number; y: number } | null | undefined;
   nodeMenuItems?: MenuProps["items"];
   edgeMenuItems?: MenuProps["items"];
-  onMenuClick?: (key: string) => void;
+  onMenuClick?: ((key: string) => void) | undefined;
+}
+
+function canvasCallbacks({
+  colorMode,
+  onNodesChange,
+  onEdgesChange,
+  onNodeClick,
+  onPaneClick,
+  onInit,
+}: Pick<FlowCanvasProps, "colorMode" | "onNodesChange" | "onEdgesChange" | "onNodeClick" | "onPaneClick" | "onInit">) {
+  return {
+    ...(colorMode === undefined ? {} : { colorMode }),
+    ...(onNodesChange === undefined ? {} : { onNodesChange }),
+    ...(onEdgesChange === undefined ? {} : { onEdgesChange }),
+    ...(onNodeClick === undefined ? {} : { onNodeClick }),
+    ...(onPaneClick === undefined ? {} : { onPaneClick }),
+    ...(onInit === undefined ? {} : { onInit }),
+  };
+}
+
+function canvasEditingCallbacks({
+  onConnect,
+  onNodeContextMenu,
+  onEdgeContextMenu,
+  onNodeDoubleClick,
+  onDragOver,
+  onDrop,
+}: Pick<
+  FlowCanvasProps,
+  "onConnect" | "onNodeContextMenu" | "onEdgeContextMenu" | "onNodeDoubleClick" | "onDragOver" | "onDrop"
+>) {
+  return {
+    ...(onConnect === undefined ? {} : { onConnect }),
+    ...(onNodeContextMenu === undefined ? {} : { onNodeContextMenu }),
+    ...(onEdgeContextMenu === undefined ? {} : { onEdgeContextMenu }),
+    ...(onNodeDoubleClick === undefined ? {} : { onNodeDoubleClick }),
+    ...(onDragOver === undefined ? {} : { onDragOver }),
+    ...(onDrop === undefined ? {} : { onDrop }),
+  };
 }
 
 export function FlowCanvas({
   nodes,
   edges,
   style,
-  colorMode,
   readOnly = false,
-  onNodeClick,
   showMiniMap = true,
   showControls = true,
   showBackground = true,
   emptyContent,
   flowRef,
-  onNodesChange,
-  onEdgesChange,
-  onConnect,
-  onNodeContextMenu,
-  onEdgeContextMenu,
-  onPaneClick,
-  onNodeDoubleClick,
-  onInit,
-  onDragOver,
-  onDrop,
   contextMenu,
   nodeMenuItems,
   edgeMenuItems,
   onMenuClick,
+  ...callbacks
 }: FlowCanvasProps) {
   // React Flow uses the canvas ID to scope its grid pattern and edge markers.
   const canvasId = useId();
   const routedEdges = useMemo(() => routeCanvasEdges(nodes, edges), [nodes, edges]);
-  // Editing-only handlers — omitted entirely in read-only mode (run graph).
-  const editHandlers = readOnly
-    ? {}
-    : { onConnect, onNodeContextMenu, onEdgeContextMenu, onNodeDoubleClick, onDragOver, onDrop };
 
   return (
     <div style={{ flex: 1, position: "relative", minHeight: 0 }} ref={flowRef}>
@@ -150,17 +175,12 @@ export function FlowCanvas({
         defaultEdgeOptions={DEFAULT_FLOW_EDGE}
         connectionLineType={ConnectionLineType.Step}
         className="runnelo-flow-canvas"
-        colorMode={colorMode}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onNodeClick={onNodeClick}
-        onPaneClick={onPaneClick}
-        onInit={onInit}
         nodesDraggable={!readOnly}
         nodesConnectable={!readOnly}
         elementsSelectable={!readOnly}
         nodesFocusable={!readOnly}
-        {...editHandlers}
+        {...canvasCallbacks(callbacks)}
+        {...(readOnly ? {} : canvasEditingCallbacks(callbacks))}
         fitView
         fitViewOptions={{ maxZoom: 1, minZoom: 0.5 }}
         style={{ backgroundColor: "var(--ant-color-bg-container)", ...style }}

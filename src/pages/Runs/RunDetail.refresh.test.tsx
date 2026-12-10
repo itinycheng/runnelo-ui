@@ -48,8 +48,8 @@ it("refreshes the run status and open task log without fetching an inactive log"
   await i18n.changeLanguage("en");
   const user = userEvent.setup();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const inactiveLog = vi.fn(async () => ({ id: "task-2", content: "Other task" }));
-  await client.prefetchQuery({ queryKey: queryKeys.runs.log(1, "task-2"), queryFn: inactiveLog });
+  const inactiveLog = vi.fn(() => Promise.resolve({ id: "task-2", content: "Other task" }));
+  await client.query({ queryKey: queryKeys.runs.log(1, "task-2"), queryFn: inactiveLog }).catch(() => undefined);
   vi.mocked(getFlowRunDetail)
     .mockResolvedValueOnce(run)
     .mockResolvedValueOnce({ ...run, status: "SUCCESS" });

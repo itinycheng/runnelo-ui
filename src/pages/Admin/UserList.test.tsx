@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ConfigProvider } from "antd";
@@ -52,8 +53,10 @@ describe("UserList", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
 
-    await waitFor(() => expect(adminApi.updateUser).toHaveBeenCalled());
-    const payload = vi.mocked(adminApi.updateUser).mock.calls[0][1] as {
+    await waitFor(() => {
+      expect(adminApi.updateUser).toHaveBeenCalled();
+    });
+    const payload = requireDefined(vi.mocked(adminApi.updateUser).mock.calls[0])[1] as {
       roles: { global: string; workspaces: Record<string, string> };
     };
     expect(payload.roles.global).toBe("ADMIN");

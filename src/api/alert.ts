@@ -27,5 +27,5 @@ export function updateAlertRule(
 }
 
 export function deleteAlertRule(id: number): Promise<boolean> {
-  return http.get<boolean>(`/alert/delete/${id}`);
+  return http.get<boolean>(`/alert/delete/${String(id)}`);
 }

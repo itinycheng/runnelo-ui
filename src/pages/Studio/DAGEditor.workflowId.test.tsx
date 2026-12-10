@@ -17,7 +17,9 @@ describe("DAG editor", () => {
 
   it("loads its own workflow when another tree node becomes selected", async () => {
     render(<DAGEditor workflowId={17} workflowName="Flow" />);
-    await waitFor(() => expect(getWorkflowCanvas).toHaveBeenCalledWith("17"));
+    await waitFor(() => {
+      expect(getWorkflowCanvas).toHaveBeenCalledWith("17");
+    });
 
     act(() => {
       useJobStore.setState({ selectedNode: { id: "task-random", refId: 19, name: "Task", kind: "task", pid: "g-1" } });

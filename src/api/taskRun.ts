@@ -1,3 +1,4 @@
+import { isRecord } from "@/utils/isRecord";
 import { getJobFlow } from "@/api/jobFlow";
 import type { JobFlow, JobInfo } from "@/types/entities";
 import { http } from "@/utils/request";
@@ -20,7 +21,7 @@ export async function resolveTaskRunTarget(task: JobInfo, canvas?: CanvasTaskRun
     throw new TaskRunUnavailable("runNeedsPlacement");
   }
   const flow = await getJobFlow(flowId, { suppressErrorToast: true });
-  if (flow?.id !== flowId) throw new TaskRunUnavailable("runNeedsPlacement");
+  if (!isRecord(flow) || flow.id !== flowId) throw new TaskRunUnavailable("runNeedsPlacement");
   if (flow.status !== "ONLINE" && flow.status !== "SCHEDULING") {
     throw new TaskRunUnavailable("runNeedsOnline");
   }
@@ -34,14 +35,15 @@ function resolveStartId(flow: JobFlow, jobId: number, canvas?: CanvasTaskRunCont
     graph && "vertices" in graph
       ? graph.vertices.filter((vertex) => vertex.jobId === jobId && (!canvas || String(vertex.id) === canvas.vertexId))
       : [];
-  if (matches.length !== 1) throw new TaskRunUnavailable("runNeedsPlacement");
-  return matches[0].id;
+  const [match] = matches;
+  if (matches.length !== 1 || match === undefined) throw new TaskRunUnavailable("runNeedsPlacement");
+  return match.id;
 }
 
 /** The legacy scheduler acknowledges the workflow ID. Job runs are created asynchronously. */
 export async function submitTaskRun({ flowId, startJobId }: Awaited<ReturnType<typeof resolveTaskRunTarget>>) {
   const acknowledgedFlowId = await http.post<number>(
-    `/jobFlow/schedule/runOnce/${flowId}`,
+    `/jobFlow/schedule/runOnce/${String(flowId)}`,
     { config: { strategy: "ONLY_CUR_JOB", startJobId } },
     { suppressErrorToast: true },
   );

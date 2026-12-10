@@ -10,7 +10,9 @@ import CustomParamList from "./CustomParamList";
 
 vi.mock("@/api/admin");
 
-beforeEach(() => useWorkspaceStore.setState({ currentId: 1 }));
+beforeEach(() => {
+  useWorkspaceStore.setState({ currentId: 1 });
+});
 
 function renderList(list: ReactNode) {
   render(<ConfigProvider locale={enUS}>{list}</ConfigProvider>);
@@ -45,9 +47,13 @@ it("clears a cancelled tag edit before creating a new tag", async () => {
   fireEvent.click(await screen.findByTitle("Enabled"));
 
   clickButton("OK");
-  await waitFor(() => expect(createTag).toHaveBeenCalledWith({ name: "Daily", type: "JOB_FLOW", status: "ENABLE" }));
+  await waitFor(() => {
+    expect(createTag).toHaveBeenCalledWith({ name: "Daily", type: "JOB_FLOW", status: "ENABLE" });
+  });
   expect(updateTag).not.toHaveBeenCalled();
-  await waitFor(() => expect(getTags).toHaveBeenCalledTimes(2));
+  await waitFor(() => {
+    expect(getTags).toHaveBeenCalledTimes(2);
+  });
 });
 
 it("keeps workflow parameter values through validation and a failed save so they can be retried", async () => {
@@ -71,7 +77,9 @@ it("keeps workflow parameter values through validation and a failed save so they
 
   fireEvent.change(flowId, { target: { value: "23" } });
   clickButton("OK");
-  await waitFor(() => expect(updateParam).toHaveBeenCalledWith("p1", expect.objectContaining({ flowId: "23" })));
+  await waitFor(() => {
+    expect(updateParam).toHaveBeenCalledWith("p1", expect.objectContaining({ flowId: "23" }));
+  });
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   expect(flowId).toHaveValue("23");
   expect(getParams).toHaveBeenCalledTimes(1);
@@ -79,7 +87,9 @@ it("keeps workflow parameter values through validation and a failed save so they
   clickButton("OK");
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(updateParam).toHaveBeenCalledTimes(2);
-  await waitFor(() => expect(getParams).toHaveBeenCalledTimes(2));
+  await waitFor(() => {
+    expect(getParams).toHaveBeenCalledTimes(2);
+  });
 });
 
 it("keeps the current dialog open and submits only once while a save is pending", async () => {
@@ -99,7 +109,9 @@ it("keeps the current dialog open and submits only once while a save is pending"
   const save = screen.getByRole("button", { name: "OK" });
   fireEvent.click(save);
   fireEvent.click(save);
-  await waitFor(() => expect(updateTag).toHaveBeenCalledOnce());
+  await waitFor(() => {
+    expect(updateTag).toHaveBeenCalledOnce();
+  });
   clickButton("Cancel");
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   finishSave(1);

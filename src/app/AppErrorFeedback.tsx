@@ -4,6 +4,7 @@ import { CopyOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { subscribeToAppErrors, type AppErrorNotice } from "./errorFeedback";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 type NormalizedNotice = Required<Pick<AppErrorNotice, "occurredAt">> & AppErrorNotice;
 
@@ -39,7 +40,7 @@ const notificationStyles: NotificationArgsProps["styles"] = {
 };
 
 function requestPath(url?: string): string | undefined {
-  if (!url) return undefined;
+  if (!isNonEmptyString(url)) return undefined;
   try {
     return new URL(url, window.location.origin).pathname;
   } catch {
@@ -50,15 +51,15 @@ function requestPath(url?: string): string | undefined {
 function copyText(notice: NormalizedNotice, labels: Record<string, string>): string {
   const path = requestPath(notice.url);
   return [
-    `${labels.title}: ${notice.title}`,
-    `${labels.description}: ${notice.description}`,
-    notice.status != null ? `${labels.status}: ${notice.status}` : undefined,
-    notice.code != null ? `${labels.code}: ${notice.code}` : undefined,
-    notice.method ? `${labels.method}: ${notice.method.toUpperCase()}` : undefined,
-    path ? `${labels.path}: ${path}` : undefined,
-    notice.requestId ? `${labels.requestId}: ${notice.requestId}` : undefined,
-    notice.traceId ? `${labels.traceId}: ${notice.traceId}` : undefined,
-    `${labels.time}: ${new Date(notice.occurredAt).toLocaleString()}`,
+    `${String(labels["title"])}: ${notice.title}`,
+    `${String(labels["description"])}: ${notice.description}`,
+    notice.status != null ? `${String(labels["status"])}: ${String(notice.status)}` : undefined,
+    notice.code != null ? `${String(labels["code"])}: ${String(notice.code)}` : undefined,
+    isNonEmptyString(notice.method) ? `${String(labels["method"])}: ${notice.method.toUpperCase()}` : undefined,
+    isNonEmptyString(path) ? `${String(labels["path"])}: ${path}` : undefined,
+    isNonEmptyString(notice.requestId) ? `${String(labels["requestId"])}: ${notice.requestId}` : undefined,
+    isNonEmptyString(notice.traceId) ? `${String(labels["traceId"])}: ${notice.traceId}` : undefined,
+    `${String(labels["time"])}: ${new Date(notice.occurredAt).toLocaleString()}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -76,8 +77,12 @@ function relativeTime(occurredAt: string, now: number, t: TFunction): string {
 function RelativeTimestamp({ notice, t }: { notice: NormalizedNotice; t: TFunction }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1_000);
+    return () => {
+      window.clearInterval(timer);
+    };
   }, []);
   return (
     <Typography.Text type="secondary" style={notificationTimestampStyle}>
@@ -128,9 +133,9 @@ function useErrorNotifications(onDetails: (notice: NormalizedNotice) => void) {
           title: notice.title,
           description: notice.description,
           actions,
-          styles: notificationStyles,
-          duration: notice.persistent ? false : 8,
-          showProgress: !notice.persistent,
+          ...(notificationStyles === undefined ? {} : { styles: notificationStyles }),
+          duration: notice.persistent === true ? false : 8,
+          showProgress: notice.persistent !== true,
           pauseOnHover: true,
           role: "alert",
           props: { "data-testid": "app-error-notification" },
@@ -177,7 +182,9 @@ export function AppErrorFeedbackHost() {
     <Drawer
       title={t("errorFeedback.detailsTitle")}
       open={details != null}
-      onClose={() => setDetails(null)}
+      onClose={() => {
+        setDetails(null);
+      }}
       size={440}
       extra={
         <Button icon={<CopyOutlined />} onClick={() => void handleCopy()}>
@@ -194,20 +201,20 @@ export function AppErrorFeedbackHost() {
             <Descriptions.Item label={detailLabels.status}>{details.status}</Descriptions.Item>
           )}
           {details.code != null && <Descriptions.Item label={detailLabels.code}>{details.code}</Descriptions.Item>}
-          {details.method && (
+          {isNonEmptyString(details.method) && (
             <Descriptions.Item label={detailLabels.method}>{details.method.toUpperCase()}</Descriptions.Item>
           )}
-          {detailsPath && (
+          {isNonEmptyString(detailsPath) && (
             <Descriptions.Item label={detailLabels.path}>
               <Typography.Text code>{detailsPath}</Typography.Text>
             </Descriptions.Item>
           )}
-          {details.requestId && (
+          {isNonEmptyString(details.requestId) && (
             <Descriptions.Item label={detailLabels.requestId}>
               <Typography.Text copyable>{details.requestId}</Typography.Text>
             </Descriptions.Item>
           )}
-          {details.traceId && (
+          {isNonEmptyString(details.traceId) && (
             <Descriptions.Item label={detailLabels.traceId}>
               <Typography.Text copyable>{details.traceId}</Typography.Text>
             </Descriptions.Item>

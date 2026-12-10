@@ -12,7 +12,8 @@ import { useTranslation } from "react-i18next";
 import { TASK_NODE_HEIGHT, TASK_NODE_MAX_WIDTH, TASK_PORTS } from "./constants";
 import { TaskIcon } from "@/components/TaskIcon";
 import { EXECUTION_STATUS_VISUALS, STATUS_TOKEN_COLOR } from "@/utils/statusColor";
-import { EXECUTION_STATUSES, type ExecutionStatus } from "@/constants/enums";
+import { EXECUTION_STATUSES } from "@/constants/enums";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 /** Runtime status accents are used by the read-only run graph. */
 const RUN_STATUS_COLOR: Record<string, string> = {
@@ -24,12 +25,13 @@ const RUN_STATUS_COLOR: Record<string, string> = {
 };
 
 function resolveRunStatusColor(status: string | undefined): string | undefined {
-  if (!status) return undefined;
-  return EXECUTION_STATUS_VISUALS[status as ExecutionStatus]?.color ?? RUN_STATUS_COLOR[status];
+  if (!isNonEmptyString(status)) return undefined;
+  const visuals: Partial<Record<string, { color: string }>> = EXECUTION_STATUS_VISUALS;
+  return visuals[status]?.color ?? RUN_STATUS_COLOR[status];
 }
 
 function edgeCondition(data: EdgeProps["data"]) {
-  const raw = data?.expectedStatus ?? data?.status;
+  const raw = data?.["expectedStatus"] ?? data?.["status"];
   if (typeof raw !== "string") return undefined;
   const status = raw.toUpperCase();
   return EXECUTION_STATUSES.find((value) => value === status);
@@ -53,13 +55,13 @@ export function StatusEdge(props: EdgeProps) {
 
   return (
     <>
-      <BaseEdge path={edgePath} style={style} markerEnd={markerEnd} />
+      <BaseEdge path={edgePath} style={style} {...(markerEnd === undefined ? {} : { markerEnd: markerEnd })} />
       {condition && (
         <EdgeLabelRenderer>
           <div
             className="flow-edge-condition"
             data-condition={condition}
-            style={{ transform: `translate(${labelX}px, ${labelY}px) ${labelOffset}` }}
+            style={{ transform: `translate(${String(labelX)}px, ${String(labelY)}px) ${labelOffset}` }}
           >
             {t("dag.branchWhen", { status: t(`enums.ExecutionStatus.${condition}`) })}
           </div>
@@ -96,40 +98,44 @@ function TaskPorts({ isConnectable }: Pick<NodeProps, "isConnectable">) {
 export function TaskNode({ data, isConnectable }: NodeProps) {
   const { t } = useTranslation();
   const [hovered, setHovered] = useState(false);
-  const label = data.label as string;
-  const desc = data.description as string | undefined;
-  const priority = data.priority as string | undefined;
-  const taskType = data.taskType as string | undefined;
-  const statusColor = resolveRunStatusColor(data.status as string | undefined);
+  const label = data["label"] as string;
+  const desc = data["description"] as string | undefined;
+  const priority = data["priority"] as string | undefined;
+  const taskType = data["taskType"] as string | undefined;
+  const statusColor = resolveRunStatusColor(data["status"] as string | undefined);
 
   return (
     <div
       className="flow-task-node"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      onMouseEnter={() => {
+        setHovered(true);
+      }}
+      onMouseLeave={() => {
+        setHovered(false);
+      }}
       style={
         { height: TASK_NODE_HEIGHT, maxWidth: TASK_NODE_MAX_WIDTH, "--flow-node-status": statusColor } as CSSProperties
       }
     >
       <TaskPorts isConnectable={isConnectable} />
-      {statusColor && <span className="flow-task-node-status" aria-hidden />}
+      {isNonEmptyString(statusColor) && <span className="flow-task-node-status" aria-hidden />}
       <TaskIcon type={taskType} size={20} />
       <span className="flow-task-node-label" title={label}>
         {label}
       </span>
-      {hovered && (desc || priority || taskType) && (
+      {hovered && (isNonEmptyString(desc) || isNonEmptyString(priority) || isNonEmptyString(taskType)) && (
         <div className="flow-task-node-details nodrag nopan">
-          {taskType && (
+          {isNonEmptyString(taskType) && (
             <div>
               {t("common.type")}: {t(`enums.JobType.${taskType}`, { defaultValue: taskType })}
             </div>
           )}
-          {priority && (
+          {isNonEmptyString(priority) && (
             <div>
               {t("dag.priority")}: {priority}
             </div>
           )}
-          {desc && <div>{desc}</div>}
+          {isNonEmptyString(desc) && <div>{desc}</div>}
         </div>
       )}
     </div>

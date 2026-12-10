@@ -11,11 +11,12 @@ import { queryKeys } from "@/api/queryKeys";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { actionColor, statusColor } from "@/utils/statusColor";
 import { replaceAuditLogFilters } from "./auditLogQuery";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 const ACTIONS = ["CREATE", "UPDATE", "DELETE", "LOGIN", "LOGOUT", "RUN", "ONLINE", "OFFLINE"];
 const MODULES = ["user", "resource", "workflow", "task", "datasource", "config", "tag"];
 
-type TFunc = (key: string, opts?: Record<string, unknown>) => string;
+type TFunc = ReturnType<typeof useTranslation>["t"];
 
 // Raw backend enums (ALLCAPS actions, lowercase modules) → localized labels; the raw
 // value stays the filter/query value and tag-color key, only the display text is translated.
@@ -55,7 +56,7 @@ function formatDetail(detail: string): string {
 function AuditDetailDrawer({ record, onClose }: { record: AuditLog | null; onClose: () => void }) {
   const { t } = useTranslation();
   return (
-    <Drawer title={t("audit.detailTitle")} width={520} open={!!record} onClose={onClose} destroyOnHidden>
+    <Drawer title={t("audit.detailTitle")} size={520} open={!!record} onClose={onClose} destroyOnHidden>
       {record && (
         <Descriptions column={1} bordered size="small">
           <Descriptions.Item label={t("audit.time")}>{new Date(record.createdAt).toLocaleString()}</Descriptions.Item>
@@ -64,13 +65,15 @@ function AuditDetailDrawer({ record, onClose }: { record: AuditLog | null; onClo
             <AuditActionTag action={record.action} />
           </Descriptions.Item>
           <Descriptions.Item label={t("audit.module")}>{record.module}</Descriptions.Item>
-          <Descriptions.Item label={t("audit.target")}>{record.target || "-"}</Descriptions.Item>
+          <Descriptions.Item label={t("audit.target")}>
+            {isNonEmptyString(record.target) ? record.target : "-"}
+          </Descriptions.Item>
           <Descriptions.Item label={t("audit.result")}>
             <AuditResultTag result={record.result} />
           </Descriptions.Item>
-          <Descriptions.Item label={t("audit.ip")}>{record.ip || "-"}</Descriptions.Item>
+          <Descriptions.Item label={t("audit.ip")}>{isNonEmptyString(record.ip) ? record.ip : "-"}</Descriptions.Item>
           <Descriptions.Item label={t("audit.detail")}>
-            {record.detail ? (
+            {isNonEmptyString(record.detail) ? (
               <Typography.Paragraph>
                 <pre style={{ margin: 0, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                   {formatDetail(record.detail)}
@@ -98,9 +101,9 @@ function useAuditColumns(t: ReturnType<typeof useTranslation>["t"], setDetail: (
         valueType: "dateTimeRange",
         render: (_, r) => new Date(r.createdAt).toLocaleString(),
         search: {
-          transform: (value: [string, string]) => ({
-            startTime: value?.[0] ? new Date(value[0]).toISOString() : undefined,
-            endTime: value?.[1] ? new Date(value[1]).toISOString() : undefined,
+          transform: (value: [string, string] | undefined) => ({
+            startTime: isNonEmptyString(value?.[0]) ? new Date(value[0]).toISOString() : undefined,
+            endTime: isNonEmptyString(value?.[1]) ? new Date(value[1]).toISOString() : undefined,
           }),
         },
       },
@@ -142,7 +145,13 @@ function useAuditColumns(t: ReturnType<typeof useTranslation>["t"], setDetail: (
         fixed: "right",
         search: false,
         render: (_, record) => (
-          <Button type="link" size="small" onClick={() => setDetail(record)}>
+          <Button
+            type="link"
+            size="small"
+            onClick={() => {
+              setDetail(record);
+            }}
+          >
             {t("audit.view")}
           </Button>
         ),
@@ -217,16 +226,25 @@ export default function AuditLogList() {
         onSubmit={(values) => {
           setParams((current) => replaceAuditLogFilters(current, values));
         }}
-        onReset={() => setParams({ page: 1, pageSize: params.pageSize })}
+        onReset={() => {
+          setParams({ page: 1, pageSize: params.pageSize });
+        }}
         pagination={{
           current: params.page,
           pageSize: params.pageSize,
           total: query.data?.total ?? 0,
           showSizeChanger: true,
-          onChange: (page, pageSize) => setParams((current) => ({ ...current, page, pageSize })),
+          onChange: (page, pageSize) => {
+            setParams((current) => ({ ...current, page, pageSize }));
+          },
         }}
       />
-      <AuditDetailDrawer record={detail} onClose={() => setDetail(null)} />
+      <AuditDetailDrawer
+        record={detail}
+        onClose={() => {
+          setDetail(null);
+        }}
+      />
     </div>
   );
 }

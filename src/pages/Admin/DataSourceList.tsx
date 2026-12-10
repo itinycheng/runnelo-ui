@@ -22,6 +22,7 @@ import { SECTION_GAP } from "@/constants/layout";
 import { useAdminCrud } from "./useAdminCrud";
 import DataSourceFormDrawer from "./DataSourceFormDrawer";
 import "./DataSourceList.css";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 const connectionOutcomes = {
   passed: { status: "success", label: "datasource.testPassed" },
@@ -32,7 +33,7 @@ type ConnectionOutcome = keyof typeof connectionOutcomes;
 type ConnectionResult = { updatedAt: string; check?: { outcome: ConnectionOutcome; time: number } };
 
 function connectionAddress(url?: string) {
-  if (!url) return "-";
+  if (!isNonEmptyString(url)) return "-";
   try {
     // Show only the host and port. JDBC URLs may contain credentials or options.
     return new URL(url.replace(/^jdbc:/i, "")).host || "-";
@@ -44,7 +45,9 @@ function connectionAddress(url?: string) {
 function useConnectionTests() {
   const { t } = useTranslation();
   const [results, setResults] = useState<Partial<Record<string, ConnectionResult>>>({});
-  const clear = (id: string) => setResults((previous) => ({ ...previous, [id]: undefined }));
+  const clear = (id: string) => {
+    setResults((previous) => ({ ...previous, [id]: undefined }));
+  };
   const complete = (record: DataSource, outcome: ConnectionOutcome) => {
     const time = Date.now();
     setResults((previous) => {
@@ -55,13 +58,17 @@ function useConnectionTests() {
   const mutation = useMutation(
     {
       mutationFn: (record: DataSource) => testDataSourceConnection(record.id),
-      onMutate: (record) => setResults((previous) => ({ ...previous, [record.id]: { updatedAt: record.updatedAt } })),
+      onMutate: (record) => {
+        setResults((previous) => ({ ...previous, [record.id]: { updatedAt: record.updatedAt } }));
+      },
       onSuccess: (passed, record) => {
         complete(record, passed ? "passed" : "rejected");
         if (passed) void message.success(t("datasource.testOk"));
         else void message.error(t("datasource.testFailed"));
       },
-      onError: (_, record) => complete(record, "unavailable"),
+      onError: (_, record) => {
+        complete(record, "unavailable");
+      },
     },
     queryClient,
   );
@@ -114,7 +121,7 @@ function DataSourceIdentity({ name, description }: Pick<DataSource, "name" | "de
       <Typography.Text strong ellipsis={{ tooltip: name }}>
         {name}
       </Typography.Text>
-      {description && (
+      {isNonEmptyString(description) && (
         <Typography.Text type="secondary" className="app-meta-text" ellipsis={{ tooltip: description }}>
           {description}
         </Typography.Text>
@@ -125,7 +132,7 @@ function DataSourceIdentity({ name, description }: Pick<DataSource, "name" | "de
 
 function useDataSourceColumns(crud: DataSourceCrud, tests: ConnectionTests): ProColumns<DataSource>[] {
   const { t } = useTranslation();
-  const pendingId = tests.isPending ? tests.variables?.id : undefined;
+  const pendingId = tests.isPending ? tests.variables.id : undefined;
 
   return [
     {
@@ -139,16 +146,7 @@ function useDataSourceColumns(crud: DataSourceCrud, tests: ConnectionTests): Pro
       width: 210,
       render: (_, record) => {
         const address = connectionAddress(record.params?.url);
-        return (
-          <div className="datasource-cell">
-            <Typography.Text className="datasource-address" ellipsis={{ tooltip: address }}>
-              {address}
-            </Typography.Text>
-            <Typography.Text type="secondary" className="app-meta-text">
-              {t(`enums.DbType.${record.type}`)}
-            </Typography.Text>
-          </div>
-        );
+        return <DataSourceEndpoint record={record} address={address} />;
       },
     },
     {
@@ -160,7 +158,7 @@ function useDataSourceColumns(crud: DataSourceCrud, tests: ConnectionTests): Pro
         return (
           <ConnectionResultBadge
             testing={pendingId === record.id}
-            check={result?.updatedAt === record.updatedAt ? result?.check : undefined}
+            check={result?.updatedAt === record.updatedAt ? result.check : undefined}
           />
         );
       },
@@ -176,7 +174,9 @@ function useDataSourceColumns(crud: DataSourceCrud, tests: ConnectionTests): Pro
             size="small"
             loading={pendingId === record.id}
             disabled={pendingId !== undefined && pendingId !== record.id}
-            onClick={() => tests.mutate(record)}
+            onClick={() => {
+              tests.mutate(record);
+            }}
           >
             {t("datasource.test")}
           </Button>
@@ -186,7 +186,9 @@ function useDataSourceColumns(crud: DataSourceCrud, tests: ConnectionTests): Pro
                 key: "edit",
                 tooltip: t("common.edit"),
                 icon: <EditOutlined />,
-                onClick: () => crud.handleEdit(record),
+                onClick: () => {
+                  crud.handleEdit(record);
+                },
               },
               {
                 key: "delete",
@@ -208,7 +210,7 @@ function DataSourceTypeFilter({
   selected,
   onChange,
 }: {
-  selected?: DataSourceType;
+  selected?: DataSourceType | undefined;
   onChange: (type?: DataSourceType) => void;
 }) {
   const { t } = useTranslation();
@@ -219,7 +221,14 @@ function DataSourceTypeFilter({
         {t("datasource.typeFilter")}
       </h2>
       {options.map(({ value, label }) => (
-        <Button key={value ?? "all"} type="text" aria-pressed={selected === value} onClick={() => onChange(value)}>
+        <Button
+          key={value ?? "all"}
+          type="text"
+          aria-pressed={selected === value}
+          onClick={() => {
+            onChange(value);
+          }}
+        >
           {label}
         </Button>
       ))}
@@ -239,7 +248,7 @@ function DataSourcePageHeader({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-function DataSourceResultsHeading({ title, total }: { title: string; total?: number }) {
+function DataSourceResultsHeading({ title, total }: { title: string; total?: number | undefined }) {
   const { t } = useTranslation();
   return (
     <Flex align="center" gap={8} wrap>
@@ -276,7 +285,9 @@ export default function DataSourceList() {
       <div className="datasource-browser">
         <DataSourceTypeFilter
           selected={params.type}
-          onChange={(type) => setParams((previous) => ({ ...previous, type, page: 1 }))}
+          onChange={(type) => {
+            setParams((previous) => ({ ...previous, type, page: 1 }));
+          }}
         />
         <Flex
           component="section"
@@ -321,12 +332,28 @@ export default function DataSourceList() {
               pageSize: params.pageSize,
               total: sources.data?.total ?? 0,
               showSizeChanger: true,
-              onChange: (page, pageSize) => setParams((previous) => ({ ...previous, page, pageSize })),
+              onChange: (page, pageSize) => {
+                setParams((previous) => ({ ...previous, page, pageSize }));
+              },
             }}
           />
         </Flex>
       </div>
       <DataSourceFormDrawer {...crud.modal} />
     </Flex>
+  );
+}
+
+function DataSourceEndpoint({ record, address }: { record: DataSource; address: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="datasource-cell">
+      <Typography.Text className="datasource-address" ellipsis={{ tooltip: address }}>
+        {address}
+      </Typography.Text>
+      <Typography.Text type="secondary" className="app-meta-text">
+        {t(`enums.DbType.${record.type}`)}
+      </Typography.Text>
+    </div>
   );
 }

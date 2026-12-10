@@ -1,3 +1,4 @@
+import { isRecord } from "@/utils/isRecord";
 // Per-JobType `config.*` field groups, rendered inside the real JobInfo Form
 // (see JobForm.tsx). Each component reads/writes Ant Form context directly
 // (no props) — the Form.Item `name` paths are what wire them to `config.*`.
@@ -22,6 +23,7 @@ import {
   ResourceSelect,
   isValidDuration,
 } from "@/components/form";
+import type { JobInfo } from "@/types/entities";
 import type { DependentItem } from "@/types/task";
 import { FIELD_COL, FULL_COL } from "./formLayout";
 
@@ -31,7 +33,7 @@ export function JavaConfigFields() {
 
 export function SqlDatasourceField({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
-  const jobType = Form.useWatch("type");
+  const jobType = Form.useWatch((values: Partial<JobInfo>) => values.type);
   return (
     <Form.Item
       name={["config", "dsId"]}
@@ -44,7 +46,7 @@ export function SqlDatasourceField({ compact = false }: { compact?: boolean }) {
         compact={compact}
         aria-label={t("taskForm.datasource")}
         placeholder={compact ? `${t("taskEditor.datasourceLabel")} *` : undefined}
-        popupMatchSelectWidth={compact ? false : undefined}
+        {...(compact ? { popupMatchSelectWidth: false } : {})}
       />
     </Form.Item>
   );
@@ -68,8 +70,10 @@ export function ShellConfigFields() {
         rules={[
           { required: true, message: t("taskForm.timeoutRequired") },
           {
-            validator: (_, v) =>
-              !v || isValidDuration(v) ? Promise.resolve() : Promise.reject(new Error(t("taskForm.durationInvalid"))),
+            validator: (_, v: unknown) =>
+              v == null || v === "" || (typeof v === "string" && isValidDuration(v))
+                ? Promise.resolve()
+                : Promise.reject(new Error(t("taskForm.durationInvalid"))),
           },
         ]}
       >
@@ -173,31 +177,41 @@ function DependentItemRow({
       <InputNumber
         placeholder={t("taskForm.flowId")}
         value={item.flowId}
-        onChange={(v) => onItemChange({ ...item, flowId: v ?? 0 })}
+        onChange={(v) => {
+          onItemChange({ ...item, flowId: v ?? 0 });
+        }}
       />
       <InputNumber
         placeholder={t("taskForm.jobId")}
         value={item.jobId}
-        onChange={(v) => onItemChange({ ...item, jobId: v ?? 0 })}
+        onChange={(v) => {
+          onItemChange({ ...item, jobId: v ?? 0 });
+        }}
       />
       <Select
         mode="multiple"
         style={{ minWidth: 160 }}
         placeholder={t("taskForm.statuses")}
         value={item.statuses}
-        onChange={(v) => onItemChange({ ...item, statuses: v })}
+        onChange={(v) => {
+          onItemChange({ ...item, statuses: v });
+        }}
         options={enumOptions(EXECUTION_STATUSES, "ExecutionStatus", t)}
       />
       <Select
         style={{ minWidth: 160 }}
         value={item.strategy}
-        onChange={(v) => onItemChange({ ...item, strategy: v })}
+        onChange={(v) => {
+          onItemChange({ ...item, strategy: v });
+        }}
         options={enumOptions(DEPENDENT_STRATEGIES, "DependentStrategy", t)}
       />
       <Input
         placeholder={t("taskForm.duration")}
         value={item.duration}
-        onChange={(e) => onItemChange({ ...item, duration: e.target.value })}
+        onChange={(e) => {
+          onItemChange({ ...item, duration: e.target.value });
+        }}
       />
     </>
   );
@@ -223,7 +237,9 @@ function DependentItemsEditor({
 
 export function FlowConfigFields() {
   const { t } = useTranslation();
-  const mode = Form.useWatch(["config", "paramTransferMode"]);
+  const mode = Form.useWatch((values: Partial<JobInfo>) =>
+    isRecord(values.config) ? values.config["paramTransferMode"] : undefined,
+  );
   return (
     <>
       <Col {...FIELD_COL}>

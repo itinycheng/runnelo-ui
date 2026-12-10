@@ -16,6 +16,7 @@ import { SECTION_GAP } from "@/constants/layout";
 import type { ExecutionStatus } from "@/constants/enums";
 import { chartTooltip } from "./chartTooltip";
 import "./Dashboard.css";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 const TREND_SERIES = [
   { key: "success", status: "SUCCESS", color: STATUS_TOKEN_COLOR.success },
@@ -41,7 +42,7 @@ function StatCard({ title, scope, value, icon, color, to, trend, trendKey }: Sta
   const { t } = useTranslation();
   return (
     <Col xs={24} sm={12} lg={6}>
-      <Link className="dashboard-metric-link" to={to} aria-label={`${title} ${scope}: ${value}`}>
+      <Link className="dashboard-metric-link" to={to} aria-label={`${title} ${scope}: ${String(value)}`}>
         <Card
           size="small"
           className="dashboard-metric"
@@ -132,37 +133,19 @@ function TrendChart({ trend }: { trend: TrendDataPoint[] }) {
                 r: 5,
                 stroke: "var(--ant-color-bg-container)",
                 cursor: "pointer",
-                onClick: () => openRuns(s.status),
+                onClick: () => {
+                  openRuns(s.status);
+                },
               }}
-              onClick={() => openRuns(s.status)}
+              onClick={() => {
+                openRuns(s.status);
+              }}
               style={{ cursor: "pointer" }}
             />
           ))}
         </LineChart>
       </ResponsiveContainer>
-      <div className="app-sr-only">
-        <table>
-          <caption>{t("dashboard.taskTrend")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("dashboard.date")}</th>
-              <th scope="col">{t("dashboard.success")}</th>
-              <th scope="col">{t("dashboard.failed")}</th>
-              <th scope="col">{t("dashboard.running")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {trend.map((point) => (
-              <tr key={point.date}>
-                <th scope="row">{point.date}</th>
-                <td>{point.success}</td>
-                <td>{point.failed}</td>
-                <td>{point.running}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <AccessibleTrendTable trend={trend} />
     </div>
   );
 }
@@ -204,7 +187,9 @@ function TaskTrendCard({ trend, timeRange, onTimeRangeChange }: TaskTrendCardPro
             aria-label={t("dashboard.taskTrend")}
             options={timeRanges}
             value={timeRange}
-            onChange={(v) => onTimeRangeChange(v as TimeRange)}
+            onChange={(v) => {
+              onTimeRangeChange(v as TimeRange);
+            }}
             size="small"
           />
         </Flex>
@@ -233,7 +218,9 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
   return (
     <header>
       <Flex align="center" justify="space-between" wrap gap={12} className="dashboard-summary-heading">
-        <h1 className="app-page-title">{username ? t(greeting, { username }) : t("dashboard.title")}</h1>
+        <h1 className="app-page-title">
+          {isNonEmptyString(username) ? t(greeting, { username }) : t("dashboard.title")}
+        </h1>
         <Typography.Text type="secondary" className="dashboard-summary-period">
           <CalendarOutlined aria-hidden />
           {last24h}
@@ -318,6 +305,35 @@ export default function Dashboard() {
           <RunListCard status="RUNNING" title={t("dashboard.runningNow")} emptyText={t("dashboard.nothingRunning")} />
         </Col>
       </Row>
+    </div>
+  );
+}
+
+function AccessibleTrendTable({ trend }: { trend: TrendDataPoint[] }) {
+  const { t } = useTranslation();
+  return (
+    <div className="app-sr-only">
+      <table>
+        <caption>{t("dashboard.taskTrend")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("dashboard.date")}</th>
+            <th scope="col">{t("dashboard.success")}</th>
+            <th scope="col">{t("dashboard.failed")}</th>
+            <th scope="col">{t("dashboard.running")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {trend.map((point) => (
+            <tr key={point.date}>
+              <th scope="row">{point.date}</th>
+              <td>{point.success}</td>
+              <td>{point.failed}</td>
+              <td>{point.running}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

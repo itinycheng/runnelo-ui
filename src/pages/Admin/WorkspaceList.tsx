@@ -37,7 +37,9 @@ function WorkspaceActionsCell({ record, onEdit, onDelete }: WorkspaceActionsCell
           key: "edit",
           tooltip: t("common.edit"),
           icon: <EditOutlined />,
-          onClick: () => onEdit(record),
+          onClick: () => {
+            onEdit(record);
+          },
         },
         {
           key: "delete",
@@ -55,11 +57,13 @@ function WorkspaceActionsCell({ record, onEdit, onDelete }: WorkspaceActionsCell
 interface WorkspaceFormModalProps {
   open: boolean;
   isEdit: boolean;
-  form: FormInstance;
+  form: FormInstance<WorkspaceFormValues>;
   confirmLoading: boolean;
   onOk: () => void;
   onCancel: () => void;
 }
+
+type WorkspaceFormValues = Omit<Workspace, "id" | "createdAt">;
 
 function WorkspaceFormModal({ open, isEdit, form, confirmLoading, onOk, onCancel }: WorkspaceFormModalProps) {
   const { t } = useTranslation();
@@ -105,7 +109,7 @@ function WorkspaceFormModal({ open, isEdit, form, confirmLoading, onOk, onCancel
 }
 
 function isFormValidationError(error: unknown): boolean {
-  return !!error && typeof error === "object" && "errorFields" in error;
+  return error !== null && typeof error === "object" && "errorFields" in error;
 }
 
 function useWorkspaceCrud() {
@@ -115,7 +119,7 @@ function useWorkspaceCrud() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingWorkspace, setEditingWorkspace] = useState<Workspace | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<WorkspaceFormValues>();
   const invalidateWorkspaces = async () => {
     await queryClient.invalidateQueries({
       queryKey: ["workspace", currentWorkspaceId, "admin", "workspaces"],
@@ -203,7 +207,7 @@ function useWorkspaceColumns(
         dataIndex: "name",
         key: "name",
         ellipsis: true,
-        render: (_, row) => (row.isDefault ? t("workspace.defaultName") : row.name),
+        render: (_, row) => (row.isDefault === true ? t("workspace.defaultName") : row.name),
       },
       { title: t("common.description"), dataIndex: "description", key: "description", ellipsis: true },
       {
@@ -272,7 +276,9 @@ export default function WorkspaceList() {
           pageSize: pagination.pageSize,
           total: workspacesQuery.data?.total ?? 0,
           showSizeChanger: true,
-          onChange: (page, pageSize) => setPagination({ page, pageSize }),
+          onChange: (page, pageSize) => {
+            setPagination({ page, pageSize });
+          },
         }}
       />
       <WorkspaceFormModal

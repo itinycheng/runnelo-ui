@@ -13,7 +13,7 @@ describe("unwrapEnvelope", () => {
   });
 
   it("throws with desc on a non-zero code", () => {
-    expect(() => unwrapEnvelope({ code: 500, desc: "boom", data: null })).toThrowError("boom");
+    expect(() => unwrapEnvelope({ code: 500, desc: "boom", data: null })).toThrow("boom");
   });
 
   it("passes through a plain (non-envelope) body unchanged", () => {
@@ -43,8 +43,12 @@ const server = setupServer(
     }),
   ),
 );
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 afterEach(() => {
   vi.mocked(reportAppError).mockClear();
   localStorage.clear();
@@ -57,9 +61,9 @@ describe("http interceptor envelope handling", () => {
   });
   it("rejects code!==0 and publishes a detailed app error", async () => {
     await expect(http.get("/biz")).rejects.toThrow("boom");
+    expect(vi.mocked(reportAppError).mock.calls.at(-1)?.[0].key).toContain("business");
     expect(reportAppError).toHaveBeenCalledWith(
       expect.objectContaining({
-        key: expect.stringContaining("business"),
         description: "boom",
         code: 1,
         method: "get",

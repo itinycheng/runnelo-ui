@@ -13,7 +13,7 @@ type DefinitionType = JobType | "workflow";
 export interface DefinitionCreateRequest {
   type?: DefinitionType;
   folder?: FolderOption;
-  flowId?: number;
+  flowId?: number | undefined;
 }
 
 interface CreateFields {
@@ -36,7 +36,7 @@ export default function DefinitionCreateDialog({
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
   const workspaceId = useWorkspaceStore((state) => state.currentId);
-  const type = Form.useWatch("type", form) ?? request.type;
+  const type = Form.useWatch((values: Partial<CreateFields>) => values.type, form) ?? request.type;
   const title =
     type === "workflow"
       ? t("workflow.addWorkflow")

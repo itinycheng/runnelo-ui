@@ -3,7 +3,9 @@ import { STORAGE_KEYS } from "@/constants/storage";
 import { addReauthentication, consumeReturnTo, readSsoCallback, rememberReturnTo, safeReturnTo } from "./sso";
 
 describe("SSO helpers", () => {
-  beforeEach(() => sessionStorage.removeItem(STORAGE_KEYS.authReturnTo));
+  beforeEach(() => {
+    sessionStorage.removeItem(STORAGE_KEYS.authReturnTo);
+  });
 
   it("reads OIDC and CAS callback parameters", () => {
     expect(readSsoCallback("?code=abc&state=state-1")).toEqual({ code: "abc", state: "state-1" });

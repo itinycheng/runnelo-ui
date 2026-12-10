@@ -36,7 +36,9 @@ function TagActionsCell({ record, onEdit, onDelete }: TagActionsCellProps) {
           key: "edit",
           tooltip: t("common.edit"),
           icon: <EditOutlined />,
-          onClick: () => onEdit(record),
+          onClick: () => {
+            onEdit(record);
+          },
         },
         {
           key: "delete",
@@ -44,7 +46,9 @@ function TagActionsCell({ record, onEdit, onDelete }: TagActionsCellProps) {
           icon: <DeleteOutlined />,
           danger: true,
           confirm: t("tag.deleteConfirmDesc", { name: record.name }),
-          onClick: () => onDelete(record.id),
+          onClick: () => {
+            onDelete(record.id);
+          },
         },
       ]}
     />

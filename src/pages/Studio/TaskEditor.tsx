@@ -20,6 +20,7 @@ import { useTaskEditorActions } from "./useTaskEditorActions";
 import { useTaskCodeFormatter } from "./useTaskCodeFormatter";
 import { nodeChangeId, useTrackTabChange } from "./studioTabChanges";
 import "./TaskEditor.css";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 const sqlDialects: Partial<Record<JobType, SqlDialect>> = {
   MYSQL_SQL: "mysql",
@@ -55,7 +56,7 @@ function CodeField({
   );
 }
 
-function TaskContent({ taskType, hasCode }: { taskType?: JobType; hasCode: boolean }) {
+function TaskContent({ taskType, hasCode }: { taskType?: JobType | undefined; hasCode: boolean }) {
   const { t } = useTranslation();
   if (taskType && hasCode) {
     const label = t(taskType === "SHELL" ? "taskForm.scriptContent" : "taskForm.sql");
@@ -104,13 +105,13 @@ function TaskSidePanel({
   onTypeChange,
 }: {
   form: FormInstance<JobInfo>;
-  taskType?: JobType;
-  taskId?: number;
+  taskType?: JobType | undefined;
+  taskId?: number | undefined;
   hasCode: boolean;
   panel: TaskEditorPanel | null;
   id: string;
   onClose: () => void;
-  fixedWorkflow?: boolean;
+  fixedWorkflow?: boolean | undefined;
   onTypeChange: () => void;
 }) {
   const { t } = useTranslation();
@@ -143,12 +144,12 @@ function TaskSidePanel({
 interface TaskEditorProps {
   initialTask: JobInfo | null;
   saveTask: (task: JobInfo) => Promise<JobInfo>;
-  draftId?: string;
-  fixedWorkflow?: boolean;
-  canvasRunContext?: CanvasTaskRunContext;
-  parametersOpen?: boolean;
-  onCloseParameters?: () => void;
-  onCloseSaveFailed?: () => void;
+  draftId?: string | undefined;
+  fixedWorkflow?: boolean | undefined;
+  canvasRunContext?: CanvasTaskRunContext | undefined;
+  parametersOpen?: boolean | undefined;
+  onCloseParameters?: (() => void) | undefined;
+  onCloseSaveFailed?: (() => void) | undefined;
 }
 
 function useTaskEditor(props: TaskEditorProps) {
@@ -157,11 +158,11 @@ function useTaskEditor(props: TaskEditorProps) {
   const [form] = Form.useForm<JobInfo>();
   const shared = useSharedTaskDraft(form, initialTask, draftId);
   const [panel, setPanel] = useState<TaskEditorPanel | null>(() =>
-    draftId && !canvasRunContext ? "properties" : null,
+    isNonEmptyString(draftId) && !canvasRunContext ? "properties" : null,
   );
   const [invalidField, setInvalidField] = useState<(string | number)[]>();
   const [messageApi, contextHolder] = message.useMessage();
-  const taskType = Form.useWatch("type", form) ?? shared.initialValues?.type;
+  const taskType = Form.useWatch((values: Partial<JobInfo>) => values.type, form) ?? shared.initialValues?.type;
   const sqlDialect = taskType && sqlDialects[taskType];
 
   const formatDialect = sqlDialect ?? (taskType === "SHELL" ? "shell" : undefined);
@@ -218,6 +219,11 @@ function useTaskEditor(props: TaskEditorProps) {
   };
 }
 
+function getVisiblePanel(parametersOpen: boolean | undefined, hasCode: boolean, panel: TaskEditorPanel | null) {
+  if (parametersOpen === true) return "parameters";
+  return hasCode || panel !== "properties" ? panel : null;
+}
+
 export default function TaskEditor(props: TaskEditorProps) {
   const id = useId();
   const state = useTaskEditor(props);
@@ -236,9 +242,9 @@ export default function TaskEditor(props: TaskEditorProps) {
     publish,
   } = state;
   const hasCode = Boolean(sqlDialect || taskType === "SHELL");
-  const visiblePanel = props.parametersOpen ? "parameters" : hasCode || panel !== "properties" ? panel : null;
-  const togglePanel = (next: TaskEditorPanel | null) => {
-    if (props.parametersOpen) props.onCloseParameters?.();
+  const visiblePanel = getVisiblePanel(props.parametersOpen, hasCode, panel);
+  const togglePanel = (next: TaskEditorPanel | null = null) => {
+    if (props.parametersOpen === true) props.onCloseParameters?.();
     setPanel(next === visiblePanel ? null : next);
   };
   return (
@@ -284,7 +290,7 @@ export default function TaskEditor(props: TaskEditorProps) {
           hasCode={hasCode}
           fixedWorkflow={props.fixedWorkflow}
           onTypeChange={publish}
-          onClose={() => togglePanel(null)}
+          onClose={togglePanel}
         />
       </div>
       <TaskEditorOutput

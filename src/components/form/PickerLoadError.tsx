@@ -23,7 +23,7 @@ export function CompactPicker({
   retrying,
 }: {
   children: ReactElement<AriaAttributes>;
-  refetch?: () => Promise<unknown>;
+  refetch?: (() => Promise<unknown>) | undefined;
   retrying?: boolean;
 }) {
   const { t } = useTranslation();
@@ -36,13 +36,14 @@ export function CompactPicker({
   ) : (
     errors[0]
   );
-  const control = message ? cloneElement(children, { "aria-describedby": descriptionId }) : children;
+  const hasMessage = Boolean(message);
+  const control = hasMessage ? cloneElement(children, { "aria-describedby": descriptionId }) : children;
   return (
     <Flex align="center" gap={4}>
       <Tooltip title={message} trigger={["hover", "focus"]}>
         <div style={{ flex: 1, minWidth: 0 }}>{control}</div>
       </Tooltip>
-      {message && (
+      {hasMessage && (
         <span id={descriptionId} className="app-sr-only">
           {message}
         </span>
@@ -55,7 +56,7 @@ export function CompactPicker({
             danger
             icon={<ReloadOutlined aria-hidden />}
             aria-label={t("picker.retryOptions")}
-            loading={retrying}
+            {...(retrying === undefined ? {} : { loading: retrying })}
             onClick={() => void refetch()}
           />
         </Tooltip>

@@ -13,7 +13,7 @@ export default defineConfig([
     files: ["**/*.{ts,tsx}"],
     extends: [
       js.configs.recommended,
-      tslint.configs.recommended,
+      tslint.configs.strictTypeChecked,
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
@@ -39,14 +39,11 @@ export default defineConfig([
     rules: {
       // TypeScript rules
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/consistent-type-imports": "warn",
-      // Type-aware rules: catch real Promise bugs (forgotten await, async
-      // callbacks where void is expected).
-      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/consistent-type-imports": "error",
+      "@typescript-eslint/strict-boolean-expressions": "error",
       // antd handlers (onFinish/onConfirm/onClick on Buttons) routinely
       // accept async functions — skip JSX attribute checks to avoid
       // wrapping every async handler. Still flags non-attribute misuse
@@ -60,7 +57,8 @@ export default defineConfig([
       "react/jsx-uses-react": "off",
       "react/react-in-jsx-scope": "off",
       "react/jsx-key": "error",
-      "react/no-array-index-key": "warn",
+      "react/no-array-index-key": "error",
+      "react/jsx-no-constructed-context-values": "error",
       "react/self-closing-comp": "warn",
       "react/jsx-no-target-blank": "error",
       "react/jsx-curly-brace-presence": [

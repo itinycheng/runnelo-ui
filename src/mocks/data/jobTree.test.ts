@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setupServer } from "msw/node";
 import { workflowHandlers } from "@/mocks/handlers/job";
@@ -15,8 +16,12 @@ import {
 } from "@/api/job";
 
 const server = setupServer(...workflowHandlers, ...jobFlowHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("legacy definition tree adapter", () => {
   it("exposes one virtual root without calling a nonexistent jobGroup endpoint", async () => {
@@ -54,13 +59,15 @@ describe("legacy definition tree adapter", () => {
       subject: "echo ok",
       config: { type: "SHELL", retryTimes: 0, retryInterval: "5s", timeout: "60s" },
     });
-    const nodeId = `job:${created.id}`;
+    const nodeId = `job:${String(created.id)}`;
     await expect(renameTreeNode({ id: nodeId, name: "renamed-task" })).resolves.toBe(nodeId);
     await expect(deleteTreeNode(nodeId)).resolves.toBe(true);
   });
 
   it("updates workflow tags through get + update", async () => {
-    const flow = (await getJobsByGroup(LEGACY_DEFINITIONS_ROOT_ID)).find((node) => node.kind === "workflow")!;
+    const flow = requireDefined(
+      (await getJobsByGroup(LEGACY_DEFINITIONS_ROOT_ID)).find((node) => node.kind === "workflow"),
+    );
     await expect(updateJobTags(flow.id, ["etl"])).resolves.toEqual(expect.objectContaining({ tags: ["etl"] }));
   });
 });

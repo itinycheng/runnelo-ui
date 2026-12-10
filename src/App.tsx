@@ -33,9 +33,13 @@ function ThemedApplication() {
   const darkPreview = useDarkPreview();
 
   useEffect(() => {
-    const onAuthExpired = () => useAuthStore.getState().clearSession();
+    const onAuthExpired = () => {
+      useAuthStore.getState().clearSession();
+    };
     window.addEventListener(AUTH_EXPIRED_EVENT, onAuthExpired);
-    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onAuthExpired);
+    return () => {
+      window.removeEventListener(AUTH_EXPIRED_EVENT, onAuthExpired);
+    };
   }, []);
 
   return (
@@ -43,7 +47,7 @@ function ThemedApplication() {
       <ConfigProvider locale={antLocales[lang]} theme={darkPreview?.config ?? appTheme}>
         <ProConfigProvider intl={proIntls[lang]}>
           <AntApp
-            style={darkPreview ? { colorScheme: "dark", backgroundColor: "var(--ant-color-bg-layout)" } : undefined}
+            {...(darkPreview ? { style: { colorScheme: "dark", backgroundColor: "var(--ant-color-bg-layout)" } } : {})}
             notification={{
               placement: "topRight",
               maxCount: 3,

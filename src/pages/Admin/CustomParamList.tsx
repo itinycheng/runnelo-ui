@@ -31,7 +31,9 @@ function ParamActionsCell({ record, onEdit, onDelete }: ParamActionsCellProps) {
           key: "edit",
           tooltip: t("common.edit"),
           icon: <EditOutlined />,
-          onClick: () => onEdit(record),
+          onClick: () => {
+            onEdit(record);
+          },
         },
         {
           key: "delete",
@@ -39,7 +41,9 @@ function ParamActionsCell({ record, onEdit, onDelete }: ParamActionsCellProps) {
           icon: <DeleteOutlined />,
           danger: true,
           confirm: t("param.deleteConfirmDesc", { name: record.paramName }),
-          onClick: () => onDelete(record.id),
+          onClick: () => {
+            onDelete(record.id);
+          },
         },
       ]}
     />

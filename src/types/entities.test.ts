@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect } from "vitest";
 import type { JobInfo } from "./entities";
 import type { FlinkJob, SqlJob, DependentJob } from "./task";
@@ -36,6 +37,6 @@ describe("backend entity types compile with representative values", () => {
       ],
     };
     expect(sql.dsId).toBe(42);
-    expect(dep.dependentItems[0].statuses).toContain("SUCCESS");
+    expect(requireDefined(dep.dependentItems[0]).statuses).toContain("SUCCESS");
   });
 });

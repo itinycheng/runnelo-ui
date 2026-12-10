@@ -5,7 +5,7 @@ import { useRemoteOptions } from "./useRemoteOptions";
 import PickerLoadError from "./PickerLoadError";
 
 interface Props {
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   id?: string;
   value?: number;
   onChange?: (value?: number) => void;
@@ -17,17 +17,16 @@ export default function FlowSelect({ id, disabled, value, onChange }: Props) {
   return (
     <>
       <Select
-        id={id}
-        disabled={disabled}
-        showSearch
+        {...(id === undefined ? {} : { id: id })}
+        {...(disabled === undefined ? {} : { disabled: disabled })}
         allowClear
         loading={loading}
-        status={unavailable ? "error" : undefined}
-        value={value}
-        onChange={onChange}
+        {...(unavailable ? { status: "error" } : {})}
+        {...(value === undefined ? {} : { value: value })}
+        {...(onChange === undefined ? {} : { onChange: onChange })}
         placeholder={t("picker.selectFlow")}
-        options={data.map((flow) => ({ value: flow.id, label: `${flow.name} (#${flow.id})` }))}
-        optionFilterProp="label"
+        options={data.map((flow) => ({ value: flow.id, label: `${flow.name} (#${String(flow.id)})` }))}
+        showSearch={{ optionFilterProp: "label" }}
       />
       {unavailable && <PickerLoadError refetch={refetch} message={t("picker.flowsUnavailable")} />}
     </>

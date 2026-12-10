@@ -14,8 +14,12 @@ import {
 import { listResourceFiles } from "@/api/picker";
 
 const server = setupServer(...resourceHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("resource /resource/* endpoints", () => {
   it("pages the root level with numeric ids", async () => {

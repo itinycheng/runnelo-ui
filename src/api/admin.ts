@@ -17,11 +17,12 @@ import type { Status } from "@/constants/enums";
 import { ipageToPaginated, toPageParams } from "@/types/common";
 import { formatLegacyDateTime } from "@/api/legacy/date";
 import { adaptLegacyTimestamps, type LegacyTimestampFields } from "@/api/legacy/contracts";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 // ---- Resource Management ---- (backend: /resource/*)
 
 export function getResources(params: {
-  pid?: number;
+  pid?: number | undefined;
   name?: string;
   page: number;
   pageSize: number;
@@ -43,7 +44,7 @@ export function uploadResource(file: File, pid?: number, onProgress?: (percent: 
   return http.post<Resource>("/resource/upload", formData, {
     headers: { "Content-Type": "multipart/form-data" },
     onUploadProgress: (event) => {
-      if (event.total && onProgress) {
+      if (event.total != null && event.total !== 0 && !Number.isNaN(event.total) && onProgress) {
         onProgress(Math.round((event.loaded * 100) / event.total));
       }
     },
@@ -52,7 +53,7 @@ export function uploadResource(file: File, pid?: number, onProgress?: (percent: 
 
 /** Ancestor path (root → … → the resource) for the breadcrumb. */
 export function getResourcePath(id: number): Promise<Resource[]> {
-  return http.get<Resource[]>(`/resource/getWithParents/${id}`);
+  return http.get<Resource[]>(`/resource/getWithParents/${String(id)}`);
 }
 
 export function renameResource(id: number, name: string): Promise<number> {
@@ -70,7 +71,7 @@ export function getFolderTree(): Promise<Resource[]> {
 }
 
 export function deleteResource(id: number): Promise<boolean> {
-  return http.get<boolean>(`/resource/delete/${id}`);
+  return http.get<boolean>(`/resource/delete/${String(id)}`);
 }
 
 // ---- User Management ---- (backend: /user/*)
@@ -113,7 +114,7 @@ export function deleteParam(id: string): Promise<boolean> {
 
 // ---- Data Sources ----
 
-export type DataSourcePageParams = PaginationParams & { type?: DataSourceType };
+export type DataSourcePageParams = PaginationParams & { type?: DataSourceType | undefined };
 
 export function getDataSources(params?: DataSourcePageParams): Promise<PaginatedResponse<DataSource>> {
   return http
@@ -123,14 +124,13 @@ export function getDataSources(params?: DataSourcePageParams): Promise<Paginated
     .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
 }
 
-export function createDataSource(data: Omit<DataSource, "id" | "createdAt" | "updatedAt">): Promise<number> {
+type DataSourceCreate = Omit<DataSource, "id" | "createdAt" | "updatedAt"> & Required<Pick<DataSource, "params">>;
+
+export function createDataSource(data: DataSourceCreate): Promise<number> {
   return http.post<number>("/datasource/create", data);
 }
 
-export function updateDataSource(
-  id: string,
-  data: Partial<Omit<DataSource, "id" | "createdAt" | "updatedAt">>,
-): Promise<number> {
+export function updateDataSource(id: string, data: Partial<DataSourceCreate>): Promise<number> {
   return http.post<number>("/datasource/update", { ...data, id });
 }
 
@@ -284,14 +284,14 @@ export function getAuditLogs(params?: AuditLogQuery, signal?: AbortSignal): Prom
     .get<IPage<LegacyAuditLogDto>>("/audit-logs", {
       params: {
         ...toPageParams(params),
-        operatorId: params?.operator && /^\d+$/.test(params.operator) ? params.operator : undefined,
+        operatorId: isNonEmptyString(params?.operator) && /^\d+$/.test(params.operator) ? params.operator : undefined,
         operation: params?.action,
         entityType: params?.module?.toUpperCase(),
         entityId: params?.target,
         startTime: formatLegacyDateTime(params?.startTime),
         endTime: formatLegacyDateTime(params?.endTime),
       },
-      signal,
+      ...(signal === undefined ? {} : { signal }),
       suppressErrorToast: !!signal,
     })
     .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptAuditLog) }));

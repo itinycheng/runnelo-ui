@@ -1,3 +1,4 @@
+import { readAllFormValues } from "@/components/form/readAllFormValues";
 import { useEffect, useRef, useState } from "react";
 import { Form, message } from "antd";
 import type { FormInstance } from "antd";
@@ -71,7 +72,7 @@ export function useSettingsDraft(nodeId: string, section: SettingsSection, onSav
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const canEdit = hasPermission(useAuthPermissions(), "TASK_EDIT");
   const inWorkspace = () => useWorkspaceStore.getState().currentId === workspaceId;
-  const read = () => fieldsForSection(section, form.getFieldsValue(true));
+  const read = () => fieldsForSection(section, readAllFormValues(form));
   const dirty = baseline !== undefined && draft !== baseline;
   const canSave = canEdit && !loading && baseline !== undefined;
   const commit = async () => {
@@ -116,7 +117,9 @@ export function useSettingsDraft(nodeId: string, section: SettingsSection, onSav
     canSave,
     loadFailed: !loading && baseline === undefined,
     retry,
-    onChange: () => setDraft(jsonFingerprint(read())),
+    onChange: () => {
+      setDraft(jsonFingerprint(read()));
+    },
     saveEnabled: canSave && dirty,
     save: commit,
   };

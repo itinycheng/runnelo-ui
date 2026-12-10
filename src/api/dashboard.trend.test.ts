@@ -9,8 +9,12 @@ vi.mock("@/config", () => ({
 }));
 
 const server = setupServer(...dashboardHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("Dashboard mock trend", () => {
   it("shows a point for each day in the selected range", async () => {

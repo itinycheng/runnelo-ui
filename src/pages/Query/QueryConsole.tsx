@@ -61,20 +61,33 @@ export default function QueryConsole() {
       onDatasourceChange={consoleState.setDatasourceId}
       onInsert={consoleState.insertToken}
       showHeader={!compact}
-      onCollapse={compact ? undefined : () => setSchemaCollapsed(true)}
+      onCollapse={
+        compact
+          ? undefined
+          : () => {
+              setSchemaCollapsed(true);
+            }
+      }
     />
   );
 
   if (compact) {
     return (
       <div style={{ position: "relative", height: "100%" }} data-testid="query-console">
-        <QueryWorkspace consoleState={consoleState} onOpenSchema={() => setSchemaOpen(true)} />
+        <QueryWorkspace
+          consoleState={consoleState}
+          onOpenSchema={() => {
+            setSchemaOpen(true);
+          }}
+        />
         <Drawer
           title={t("query.schema")}
           placement="left"
-          width={Math.min(SIDEBAR_WIDTH, 280)}
+          size={Math.min(SIDEBAR_WIDTH, 280)}
           open={schemaOpen}
-          onClose={() => setSchemaOpen(false)}
+          onClose={() => {
+            setSchemaOpen(false);
+          }}
           getContainer={false}
           rootStyle={{ position: "absolute" }}
           styles={{ body: { padding: 0 } }}
@@ -101,15 +114,11 @@ export default function QueryConsole() {
         }}
       >
         {schemaCollapsed ? (
-          <Tooltip title={t("query.showSchema")} placement="right">
-            <Button
-              type="text"
-              icon={<MenuUnfoldOutlined />}
-              aria-label={t("query.showSchema")}
-              onClick={() => setSchemaCollapsed(false)}
-              style={COLLAPSED_SCHEMA_BUTTON_STYLE}
-            />
-          </Tooltip>
+          <OpenSchemaButton
+            onOpen={() => {
+              setSchemaCollapsed(false);
+            }}
+          />
         ) : (
           schema
         )}
@@ -132,7 +141,7 @@ function QueryWorkspace({
   const { editorRef, sql, setSql, running, result, history, run, formatSql, clear, pickHistory, exportCsv } =
     consoleState;
 
-  const canExport = !!result?.success && result.rows.length > 0;
+  const canExport = !(result?.success !== true) && result.rows.length > 0;
 
   return (
     <Flex vertical className="query-workspace" style={{ padding: PAGE_PADDING, gap: SECTION_GAP }}>
@@ -177,7 +186,7 @@ function QueryWorkspace({
 }
 
 interface ToolbarProps {
-  onOpenSchema?: () => void;
+  onOpenSchema?: (() => void) | undefined;
   running: boolean;
   onRun: () => void;
   onFormat: () => void;
@@ -195,7 +204,9 @@ function Toolbar(props: ToolbarProps) {
     ? [
         ...props.history.map((entry, i) => ({
           key: String(i),
-          onClick: () => props.onPickHistory(entry),
+          onClick: () => {
+            props.onPickHistory(entry);
+          },
           label: (
             <Flex vertical style={{ maxWidth: 360 }}>
               <Typography.Text ellipsis className="app-meta-text" style={{ fontFamily: "monospace" }}>
@@ -287,5 +298,20 @@ function ResultMeta({ result }: { result: QueryResult | null }) {
         {t("query.rowsMeta", { rows: result.rows.length, ms: result.elapsedMs })}
       </Typography.Text>
     </Space>
+  );
+}
+
+function OpenSchemaButton({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Tooltip title={t("query.showSchema")} placement="right">
+      <Button
+        type="text"
+        icon={<MenuUnfoldOutlined />}
+        aria-label={t("query.showSchema")}
+        onClick={onOpen}
+        style={COLLAPSED_SCHEMA_BUTTON_STYLE}
+      />
+    </Tooltip>
   );
 }

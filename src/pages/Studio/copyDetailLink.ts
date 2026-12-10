@@ -9,7 +9,7 @@ export async function copyDetailLink(
   messageApi: MessageInstance,
   t: TFunction,
 ): Promise<void> {
-  if (node.kind === "group" || node.refId == null || workspaceId == null || !navigator.clipboard?.writeText) {
+  if (node.kind === "group" || node.refId == null || workspaceId == null || !("clipboard" in navigator)) {
     void messageApi.error(t("definitions.detailLinkCopyFailed"));
     return;
   }

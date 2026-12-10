@@ -60,10 +60,14 @@ function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
+    const update = () => {
+      setMatches(media.matches);
+    };
     update();
     media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    return () => {
+      media.removeEventListener("change", update);
+    };
   }, [query]);
   return matches;
 }
@@ -101,11 +105,11 @@ function FlowRoutes({ mobile, reducedMotion }: { mobile: boolean; reducedMotion:
       <g>
         {markers.map((marker) => (
           <circle
-            key={`${marker.cx}-${marker.cy}`}
+            key={`${String(marker.cx)}-${String(marker.cy)}`}
             cx={marker.cx}
             cy={marker.cy}
-            r={marker.active ? 3.5 : 4}
-            style={marker.active ? activeRouteMarkerStyle : routeMarkerStyle}
+            r={marker.active === true ? 3.5 : 4}
+            style={marker.active === true ? activeRouteMarkerStyle : routeMarkerStyle}
           />
         ))}
       </g>

@@ -12,9 +12,9 @@ interface Props extends Pick<
   "placeholder" | "aria-label" | "aria-required" | "popupMatchSelectWidth"
 > {
   id?: string;
-  value?: number;
+  value?: number | undefined;
   onChange?: (v: number) => void;
-  jobType?: JobType;
+  jobType?: JobType | undefined;
   compact?: boolean;
 }
 
@@ -33,19 +33,18 @@ export default function DatasourceSelect({
   const select = (
     <Select
       {...selectProps}
-      id={id}
+      {...(id === undefined ? {} : { id: id })}
       allowClear
       loading={loading}
-      status={unavailable ? "error" : undefined}
-      value={value}
-      onChange={onChange}
+      {...(unavailable ? { status: "error" } : {})}
+      {...(value === undefined ? {} : { value: value })}
+      {...(onChange === undefined ? {} : { onChange: onChange })}
       placeholder={placeholder ?? t("picker.selectDatasource")}
       options={datasourceOptions(data)}
-      optionFilterProp="label"
-      showSearch
+      showSearch={{ optionFilterProp: "label" }}
     />
   );
-  if (compact) return <CompactPicker refetch={unavailable ? refetch : undefined}>{select}</CompactPicker>;
+  if (compact === true) return <CompactPicker refetch={unavailable ? refetch : undefined}>{select}</CompactPicker>;
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { readAllFormValues } from "@/components/form/readAllFormValues";
 import { useRef, useState } from "react";
 import type { FormInstance } from "antd";
 import type { MessageInstance } from "antd/es/message/interface";
@@ -16,7 +17,7 @@ interface TaskActionsOptions {
   form: FormInstance<JobInfo>;
   shared: ReturnType<typeof useSharedTaskDraft>;
   saveTask: (task: JobInfo) => Promise<JobInfo>;
-  canvas?: CanvasTaskRunContext;
+  canvas?: CanvasTaskRunContext | undefined;
   messageApi: MessageInstance;
   onInvalid: () => void;
 }
@@ -34,7 +35,7 @@ function useTaskActionPermissions(shared: TaskActionsOptions["shared"], canvas?:
     runDisabledReason:
       workspaceId == null || !canRun || (shared.dirty && !canSave)
         ? "runPermission"
-        : shared.taskId == null || canvas?.pendingPlacement
+        : shared.taskId == null || canvas?.pendingPlacement === true
           ? "runNeedsPlacement"
           : undefined,
   } as const;
@@ -57,7 +58,7 @@ export function useTaskEditorActions({ form, shared, saveTask, canvas, messageAp
   const [submission, setSubmission] = useState<{ sequence: number; snapshot: JobInfo }>();
   const inFlight = useRef(false);
   const inWorkspace = () => workspaceId === useWorkspaceStore.getState().currentId;
-  const getSnapshot = () => taskPayload(form.getFieldsValue(true));
+  const getSnapshot = () => taskPayload(readAllFormValues(form));
 
   const persist = async (submitted: JobInfo, action: Action) => {
     try {
@@ -67,6 +68,7 @@ export function useTaskEditorActions({ form, shared, saveTask, canvas, messageAp
       return saved;
     } catch {
       if (action === "run" && inWorkspace()) void messageApi.error(t("taskEditor.saveBeforeRunFailed"));
+      return undefined;
     }
   };
 
@@ -101,7 +103,7 @@ export function useTaskEditorActions({ form, shared, saveTask, canvas, messageAp
   const apply = async (action: Action) => {
     if (inFlight.current || !inWorkspace()) return false;
     const dirty = shared.readBaseline() !== taskFingerprint(getSnapshot());
-    if (action === "run" ? runDisabledReason || (dirty && !canSave) : !canSave) return false;
+    if (action === "run" ? runDisabledReason !== undefined || (dirty && !canSave) : !canSave) return false;
     if (action === "save" && !dirty) {
       void messageApi.info(t("taskForm.noChanges"));
       return true;

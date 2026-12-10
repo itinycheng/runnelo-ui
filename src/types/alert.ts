@@ -14,7 +14,7 @@ export interface AlertRule {
   id: number;
   name: string;
   type: AlertType;
-  config?: AlertRuleConfig;
+  config?: AlertRuleConfig | undefined;
   description?: string;
   createdAt: string;
   updatedAt: string;

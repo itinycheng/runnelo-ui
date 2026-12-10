@@ -1,10 +1,11 @@
 import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export interface TabChange {
   kind: "task" | "canvas" | "settings";
-  label?: string;
+  label?: string | undefined;
   dirty: boolean;
   busy: boolean;
   canSave: boolean;
@@ -24,7 +25,7 @@ const emptyStore = createTabChangeStore();
 export const StudioTabContext = createContext<{ store: TabChangeStore; key: string } | null>(null);
 
 export function useTabChanges(store: TabChangeStore, key?: string) {
-  return useStore(store, (state) => (key ? (state[key] ?? emptyChanges) : emptyChanges));
+  return useStore(store, (state) => (isNonEmptyString(key) ? (state[key] ?? emptyChanges) : emptyChanges));
 }
 
 export function useCurrentTabChanges() {

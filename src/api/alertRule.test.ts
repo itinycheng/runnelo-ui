@@ -4,8 +4,12 @@ import { alertRuleHandlers } from "@/mocks/handlers/alert";
 import { getAlertRules } from "./alert";
 
 const server = setupServer(...alertRuleHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "bypass" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("alertRule mock — backend-aligned AlertType + polymorphic config", () => {
   it("returns AlertType and only FEI_SHU carries webhook config", async () => {

@@ -26,5 +26,5 @@ export function updateWorkspace(id: number, data: Partial<Omit<Workspace, "id" |
 }
 
 export function deleteWorkspace(id: number): Promise<boolean> {
-  return http.get<boolean>(`/workspace/delete/${id}`);
+  return http.get<boolean>(`/workspace/delete/${String(id)}`);
 }

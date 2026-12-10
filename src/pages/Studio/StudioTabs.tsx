@@ -59,7 +59,7 @@ function SortableTab({ id, node }: { id: string; node: ReactElement<SortableTabP
     ref: setNodeRef,
     "data-studio-sortable": true,
     onMouseDown: (event) => {
-      if (event.button === 0) listeners?.onMouseDown?.(event);
+      if (event.button === 0) listeners?.["onMouseDown"]?.(event);
     },
     style: {
       ...node.props.style,
@@ -140,7 +140,9 @@ function StudioTabLabel({
         className="studio-tab-close"
         aria-label={`${t("common.close")} ${tab.node.name}`}
         style={closeButtonStyle}
-        onMouseDown={(event) => event.stopPropagation()}
+        onMouseDown={(event) => {
+          event.stopPropagation();
+        }}
         onClick={(e) => {
           e.stopPropagation();
           onClose(tab.key);
@@ -216,7 +218,7 @@ export function StudioTabs({
           tabBarGutter={4}
           classNames={{ header: "studio-tab-header" }}
           rootClassName="studio-tab-strip"
-          activeKey={activeTabKey ?? undefined}
+          {...(activeTabKey === null ? {} : { activeKey: activeTabKey })}
           onChange={setActiveTab}
           items={tabItems}
           tabBarExtraContent={<StudioCreateButton />}
@@ -243,7 +245,9 @@ export function StudioTabs({
             key={closingTab.key}
             store={store}
             tab={closingTab}
-            onCancel={() => setClosingKey(undefined)}
+            onCancel={() => {
+              setClosingKey(undefined);
+            }}
           />
         )}
       </div>

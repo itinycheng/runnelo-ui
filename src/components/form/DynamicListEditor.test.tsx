@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Input } from "antd";
@@ -12,7 +13,12 @@ describe("DynamicListEditor", () => {
         onChange={onChange}
         newItem={() => ({ name: "" })}
         renderItem={(item, onItemChange) => (
-          <Input value={item.name} onChange={(e) => onItemChange({ name: e.target.value })} />
+          <Input
+            value={item.name}
+            onChange={(e) => {
+              onItemChange({ name: e.target.value });
+            }}
+          />
         )}
       />,
     );
@@ -30,7 +36,7 @@ describe("DynamicListEditor", () => {
         renderItem={(item) => <span>{item.name}</span>}
       />,
     );
-    fireEvent.click(screen.getAllByRole("button", { name: /delete/i })[0]);
+    fireEvent.click(requireDefined(screen.getAllByRole("button", { name: /delete/i })[0]));
     expect(onChange).toHaveBeenLastCalledWith([{ name: "b" }]);
   });
 });

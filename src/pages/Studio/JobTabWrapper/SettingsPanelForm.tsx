@@ -29,7 +29,7 @@ export default function SettingsPanelForm({
       {draft.loadFailed && (
         <Alert
           type="error"
-          message={t("sidePanel.settingsLoadFailed")}
+          title={t("sidePanel.settingsLoadFailed")}
           action={
             <Button type="text" size="small" onClick={draft.retry}>
               {t("common.retry")}

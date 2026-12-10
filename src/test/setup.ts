@@ -3,7 +3,9 @@ import "@/i18n";
 import { afterEach } from "vitest";
 import { queryClient } from "@/app/queryClient";
 
-afterEach(() => queryClient.clear());
+afterEach(() => {
+  queryClient.clear();
+});
 
 // Monaco checks this legacy clipboard capability during module initialisation.
 Object.defineProperty(document, "queryCommandSupported", {

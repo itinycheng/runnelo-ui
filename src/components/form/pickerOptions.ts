@@ -6,14 +6,14 @@ export interface NumOption {
 }
 
 export function workerOptions(workers: Worker[]): NumOption[] {
-  return workers?.map((w) => ({ value: w.id!, label: `${w.name} (${w.ip}) · ${w.role}` }));
+  return workers.flatMap((w) => (w.id == null ? [] : [{ value: w.id, label: `${w.name} (${w.ip}) · ${w.role}` }]));
 }
 export function datasourceOptions(items: Datasource[]): NumOption[] {
-  return items.map((d) => ({ value: d.id!, label: `${d.name} · ${d.type}` }));
+  return items.flatMap((d) => (d.id == null ? [] : [{ value: d.id, label: `${d.name} · ${d.type}` }]));
 }
 export function catalogOptions(items: CatalogInfo[]): NumOption[] {
-  return items.map((c) => ({ value: c.id!, label: `${c.name} · ${c.type}` }));
+  return items.flatMap((c) => (c.id == null ? [] : [{ value: c.id, label: `${c.name} · ${c.type}` }]));
 }
 export function resourceOptions(items: Resource[]): NumOption[] {
-  return items.map((r) => ({ value: r.id!, label: r.name }));
+  return items.flatMap((r) => (r.id == null ? [] : [{ value: r.id, label: r.name }]));
 }

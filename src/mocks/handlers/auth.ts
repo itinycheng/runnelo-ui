@@ -2,6 +2,7 @@ import { http, delay } from "msw";
 import { faker } from "@faker-js/faker";
 import { fail, ok } from "@/mocks/lib/response";
 import type { UserRoles } from "@/types/entities";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 // Mock-only: the backend resolves the current user from the token; here we just
 // remember the last username that logged in so /user/info can mirror it.
@@ -20,7 +21,7 @@ export const authHandlers = [
     await delay(300);
     const body = (await request.json()) as { username?: string; password?: string; ticket?: string; code?: string };
 
-    if (body.ticket || body.code) {
+    if (isNonEmptyString(body.ticket) || isNonEmptyString(body.code)) {
       lastLoggedInUsername = "sso-user";
       return ok({ token: faker.string.uuid(), workspaceId: 1 });
     }
@@ -48,7 +49,7 @@ export const authHandlers = [
   // GET /api/user/info
   http.get("/api/user/info", async () => {
     await delay(150);
-    const roles = MOCK_USER_ROLES[lastLoggedInUsername] ?? MOCK_USER_ROLES.admin;
+    const roles = MOCK_USER_ROLES[lastLoggedInUsername] ?? MOCK_USER_ROLES["admin"];
     return ok({
       name: lastLoggedInUsername,
       roles,

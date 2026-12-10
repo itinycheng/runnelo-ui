@@ -56,6 +56,14 @@ describe("legacy backend adapters", () => {
     expect(adaptRunLog(job)).toEqual({ id: "21", content: "done" });
   });
 
+  it.each([
+    ["null", ""],
+    ['{"errMsg":42,"stdMsg":"done"}', "done"],
+    ["plain log", "plain log"],
+  ])("handles legacy backInfo text %s", (backInfo, content) => {
+    expect(adaptRunLog({ ...job, backInfo })).toEqual({ id: "21", content });
+  });
+
   it("normalizes legacy timestamp field names", () => {
     expect(adaptLegacyTimestamps({ id: 1, createTime: "created", updateTime: "updated" })).toEqual(
       expect.objectContaining({ createdAt: "created", updatedAt: "updated" }),

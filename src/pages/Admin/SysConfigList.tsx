@@ -1,3 +1,4 @@
+import type { SysConfigQuery } from "@/api/admin";
 import { useMemo, useRef, useState } from "react";
 import { Button, Form, Input, Modal, Select, Tag, message, type FormInstance } from "antd";
 import { ClearOutlined, DeleteOutlined, EditOutlined, PlusOutlined, SettingOutlined } from "@ant-design/icons";
@@ -42,7 +43,9 @@ function SysConfigActions({ record, onEdit, onDelete, onPurge }: ActionsProps) {
           key: "edit",
           tooltip: t("common.edit"),
           icon: <EditOutlined />,
-          onClick: () => onEdit(record),
+          onClick: () => {
+            onEdit(record);
+          },
           hidden: deleted,
         },
         {
@@ -51,7 +54,9 @@ function SysConfigActions({ record, onEdit, onDelete, onPurge }: ActionsProps) {
           icon: <DeleteOutlined />,
           danger: true,
           confirm: t("sysConfig.deleteConfirmDesc", { name: record.name }),
-          onClick: () => onDelete(record.id),
+          onClick: () => {
+            onDelete(record.id);
+          },
           hidden: deleted,
         },
         {
@@ -60,7 +65,9 @@ function SysConfigActions({ record, onEdit, onDelete, onPurge }: ActionsProps) {
           icon: <ClearOutlined />,
           danger: true,
           confirm: t("sysConfig.purgeConfirmDesc", { name: record.name }),
-          onClick: () => onPurge(record.id),
+          onClick: () => {
+            onPurge(record.id);
+          },
           hidden: !deleted,
         },
       ]}
@@ -124,7 +131,7 @@ function SysConfigFormModal({ open, isEdit, form, confirmLoading, onOk, onCancel
 }
 
 function isFormValidationError(error: unknown): boolean {
-  return !!error && typeof error === "object" && "errorFields" in error;
+  return error !== null && typeof error === "object" && "errorFields" in error;
 }
 
 function useSysConfigCrud() {
@@ -272,7 +279,7 @@ export default function SysConfigList() {
 
   return (
     <div data-testid="sysconfig-list">
-      <ProTable<SysConfig>
+      <ProTable<SysConfig, Pick<SysConfigQuery, "name" | "status">>
         headerTitle={
           <h1 className="app-page-title" style={{ margin: 0 }}>
             {t("sysConfig.title")}
@@ -311,8 +318,8 @@ export default function SysConfigList() {
           const result = await getSysConfigs({
             page: params.current ?? 1,
             pageSize: params.pageSize ?? 10,
-            name: params.name,
-            status: params.status,
+            ...(params.name === undefined ? {} : { name: params.name }),
+            ...(params.status === undefined ? {} : { status: params.status }),
           });
           return { data: result.data, total: result.total, success: true };
         }}

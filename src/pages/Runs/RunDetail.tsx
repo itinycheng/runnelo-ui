@@ -1,3 +1,4 @@
+import { formatRunTags } from "./runDetails";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { Alert, Button, Descriptions, Flex, Tag } from "antd";
@@ -64,7 +65,7 @@ function RunOverview({
           { key: "duration", label: t("runs.duration"), children: formatDuration(run.duration) },
           { key: "startTime", label: t("runs.startTime"), children: formatRunTime(run.startTime) },
           { key: "endTime", label: t("runs.endTime"), children: formatRunTime(run.endTime) },
-          { key: "tags", label: t("runs.tags"), children: run.tags?.join(", ") || "-" },
+          { key: "tags", label: t("runs.tags"), children: formatRunTags(run.tags) },
         ]}
       />
     </header>
@@ -82,7 +83,7 @@ function RunContent({ run }: { run: FlowRunDetail }) {
 
 export default function RunDetail({ runId, backTo }: { runId: string; backTo: To }) {
   const { t } = useTranslation();
-  const { state } = useLocation();
+  const state: unknown = useLocation().state;
   const navigate = useNavigate();
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const queryClient = useQueryClient();
@@ -107,7 +108,7 @@ export default function RunDetail({ runId, backTo }: { runId: string; backTo: To
         replace
         onClick={(event) => {
           if (
-            !state?.fromRunsList ||
+            !(state !== null && typeof state === "object" && "fromRunsList" in state && state.fromRunsList === true) ||
             event.button !== 0 ||
             event.metaKey ||
             event.ctrlKey ||
@@ -124,7 +125,7 @@ export default function RunDetail({ runId, backTo }: { runId: string; backTo: To
       {detail.data ? (
         <>
           <RunOverview run={detail.data} refreshing={detail.isRefetching || refreshingLogs} onRefresh={refresh} />
-          {detail.isRefetchError && <Alert type="warning" showIcon message={t("runs.detailLoadError")} />}
+          {detail.isRefetchError && <Alert type="warning" showIcon title={t("runs.detailLoadError")} />}
           <RunContent run={detail.data} />
         </>
       ) : detail.isError ? (

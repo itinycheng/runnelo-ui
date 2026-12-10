@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
 import { workflowHandlers } from "@/mocks/handlers/job";
@@ -6,8 +7,12 @@ import { jobTreeStore } from "@/mocks/data/jobTree";
 import { deleteTreeNode, getDeletedDefinitions, getJobsByGroup, restoreTreeNode, searchJobs } from "./job";
 
 const server = setupServer(...workflowHandlers, ...jobFlowHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("searchJobs", () => {
   it("requests latest runs only when filtering by run status", async () => {
@@ -36,7 +41,7 @@ describe("searchJobs", () => {
   it("includes definitions after the first legacy page", async () => {
     const tasks = [...jobTreeStore.values()].filter((node) => node.kind === "task");
     const workflows = [...jobTreeStore.values()].filter((node) => node.kind === "workflow");
-    const laterNode = (tasks.length > 1_000 ? tasks : workflows)[1_000];
+    const laterNode = requireDefined((tasks.length > 1_000 ? tasks : workflows)[1_000]);
     const listed = await getJobsByGroup("legacy:definitions");
 
     expect(listed.some((node) => node.kind === laterNode.kind && node.refId === laterNode.refId)).toBe(true);
@@ -56,8 +61,10 @@ describe("searchJobs", () => {
   });
 
   it("moves a deleted task out of the tree and search, then restores it from trash", async () => {
-    const node = [...jobTreeStore.values()].find((item) => item.kind === "task" && item.lifecycleStatus !== "DELETE")!;
-    const id = `job:${node.refId}`;
+    const node = requireDefined(
+      [...jobTreeStore.values()].find((item) => item.kind === "task" && item.lifecycleStatus !== "DELETE"),
+    );
+    const id = `job:${String(node.refId)}`;
     try {
       await deleteTreeNode(id);
       expect((await getJobsByGroup("legacy:definitions")).some((item) => item.id === id)).toBe(false);

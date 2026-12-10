@@ -28,7 +28,7 @@ export default function TrashPanel() {
   return (
     <div style={{ flex: 1, minHeight: 0, overflow: "auto", padding: "8px 10px" }}>
       {contextHolder}
-      {query.isError && <Alert type="error" showIcon message={t("sider.trashLoadFailed")} />}
+      {query.isError && <Alert type="error" showIcon title={t("sider.trashLoadFailed")} />}
       {!(query.isError && query.data == null) && (
         <List
           loading={query.isPending}
@@ -42,7 +42,9 @@ export default function TrashPanel() {
                   key="restore"
                   type="link"
                   size="small"
-                  onClick={() => restore.mutate(node)}
+                  onClick={() => {
+                    restore.mutate(node);
+                  }}
                   loading={restore.isPending}
                 >
                   {t("sider.restore")}

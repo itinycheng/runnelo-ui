@@ -35,7 +35,7 @@ interface UseFlowPersistenceOpts {
 function markSavedPlacements(nodes: Node[], savedNodes: FlowNode[]): Node[] {
   const saved = new Set(savedNodes.map((node) => node.id));
   return nodes.map((node) =>
-    node.data.pendingPlacement && saved.has(node.id)
+    node.data["pendingPlacement"] === true && saved.has(node.id)
       ? { ...node, data: { ...node.data, pendingPlacement: false } }
       : node,
   );
@@ -155,7 +155,9 @@ function applyEdgeStatus(setEdges: Dispatch<SetStateAction<Edge[]>>, edgeId: str
 
 export function useContextMenu({ flowRef, setNodes, setEdges, messageApi, t, onOpenNodeEdit }: UseContextMenuOpts) {
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
-  const closeContextMenu = useCallback(() => setContextMenu(null), []);
+  const closeContextMenu = useCallback(() => {
+    setContextMenu(null);
+  }, []);
 
   const openMenu = useCallback(
     (type: "node" | "edge", id: string, event: React.MouseEvent) => {
@@ -167,11 +169,15 @@ export function useContextMenu({ flowRef, setNodes, setEdges, messageApi, t, onO
   );
 
   const onNodeContextMenu: NodeMouseHandler = useCallback(
-    (event, node) => openMenu("node", node.id, event),
+    (event, node) => {
+      openMenu("node", node.id, event);
+    },
     [openMenu],
   );
   const onEdgeContextMenu: EdgeMouseHandler = useCallback(
-    (event, edge) => openMenu("edge", edge.id, event),
+    (event, edge) => {
+      openMenu("edge", edge.id, event);
+    },
     [openMenu],
   );
 
@@ -249,7 +255,7 @@ function taskDefinitionData(job: JobInfo, fallbackPrecondition?: unknown): Node[
 }
 
 export function withTaskDefinition(node: Node, job: JobInfo): Node {
-  return { ...node, data: { ...node.data, ...taskDefinitionData(job, node.data.precondition) } };
+  return { ...node, data: { ...node.data, ...taskDefinitionData(job, node.data["precondition"]) } };
 }
 
 export function useNodePlacement({ reactFlowInstance, setNodes, flowRef }: UseNodePlacementOpts) {
@@ -271,7 +277,7 @@ export function useNodePlacement({ reactFlowInstance, setNodes, flowRef }: UseNo
     };
     setNodes((current) => {
       if (jobId == null) return [...current, node];
-      if (current.some((item) => item.data.jobId === jobId)) return current;
+      if (current.some((item) => item.data["jobId"] === jobId)) return current;
       // Start in the current viewport and offset vertically if that spot is occupied.
       const position = { ...node.position };
       while (current.some((item) => overlaps(item, position))) position.y += 68;

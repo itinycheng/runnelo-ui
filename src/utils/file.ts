@@ -9,9 +9,27 @@ export function validateFileSize(fileSize: number, limit: number = MAX_FILE_SIZE
   return fileSize <= limit;
 }
 
+function csvText(value: unknown): string {
+  if (value == null) return "";
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(csvText).join(",");
+  if (value instanceof Date) return value.toString();
+  if (typeof value === "object") return Object.prototype.toString.call(value);
+  if (typeof value === "function") return Function.prototype.toString.call(value);
+  if (
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "bigint" ||
+    typeof value === "symbol"
+  ) {
+    return String(value);
+  }
+  return "";
+}
+
 /** Escape a single CSV field per RFC 4180 (quote when it holds a comma, quote, or newline). */
 function csvField(value: unknown): string {
-  const s = value == null ? "" : String(value);
+  const s = csvText(value);
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

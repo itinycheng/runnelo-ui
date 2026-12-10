@@ -1,6 +1,7 @@
 import { Button, Popconfirm, Space, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export interface RowAction {
   key: string;
@@ -26,23 +27,23 @@ export default function RowActions({ actions }: { actions: RowAction[] }) {
   return (
     <Space size={0}>
       {actions
-        .filter((a) => !a.hidden)
+        .filter((a) => a.hidden !== true)
         .map((a) => {
           const button = (
             <Tooltip title={a.tooltip}>
               <Button
                 type="text"
                 size="small"
-                danger={a.danger}
-                loading={a.loading}
-                disabled={a.disabled}
+                {...(a.danger === undefined ? {} : { danger: a.danger })}
+                {...(a.loading === undefined ? {} : { loading: a.loading })}
+                {...(a.disabled === undefined ? {} : { disabled: a.disabled })}
                 icon={a.icon}
                 aria-label={a.tooltip}
-                onClick={a.confirm ? undefined : a.onClick}
+                onClick={isNonEmptyString(a.confirm) ? undefined : a.onClick}
               />
             </Tooltip>
           );
-          return a.confirm ? (
+          return isNonEmptyString(a.confirm) ? (
             <Popconfirm
               key={a.key}
               title={a.confirm}

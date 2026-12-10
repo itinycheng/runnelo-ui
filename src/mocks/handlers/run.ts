@@ -6,6 +6,7 @@ import { EXECUTION_STATUSES, JOB_TYPES, type ExecutionStatus, type JobType } fro
 import { ok, fail } from "@/mocks/lib/response";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
 import type { LegacyFlowRunDto, LegacyJobRunDto } from "@/api/legacy/contracts";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 const sampleParams = () =>
   JSON.stringify(
@@ -22,7 +23,7 @@ const INFLIGHT_EXEC_STATUSES: ExecutionStatus[] = ["SUBMITTED", "RUNNING", "KILL
 const JAR_LIKE_TYPES: JobType[] = ["FLINK_SQL", "FLINK_JAR", "COMMON_JAR"];
 const taskRunLogs = new Map<string, string>();
 
-function timesForExec(status: ExecutionStatus): { startTime: string; endTime?: string; duration: number } {
+function timesForExec(status: ExecutionStatus): { startTime: string; endTime?: string | undefined; duration: number } {
   const start = faker.date.recent({ days: 14 });
   const inflight = INFLIGHT_EXEC_STATUSES.includes(status);
   const durationSec = faker.number.int({ min: 5, max: 7200 });
@@ -85,11 +86,11 @@ function toLegacyJobRun(run: JobRun): LegacyJobRunDto {
     type: run.type,
     status: run.status,
     submitTime: run.startTime,
-    endTime: run.endTime,
+    ...(run.endTime === undefined ? {} : { endTime: run.endTime }),
     duration: run.duration,
     params: run.params,
     backInfo: {
-      trackingUrl: run.trackingUrl,
+      ...(run.trackingUrl === undefined ? {} : { trackingUrl: run.trackingUrl }),
       stdMsg: taskRunLogs.get(run.id) ?? logLines(20),
     },
   };
@@ -105,9 +106,9 @@ function toLegacyFlowRun(run: FlowRunDetail): LegacyFlowRunDto {
     type: run.type === "JOB_FLOW" ? "JOB_FLOW" : "JOB_LIST",
     status: run.status,
     startTime: run.startTime,
-    endTime: run.endTime,
+    ...(run.endTime === undefined ? {} : { endTime: run.endTime }),
     duration: run.duration,
-    tags: run.tags,
+    ...(run.tags === undefined ? {} : { tags: run.tags }),
     flow: {
       vertices: run.nodes.map((node, index) => ({
         id: index + 1,
@@ -118,7 +119,7 @@ function toLegacyFlowRun(run: FlowRunDetail): LegacyFlowRunDto {
       edges: run.graph.edges.flatMap((edge) => {
         const fromVId = vertexIds.get(edge.source);
         const toVId = vertexIds.get(edge.target);
-        return fromVId && toVId ? [{ fromVId, toVId, expectStatus: "SUCCESS" }] : [];
+        return fromVId !== undefined && toVId !== undefined ? [{ fromVId, toVId, expectStatus: "SUCCESS" }] : [];
       }),
       nodeLayouts: Object.fromEntries(
         run.graph.nodes.map((node, index) => [
@@ -140,7 +141,10 @@ function makeFlowRunGraph(nodes: JobRun[]): FlowRunGraph {
     y: 80 + (i % 2) * 110,
     status: n.status,
   }));
-  const edges = gNodes.slice(1).map((n, i) => ({ source: gNodes[i].id, target: n.id }));
+  const edges = gNodes.flatMap((node, index) => {
+    const next = gNodes[index + 1];
+    return next === undefined ? [] : [{ source: node.id, target: next.id }];
+  });
   return { nodes: gNodes, edges };
 }
 
@@ -160,7 +164,7 @@ function makeFlowRun(
     id,
     flowId,
     name: isComposite
-      ? `${faker.helpers.arrayElement(["日报汇总", "数据同步流程", "ETL Pipeline"])}-${faker.number.int({ min: 1, max: 99 })}`
+      ? `${faker.helpers.arrayElement(["日报汇总", "数据同步流程", "ETL Pipeline"])}-${String(faker.number.int({ min: 1, max: 99 }))}`
       : `${faker.word.verb()}-${faker.word.noun()}-task`,
     type,
     status,
@@ -178,10 +182,14 @@ const SINGLE_FLOW_IDS = Array.from({ length: 15 }, () => `flow-${faker.string.na
 
 const mockFlowRuns: Array<FlowRunDetail & { workspaceId?: string | null }> = [
   ...Array.from({ length: 12 }, (_, i) =>
-    makeFlowRun("JOB_FLOW", COMPOSITE_FLOW_IDS[i % COMPOSITE_FLOW_IDS.length], i === 0 ? "FAILURE" : undefined),
+    makeFlowRun(
+      "JOB_FLOW",
+      COMPOSITE_FLOW_IDS[i % COMPOSITE_FLOW_IDS.length] ?? "flow-composite",
+      i === 0 ? "FAILURE" : undefined,
+    ),
   ),
   ...Array.from({ length: 28 }, (_, i) =>
-    makeFlowRun(faker.helpers.arrayElement(JOB_TYPES), SINGLE_FLOW_IDS[i % SINGLE_FLOW_IDS.length]),
+    makeFlowRun(faker.helpers.arrayElement(JOB_TYPES), SINGLE_FLOW_IDS[i % SINGLE_FLOW_IDS.length] ?? "flow-single"),
   ),
 ].sort((a, b) => b.startTime.localeCompare(a.startTime) || b.id.localeCompare(a.id));
 
@@ -221,14 +229,14 @@ function runsInWorkspace(request: Request) {
 
 /** `statuses` (CSV bucket match) takes precedence over the single `status` literal when both are present. */
 function matchesStatus(r: FlowRun, status?: string | null, statuses?: string | null): boolean {
-  if (statuses) return statuses.split(",").filter(Boolean).includes(r.status);
-  return !status || r.status === status;
+  if (isNonEmptyString(statuses)) return statuses.split(",").filter(Boolean).includes(r.status);
+  return !isNonEmptyString(status) || r.status === status;
 }
 
 function matchesFlowRunFilters(
   r: FlowRun,
   f: {
-    name?: string;
+    name?: string | undefined;
     status?: string | null;
     statuses?: string | null;
     type?: string | null;
@@ -237,12 +245,12 @@ function matchesFlowRunFilters(
     to?: string | null;
   },
 ): boolean {
-  const nameMatch = !f.name || r.name.toLowerCase().includes(f.name);
+  const nameMatch = !isNonEmptyString(f.name) || r.name.toLowerCase().includes(f.name);
   const statusMatch = matchesStatus(r, f.status, f.statuses);
-  const typeMatch = !f.type || r.type === f.type;
-  const flowIdMatch = !f.flowId || r.flowId === f.flowId;
-  const fromMatch = !f.from || r.startTime >= f.from;
-  const toMatch = !f.to || r.startTime <= f.to;
+  const typeMatch = !isNonEmptyString(f.type) || r.type === f.type;
+  const flowIdMatch = !isNonEmptyString(f.flowId) || r.flowId === f.flowId;
+  const fromMatch = !isNonEmptyString(f.from) || r.startTime >= f.from;
+  const toMatch = !isNonEmptyString(f.to) || r.startTime <= f.to;
 
   return nameMatch && statusMatch && typeMatch && flowIdMatch && fromMatch && toMatch;
 }
@@ -297,9 +305,9 @@ export const runHandlers: RequestHandler[] = [
     const flowRunId = url.searchParams.get("flowRunId");
     const jobId = url.searchParams.get("jobId");
     const jobs = runsInWorkspace(request)
-      .filter((run) => !flowRunId || run.id === flowRunId)
+      .filter((run) => !isNonEmptyString(flowRunId) || run.id === flowRunId)
       .flatMap((run) => run.nodes)
-      .filter((job) => !jobId || job.jobId === jobId);
+      .filter((job) => !isNonEmptyString(jobId) || job.jobId === jobId);
     if (url.searchParams.get("sort") === "-id") {
       jobs.sort((a, b) => Number(b.id) - Number(a.id) || b.startTime.localeCompare(a.startTime));
     }

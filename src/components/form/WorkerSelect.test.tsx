@@ -18,7 +18,9 @@ describe("WorkerSelect", () => {
   it("fetches workers on mount and emits the selected IDs", async () => {
     const onChange = vi.fn();
     render(<WorkerSelect value={[]} onChange={onChange} />);
-    await waitFor(() => expect(picker.listWorkers).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(picker.listWorkers).toHaveBeenCalledTimes(1);
+    });
     fireEvent.mouseDown(screen.getByRole("combobox"));
     fireEvent.click(await screen.findByText("beta (10.0.0.2) · ACTIVE"));
     expect(onChange).toHaveBeenCalledWith([2], expect.anything());

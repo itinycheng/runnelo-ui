@@ -1,10 +1,13 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, expect, it } from "vitest";
 import { deleteLeaf, jobTreeStore, listChildren, listTrash, restoreLeaf, searchTree } from "./jobTree";
 import { STORAGE_KEYS } from "@/constants/storage";
 
 describe("mock definition soft deletion", () => {
   it("keeps a deleted task only in trash until restored", () => {
-    const node = [...jobTreeStore.values()].find((item) => item.kind === "task" && item.lifecycleStatus !== "DELETE")!;
+    const node = requireDefined(
+      [...jobTreeStore.values()].find((item) => item.kind === "task" && item.lifecycleStatus !== "DELETE"),
+    );
     const previousStatus = node.lifecycleStatus;
     try {
       expect(deleteLeaf(node.id)).toBe(true);

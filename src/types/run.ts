@@ -15,11 +15,11 @@ export interface FlowRun {
   type: JobType | JobFlowType;
   status: ExecutionStatus;
   startTime: string;
-  endTime?: string;
+  endTime?: string | undefined;
   /** Duration in seconds. */
   duration: number;
   submitter: string;
-  tags?: string[];
+  tags?: string[] | undefined;
 }
 
 /** DAG geometry for a flow run — node positions/status + edges, rendered read-only. */
@@ -52,12 +52,12 @@ export interface JobRun {
   type: JobType;
   status: ExecutionStatus;
   startTime: string;
-  endTime?: string;
+  endTime?: string | undefined;
   /** Duration in seconds. */
   duration: number;
   /** Runtime parameters serialized as a JSON string. */
   params?: string;
-  trackingUrl?: string;
+  trackingUrl?: string | undefined;
 }
 
 /** Full run detail, including the flow graph + node runs (from `/jobFlowRun/get/:id`). */
@@ -70,12 +70,12 @@ export interface FlowRunDetail extends FlowRun {
 export interface FlowRunListParams {
   page: number;
   pageSize: number;
-  name?: string;
-  type?: string;
-  status?: ExecutionStatus;
+  name?: string | undefined;
+  type?: string | undefined;
+  status?: ExecutionStatus | undefined;
   /** Match any of these statuses. The legacy adapter queries each status separately. */
-  statuses?: ExecutionStatus[];
-  startFrom?: string;
-  startTo?: string;
-  flowId?: string;
+  statuses?: ExecutionStatus[] | undefined;
+  startFrom?: string | undefined;
+  startTo?: string | undefined;
+  flowId?: string | undefined;
 }

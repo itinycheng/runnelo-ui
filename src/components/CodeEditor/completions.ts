@@ -23,7 +23,7 @@ export interface CodeCompletion {
 
 export interface CodeCompletionRequest {
   language: CodeEditorLanguage;
-  taskType?: string;
+  taskType?: string | undefined;
   value: string;
   word: string;
   position: { lineNumber: number; column: number };

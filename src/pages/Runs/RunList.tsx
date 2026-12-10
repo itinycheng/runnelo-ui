@@ -7,7 +7,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ProTable, type ProColumns } from "@ant-design/pro-components";
 import type { FlowRun, FlowRunListParams } from "@/types/run";
 import { getFlowRuns } from "@/api/run";
-import { EXECUTION_STATUSES, JOB_FLOW_TYPES, type JobFlowType, type JobType } from "@/constants/enums";
+import { EXECUTION_STATUSES, JOB_FLOW_TYPES, JOB_TYPES, type JobFlowType, type JobType } from "@/constants/enums";
 import { SECTION_GAP } from "@/constants/layout";
 import { execStatusSemantic, formatDuration, getRunStatusFilter, isFlowType, type RunSemantic } from "./runStatus";
 import { RunStatusTag } from "./RunStatusTag";
@@ -17,15 +17,18 @@ import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { queryKeys } from "@/api/queryKeys";
 import PageLoadError from "@/components/PageLoadError";
+import { formatRunTags } from "./runDetails";
 import "./RunList.css";
 
 type RunType = JobType | JobFlowType;
 
 function toParams(p: Record<string, unknown>) {
-  const range = p.startRange as [string, string] | undefined;
+  const range = p["startRange"] as [string, string] | undefined;
+  const name = p["name"];
+  const type = p["type"];
   return {
-    name: (p.name as string) || undefined,
-    type: (p.type as RunType) || undefined,
+    name: typeof name === "string" && name.length > 0 ? name : undefined,
+    type: JOB_FLOW_TYPES.find((value) => value === type) ?? JOB_TYPES.find((value) => value === type),
     startFrom: range?.[0],
     startTo: range?.[1],
   };
@@ -35,7 +38,7 @@ const typeLabel = (type: RunType, t: (key: string) => string) =>
   t(`enums.${isFlowType(type) ? "JobFlowType" : "JobType"}.${type}`);
 
 const buildTypeEnum = (t: TFunction) =>
-  Object.fromEntries([...JOB_FLOW_TYPES.map((v) => [v, { text: t(`enums.JobFlowType.${v}`) }])]);
+  Object.fromEntries(JOB_FLOW_TYPES.map((v) => [v, { text: t(`enums.JobFlowType.${v}`) }] as const));
 
 function useRunsPage(active: boolean, initialStatus?: string, initialType?: string) {
   const workspaceId = useWorkspaceStore((state) => state.currentId);
@@ -85,7 +88,9 @@ function RunListHeading({
             color={selected === value ? "primary" : "default"}
             variant={selected === value ? "filled" : "text"}
             aria-pressed={selected === value}
-            onClick={() => onChange(value)}
+            onClick={() => {
+              onChange(value);
+            }}
           >
             {t(label)}
           </Button>
@@ -101,12 +106,12 @@ function isInitialLoadFailed(query: RunsQuery): boolean {
 
 function RunsRefreshError({ query }: { query: RunsQuery }) {
   const { t } = useTranslation();
-  if (!query.isRefetchError || query.data == null) return null;
+  if (!query.isRefetchError) return null;
   return (
     <Alert
       type="error"
       showIcon
-      message={t("runs.refreshError")}
+      title={t("runs.refreshError")}
       description={t("runs.refreshErrorDescription")}
       action={
         <Button size="small" onClick={() => void query.refetch()}>
@@ -122,14 +127,18 @@ function RunsRefreshError({ query }: { query: RunsQuery }) {
 function runsTableLocale(query: RunsQuery, t: TFunction) {
   if (!isInitialLoadFailed(query)) return undefined;
   return {
-    emptyText: (
-      <PageLoadError
-        title={t("runs.listLoadError")}
-        description={t("runs.listLoadErrorDescription")}
-        retryLabel={t("common.retry")}
-        onRetry={() => void query.refetch()}
-      />
-    ),
+    locale: {
+      emptyText: (
+        <PageLoadError
+          title={t("runs.listLoadError")}
+          description={t("runs.listLoadErrorDescription")}
+          retryLabel={t("common.retry")}
+          onRetry={() => {
+            void query.refetch();
+          }}
+        />
+      ),
+    },
   };
 }
 
@@ -145,7 +154,14 @@ function RunActions({
   const { t } = useTranslation();
   return (
     <Space size={8} style={{ whiteSpace: "nowrap" }}>
-      <Button type="link" size="small" style={{ paddingInline: 4 }} onClick={() => onOpenDetail(record.id)}>
+      <Button
+        type="link"
+        size="small"
+        style={{ paddingInline: 4 }}
+        onClick={() => {
+          onOpenDetail(record.id);
+        }}
+      >
         {t("runs.detailAction")}
       </Button>
       <RunKillButton run={record} onKill={onKill} compact />
@@ -208,7 +224,7 @@ function useRunColumns(openDetail: (id: string) => void, onKill: (id: string) =>
         search: false,
         width: 180,
         ellipsis: true,
-        render: (_, row) => row.tags?.join(", ") || "-",
+        render: (_, row) => formatRunTags(row.tags),
       },
       {
         title: t("runs.flowId"),
@@ -265,20 +281,20 @@ export default function RunList({ active = true }: { active?: boolean }) {
         headerTitle={
           <RunListHeading
             selected={runs.statusGroup}
-            onChange={(choice) =>
+            onChange={(choice) => {
               runs.setParams((current) => ({
                 ...current,
                 page: 1,
                 ...getRunStatusFilter(choice === "all" ? undefined : choice),
-              }))
-            }
+              }));
+            }}
           />
         }
         rowKey="id"
         columns={columns}
         dataSource={runs.query.data?.data ?? []}
         loading={runs.query.isFetching && !isInitialLoadFailed(runs.query)}
-        locale={runsTableLocale(runs.query, t)}
+        {...runsTableLocale(runs.query, t)}
         search={{ filterType: "light" }}
         toolbar={{ className: "runs-list-toolbar" }}
         options={runTableOptions(t)}
@@ -306,13 +322,17 @@ export default function RunList({ active = true }: { active?: boolean }) {
         onSubmit={(values) => {
           runs.setParams((current) => ({ ...current, page: 1, ...toParams(values) }));
         }}
-        onReset={() => runs.setParams((current) => ({ ...current, page: 1, ...toParams({}) }))}
+        onReset={() => {
+          runs.setParams((current) => ({ ...current, page: 1, ...toParams({}) }));
+        }}
         pagination={{
           current: runs.params.page,
           pageSize: runs.params.pageSize,
           total: runs.query.data?.total ?? 0,
           showSizeChanger: true,
-          onChange: (page, pageSize) => runs.setParams((current) => ({ ...current, page, pageSize })),
+          onChange: (page, pageSize) => {
+            runs.setParams((current) => ({ ...current, page, pageSize }));
+          },
         }}
       />
     </div>

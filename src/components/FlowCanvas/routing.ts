@@ -49,7 +49,8 @@ export function appendStatusEdge(connection: Connection, edges: Edge[]): Edge[] 
   if (next === edges) return edges;
 
   const added = next[next.length - 1];
+  if (added === undefined) return edges;
   let id = added.id;
-  for (let suffix = 2; edges.some((edge) => edge.id === id); suffix++) id = `${added.id}-${suffix}`;
+  for (let suffix = 2; edges.some((edge) => edge.id === id); suffix++) id = `${added.id}-${String(suffix)}`;
   return id === added.id ? next : [...edges, { ...added, id }];
 }

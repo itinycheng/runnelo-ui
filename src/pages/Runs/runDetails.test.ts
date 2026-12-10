@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, expect, it } from "vitest";
 import type { FlowRunDetail, FlowRunGraphNode, JobRun } from "@/types/run";
 import { isSingleTaskRun } from "./runDetails";
@@ -81,6 +82,6 @@ describe("execution timeline", () => {
 
   it("shows no interval when an execution reports an end before submission", () => {
     const [row] = buildRunTimeline({ ...run, nodes: [{ ...record, startTime: next, endTime: origin }] }).rows;
-    expect(row.width).toBe(0);
+    expect(requireDefined(row).width).toBe(0);
   });
 });

@@ -39,11 +39,11 @@ export function EnvironmentHeader() {
   const state = useEnvironmentIdentity();
   const { t } = useTranslation();
   const identity = state.status === "ready" ? state.identity : null;
-  const configuredLabel = identity?.showLabel ? identity.label : "";
+  const configuredLabel = identity?.showLabel === true ? identity.label : "";
   const label = state.status === "error" ? t("environment.unknown") : configuredLabel;
   return (
     <>
-      {identity?.header && (
+      {identity?.header === true && (
         <span
           className="environment-header__top-line"
           data-testid="environment-header-line"
@@ -63,8 +63,9 @@ export function EnvironmentHeader() {
 /** Sparse, noninteractive text across the current workspace or login background. */
 export function EnvironmentWatermark({ login = false }: { login?: boolean }) {
   const state = useEnvironmentIdentity();
-  if (state.status !== "ready" || !state.identity?.watermark) return null;
+  if (state.status !== "ready" || state.identity?.watermark !== true) return null;
 
+  const { label } = state.identity;
   return (
     <div
       className={`environment-watermark${login ? " environment-watermark--login" : ""}`}
@@ -74,7 +75,7 @@ export function EnvironmentWatermark({ login = false }: { login?: boolean }) {
     >
       <div className="environment-watermark__grid">
         {Array.from({ length: 42 }, (_, index) => (
-          <span key={index}>{state.identity!.label}</span>
+          <span key={index}>{label}</span>
         ))}
       </div>
     </div>

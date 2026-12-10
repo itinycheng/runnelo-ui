@@ -21,13 +21,20 @@ import { recordMockTaskChange } from "@/mocks/handlers/audit";
 import type { JobInfo } from "@/types/entities";
 import type { JobType } from "@/constants/enums";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 // ---- Seed data generated with faker ----
 // Tree seeding (job_group + job_tree stores) now lives in `@/mocks/data/jobTree`.
 
 // ---- JobInfo (backend-shaped task entity) store ----
 
-const jobInfoStore = new Map<number, JobInfo>();
+type StoredJobInfo = JobInfo & { id: number };
+
+const jobInfoStore = new Map<number, StoredJobInfo>();
+
+function searchTypes(value: string | null) {
+  return isNonEmptyString(value) ? value.split(",") : undefined;
+}
 
 function defaultConfig(type: JobType) {
   const base = { type, retryTimes: 0, retryInterval: "5s" };
@@ -36,10 +43,10 @@ function defaultConfig(type: JobType) {
   return base;
 }
 
-function defaultJobInfo(id: number): JobInfo {
+function defaultJobInfo(id: number): StoredJobInfo {
   return {
     id,
-    name: `job-${id}`,
+    name: `job-${String(id)}`,
     type: "MYSQL_SQL",
     execMode: "BATCH",
     routeUrl: [1],
@@ -49,10 +56,10 @@ function defaultJobInfo(id: number): JobInfo {
   };
 }
 
-function seededJobInfos(): JobInfo[] {
-  const flowIds = [...jobTreeStore.values()]
-    .filter((node) => node.id.startsWith("wf-") && node.refId != null)
-    .map((node) => node.refId!);
+function seededJobInfos(): StoredJobInfo[] {
+  const flowIds = [...jobTreeStore.values()].flatMap((node) =>
+    node.id.startsWith("wf-") && node.refId != null ? [node.refId] : [],
+  );
   return [...jobTreeStore.values()]
     .filter((node) => node.id.startsWith("task-"))
     .map((node, index) => ({
@@ -64,9 +71,9 @@ function seededJobInfos(): JobInfo[] {
     }));
 }
 
-function allJobInfos(): JobInfo[] {
-  const byId = new Map(seededJobInfos().map((job) => [job.id!, job]));
-  for (const job of jobInfoStore.values()) byId.set(job.id!, job);
+function allJobInfos(): StoredJobInfo[] {
+  const byId = new Map(seededJobInfos().map((job) => [job.id, job]));
+  for (const job of jobInfoStore.values()) byId.set(job.id, job);
   return [...byId.values()];
 }
 
@@ -77,12 +84,13 @@ const DEMO_FLOW_TASKS: Array<Pick<JobInfo, "name" | "type" | "subject">> = [
 ];
 
 /** Ensure seeded workflows always have enough stable tasks to render a useful demo DAG. */
-export function ensureMockJobsForFlow(flowId: number): JobInfo[] {
+export function ensureMockJobsForFlow(flowId: number): StoredJobInfo[] {
   const owned = allJobInfos().filter((job) => job.flowId === flowId);
   for (let index = owned.length; index < DEMO_FLOW_TASKS.length; index++) {
     const template = DEMO_FLOW_TASKS[index];
+    if (template === undefined) break;
     const id = 1_000_000 + flowId * 10 + index;
-    const job: JobInfo = {
+    const job: StoredJobInfo = {
       ...defaultJobInfo(id),
       ...template,
       id,
@@ -110,7 +118,7 @@ export const workflowHandlers: RequestHandler[] = [
     const url = new URL(request.url);
     const { page, size } = parsePageSize(url);
     const name = url.searchParams.get("name")?.toLowerCase();
-    const rows = allJobInfos().filter((job) => !name || job.name.toLowerCase().includes(name));
+    const rows = allJobInfos().filter((job) => !isNonEmptyString(name) || job.name.toLowerCase().includes(name));
     const result = ipage(rows, page, size);
     if (url.searchParams.get("includeJobRuns") !== "true") return ok(result);
 
@@ -163,8 +171,8 @@ export const workflowHandlers: RequestHandler[] = [
     return ok(
       searchTree({
         keyword: p.get("keyword") ?? undefined,
-        types: p.get("types") ? p.get("types")!.split(",") : undefined,
-        statuses: p.get("statuses") ? p.get("statuses")!.split(",") : undefined,
+        types: searchTypes(p.get("types")),
+        statuses: searchTypes(p.get("statuses")),
       }),
     );
   }),
@@ -251,14 +259,14 @@ export const workflowHandlers: RequestHandler[] = [
   http.post("/api/jobInfo/create", async ({ request }) => {
     await delay(200);
     const { groupId, ...body } = (await request.json()) as JobInfo & { groupId?: string };
-    if (groupId && !jobGroupStore.has(groupId)) return fail(1003, "分组不存在");
+    if (isNonEmptyString(groupId) && !jobGroupStore.has(groupId)) return fail(1003, "分组不存在");
     const id = nextDefinitionRef();
-    const stored: JobInfo = { ...body, id, status: "ONLINE" };
+    const stored: StoredJobInfo = { ...body, id, status: "ONLINE" };
     jobInfoStore.set(id, stored);
     recordMockTaskChange(request.headers.get("X-Workspace-Id"), stored, "INSERT");
-    if (groupId) {
+    if (isNonEmptyString(groupId)) {
       recordPlacement({
-        id: `job:${id}`,
+        id: `job:${String(id)}`,
         name: stored.name,
         kind: "task",
         jobType: stored.type,
@@ -279,7 +287,7 @@ export const workflowHandlers: RequestHandler[] = [
     if (typeof body.id !== "number") {
       return ok(body);
     }
-    const merged: JobInfo = { ...jobInfoStore.get(body.id), ...body };
+    const merged: StoredJobInfo = { ...jobInfoStore.get(body.id), ...body, id: body.id };
     jobInfoStore.set(body.id, merged);
     recordMockTaskChange(request.headers.get("X-Workspace-Id"), merged, "UPDATE");
     const node = [...jobTreeStore.values()].find((item) => item.kind === "task" && item.refId === body.id);

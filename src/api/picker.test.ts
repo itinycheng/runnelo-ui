@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { http } from "msw";
 import { setupServer } from "msw/node";
@@ -9,16 +10,22 @@ import { listWorkers, listDatasources, listCatalogs, listResourceFiles, listFlow
 
 // `/resource/list` is served by the unified resource mock; register both.
 const server = setupServer(...pickerHandlers, ...resourceHandlers, ...jobFlowHandlers);
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
+afterEach(() => {
+  server.resetHandlers();
+});
+afterAll(() => {
+  server.close();
+});
 
 describe("picker API + mocks", () => {
   it("listWorkers returns backend-shaped workers", async () => {
     const workers = await listWorkers();
     expect(Array.isArray(workers)).toBe(true);
     expect(workers.length).toBeGreaterThan(0);
-    const w = workers[0];
+    const w = requireDefined(workers[0]);
     expect(typeof w.id).toBe("number");
     expect(typeof w.name).toBe("string");
     expect(typeof w.ip).toBe("string");
@@ -41,7 +48,7 @@ describe("picker API + mocks", () => {
   it("listCatalogs returns catalogs", async () => {
     const cats = await listCatalogs();
     expect(cats.length).toBeGreaterThan(0);
-    expect(typeof cats[0].id).toBe("number");
+    expect(typeof requireDefined(cats[0]).id).toBe("number");
   });
 
   it("listResourceFiles filters FILE resources by name suffix", async () => {
@@ -53,7 +60,9 @@ describe("picker API + mocks", () => {
   it("listFlows returns selectable non-deleted workflows", async () => {
     const flows = await listFlows();
     expect(flows.length).toBeGreaterThan(0);
-    expect(flows[0]).toEqual(expect.objectContaining({ id: expect.any(Number), name: expect.any(String) }));
+    const flow = requireDefined(flows[0]);
+    expect(flow.id).toBeTypeOf("number");
+    expect(flow.name).toBeTypeOf("string");
   });
 
   it.each([

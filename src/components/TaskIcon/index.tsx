@@ -10,6 +10,7 @@ import dependIcon from "@/assets/depend.svg";
 import joinIcon from "@/assets/join.svg";
 import { TASK_TYPE_ICON_COLORS, TASK_TYPE_ICON_FALLBACK_COLOR } from "@/constants/taskTypeIconColors";
 import React from "react";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 /**
  * Single source of truth for task/workflow glyphs. Default type colors come
@@ -40,7 +41,7 @@ const FALLBACK: TaskIconDef = { color: TASK_TYPE_ICON_FALLBACK_COLOR, src: flowI
 
 /** Resolve a type key to its icon (exact, case-insensitive on the key). */
 export function getTaskIcon(type: string | undefined | null): TaskIconDef {
-  if (!type) return FALLBACK;
+  if (!isNonEmptyString(type)) return FALLBACK;
   return TASK_ICON_REGISTRY[type] ?? TASK_ICON_REGISTRY[type.toUpperCase()] ?? FALLBACK;
 }
 

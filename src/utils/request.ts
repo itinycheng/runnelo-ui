@@ -1,15 +1,23 @@
-import axios, { type AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from "axios";
+import { isRecord } from "./isRecord";
+import axios, {
+  AxiosHeaders,
+  type AxiosError,
+  type AxiosRequestConfig,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from "axios";
 import i18n from "@/i18n";
 import { API } from "@/config";
 import { STORAGE_KEYS } from "@/constants/storage";
 import { reportAppError } from "@/app/errorFeedback";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export const AUTH_EXPIRED_EVENT = "flink-platform:auth-expired";
 const SESSION_EXPIRED_CODES = new Set([401, 50008, 50012, 50014]);
 
 function expireSession(config?: AxiosRequestConfig): boolean {
   const requestToken = getHeader(config?.headers, "X-Token");
-  if (!requestToken || requestToken !== localStorage.getItem(STORAGE_KEYS.token)) return false;
+  if (!isNonEmptyString(requestToken) || requestToken !== localStorage.getItem(STORAGE_KEYS.token)) return false;
   localStorage.removeItem(STORAGE_KEYS.token);
   localStorage.removeItem(STORAGE_KEYS.user);
   localStorage.removeItem(STORAGE_KEYS.workspaceId);
@@ -20,9 +28,9 @@ function expireSession(config?: AxiosRequestConfig): boolean {
 declare module "axios" {
   export interface AxiosRequestConfig {
     /** Skip the global error notification for this request (caller handles it inline). */
-    suppressErrorToast?: boolean;
+    suppressErrorToast?: boolean | undefined;
     /** Explicit unscoped session token, or null for a public request. */
-    sessionToken?: string | null;
+    sessionToken?: string | null | undefined;
   }
 }
 
@@ -35,11 +43,11 @@ const request = axios.create({
 request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = config.sessionToken === undefined ? localStorage.getItem(STORAGE_KEYS.token) : config.sessionToken;
-    if (token) {
+    if (isNonEmptyString(token)) {
       config.headers["X-Token"] = token;
     }
     const workspaceId = config.sessionToken === undefined ? localStorage.getItem(STORAGE_KEYS.workspaceId) : null;
-    if (workspaceId) {
+    if (isNonEmptyString(workspaceId)) {
       config.headers["X-Workspace-Id"] = workspaceId;
     }
     return config;
@@ -57,10 +65,11 @@ const HTTP_STATUS_MESSAGE_KEYS: Record<number, string> = {
 };
 
 function getHeader(headers: unknown, name: string): string | undefined {
-  if (!headers || typeof headers !== "object") return undefined;
-  const axiosHeaders = headers as { get?: (key: string) => unknown; [key: string]: unknown };
-  const value = typeof axiosHeaders.get === "function" ? axiosHeaders.get(name) : axiosHeaders[name];
-  return value == null ? undefined : String(value);
+  const value = headers instanceof AxiosHeaders ? headers.get(name) : isRecord(headers) ? headers[name] : undefined;
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value) && value.every((entry: unknown) => typeof entry === "string")) return value.join(",");
+  return undefined;
 }
 
 function requestKey(prefix: string, config?: AxiosRequestConfig, code?: number | string): string {
@@ -75,7 +84,7 @@ function reportRequestError(
     title: string;
     description: string;
     status?: number;
-    code?: number | string;
+    code?: number | string | undefined;
     headers?: unknown;
     persistent?: boolean;
   },
@@ -106,7 +115,7 @@ function isLoginLocation(): boolean {
 }
 
 function handleUnauthorized(config: AxiosRequestConfig | undefined, headers: unknown, code?: number): void {
-  if (expireSession(config) && !config?.suppressErrorToast && !isLoginLocation()) {
+  if (expireSession(config) && config?.suppressErrorToast !== true && !isLoginLocation()) {
     reportRequestError(config, {
       keyPrefix: "auth-expired",
       title: i18n.t("http.authExpired"),
@@ -121,26 +130,27 @@ function handleUnauthorized(config: AxiosRequestConfig | undefined, headers: unk
 
 // Response interceptor: unwrap the envelope + unified error messages
 request.interceptors.response.use(
-  (response) => {
+  (response: AxiosResponse<unknown>) => {
     try {
       response.data = unwrapEnvelope(response.data);
       return response;
     } catch (err) {
       // Business error (code!==0). Notify here (a rejection from the success
       // handler bypasses this same interceptor's error handler), then propagate.
-      const apiError = err as Error & { code?: number };
-      if (apiError.code != null && SESSION_EXPIRED_CODES.has(apiError.code)) {
-        handleUnauthorized(response.config, response.headers, apiError.code);
-      } else if (!response.config.suppressErrorToast) {
+      const apiError = err instanceof Error ? err : new Error(i18n.t("errorFeedback.operationFailed"), { cause: err });
+      const code = "code" in apiError && typeof apiError.code === "number" ? apiError.code : undefined;
+      if (code !== undefined && SESSION_EXPIRED_CODES.has(code)) {
+        handleUnauthorized(response.config, response.headers, code);
+      } else if (response.config.suppressErrorToast !== true) {
         reportRequestError(response.config, {
           keyPrefix: "business",
           title: i18n.t("errorFeedback.operationFailed"),
           description: apiError.message,
-          code: apiError.code,
+          code,
           headers: response.headers,
         });
       }
-      return Promise.reject(err);
+      return Promise.reject(apiError);
     }
   },
   (error: AxiosError) => {
@@ -151,7 +161,7 @@ request.interceptors.response.use(
 
       if (status === 401) {
         handleUnauthorized(error.config, error.response.headers);
-      } else if (!suppressErrorToast) {
+      } else if (suppressErrorToast !== true) {
         reportRequestError(error.config, {
           keyPrefix: "http",
           title: i18n.t(HTTP_STATUS_MESSAGE_KEYS[status] ?? "http.requestFailed", { status }),
@@ -161,7 +171,7 @@ request.interceptors.response.use(
           persistent: status >= 500,
         });
       }
-    } else if (!suppressErrorToast) {
+    } else if (suppressErrorToast !== true) {
       const timedOut = error.code === "ECONNABORTED";
       reportRequestError(error.config, {
         keyPrefix: timedOut ? "timeout" : "network",
@@ -182,20 +192,15 @@ request.interceptors.response.use(
  * not-yet-migrated MSW mocks return plain bodies. A body is treated as an
  * envelope when it has a numeric `code` alongside `data` or `desc`.
  */
-export function unwrapEnvelope<T>(body: unknown): T {
-  if (body !== null && typeof body === "object" && "code" in body && ("data" in body || "desc" in body)) {
-    const env = body as { code: number; desc?: string; data: T };
-    if (typeof env.code === "number") {
-      if (env.code !== 0) {
-        throw Object.assign(new Error(env.desc || i18n.t("http.requestFailed", { status: env.code })), {
-          code: env.code,
-          isBusiness: true,
-        });
-      }
-      return env.data;
-    }
+export function unwrapEnvelope(body: unknown): unknown {
+  if (!isRecord(body) || typeof body["code"] !== "number" || !("data" in body || "desc" in body)) return body;
+  const code = body["code"];
+  const desc = body["desc"];
+  if (code !== 0) {
+    const message = typeof desc === "string" && desc.length > 0 ? desc : i18n.t("http.requestFailed", { status: code });
+    throw Object.assign(new Error(message), { code, isBusiness: true });
   }
-  return body as T;
+  return body["data"];
 }
 
 /**
@@ -205,11 +210,10 @@ export function unwrapEnvelope<T>(body: unknown): T {
  * plain-body legacy MSW mocks. Use this in api/*.ts to avoid repeating `.then((r) => r.data)`.
  */
 export const http = {
-  get: <T>(url: string, config?: AxiosRequestConfig) => request.get<T>(url, config).then((r) => r.data as T),
+  get: <T>(url: string, config?: AxiosRequestConfig) => request.get<T>(url, config).then((r) => r.data),
   post: <T>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
-    request.post<T>(url, data, config).then((r) => r.data as T),
+    request.post<T>(url, data, config).then((r) => r.data),
   put: <T>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
-    request.put<T>(url, data, config).then((r) => r.data as T),
-  delete: <T = void>(url: string, config?: AxiosRequestConfig) =>
-    request.delete<T>(url, config).then((r) => r.data as T),
+    request.put<T>(url, data, config).then((r) => r.data),
+  delete: <T = void>(url: string, config?: AxiosRequestConfig) => request.delete<T>(url, config).then((r) => r.data),
 };

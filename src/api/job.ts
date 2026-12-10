@@ -4,6 +4,7 @@ import type { JobInfo, JobFlow } from "@/types/entities";
 import type { IPage } from "@/types/common";
 import type { ExecutionStatus } from "@/constants/enums";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export const LEGACY_DEFINITIONS_ROOT_ID = "legacy:definitions";
 export const LEGACY_DEFINITIONS_ROOT_NAME = "Definitions";
@@ -14,7 +15,7 @@ interface LegacyJobDetailsDto extends JobInfo {
 }
 
 function definitionId(kind: "job" | "flow", id: string | number): string {
-  return `${kind}:${id}`;
+  return `${kind}:${String(id)}`;
 }
 
 export function definitionRef(id: string | number): string | number {
@@ -32,8 +33,9 @@ function runStatus(status?: ExecutionStatus): JobTreeNode["status"] {
 }
 
 function flowNode(flow: JobFlow): JobTreeNode {
+  if (flow.id == null) throw new Error("Missing flow definition ID");
   return {
-    id: definitionId("flow", flow.id!),
+    id: definitionId("flow", flow.id),
     refId: flow.id,
     pid: LEGACY_DEFINITIONS_ROOT_ID,
     name: flow.name,
@@ -44,8 +46,9 @@ function flowNode(flow: JobFlow): JobTreeNode {
 }
 
 function jobNode(job: JobInfo): JobTreeNode {
+  if (job.id == null) throw new Error("Missing job definition ID");
   return {
-    id: definitionId("job", job.id!),
+    id: definitionId("job", job.id),
     refId: job.id,
     pid: LEGACY_DEFINITIONS_ROOT_ID,
     name: job.name,
@@ -56,7 +59,7 @@ function jobNode(job: JobInfo): JobTreeNode {
 }
 
 async function listDefinitions(keyword?: string, includeJobRuns = false): Promise<JobTreeNode[]> {
-  const params = { name: keyword || undefined };
+  const params = { name: isNonEmptyString(keyword) ? keyword : undefined };
   const [flows, jobs] = await Promise.all([
     allLegacyPages<JobFlow>("/jobFlow/page", params),
     allLegacyPages<LegacyJobDetailsDto>("/jobInfo/page", { ...params, includeJobRuns: includeJobRuns || undefined }),
@@ -115,14 +118,14 @@ export function getJobsByGroup(groupId: string): Promise<JobTreeNode[]> {
 export function searchJobs(params: {
   keyword?: string;
   types?: string[];
-  statuses?: string[];
+  statuses?: string[] | undefined;
 }): Promise<JobTreeNode[]> {
   if (USE_MOCK_DEFINITION_GROUPS) {
     return http.get<JobTreeNode[]>("/jobTree/search", {
       params: {
-        keyword: params.keyword || undefined,
-        types: params.types?.length ? params.types.join(",") : undefined,
-        statuses: params.statuses?.length ? params.statuses.join(",") : undefined,
+        keyword: isNonEmptyString(params.keyword) ? params.keyword : undefined,
+        types: params.types != null && params.types.length > 0 ? params.types.join(",") : undefined,
+        statuses: params.statuses != null && params.statuses.length > 0 ? params.statuses.join(",") : undefined,
       },
     });
   }
@@ -133,8 +136,10 @@ export function searchJobs(params: {
       const typeMatch =
         selectedTypes.size === 0 ||
         (node.kind === "workflow" && selectedTypes.has("workflow")) ||
-        (node.jobType && selectedTypes.has(node.jobType));
-      return typeMatch && (selectedStatuses.size === 0 || (node.status && selectedStatuses.has(node.status)));
+        (node.jobType !== undefined && selectedTypes.has(node.jobType));
+      return (
+        typeMatch && (selectedStatuses.size === 0 || (node.status !== undefined && selectedStatuses.has(node.status)))
+      );
     });
     return filtered.length ? [root(filtered)] : [];
   });
@@ -164,11 +169,11 @@ export function renameTreeNode(p: { id: string; name: string }): Promise<string>
   const id = definitionRef(p.id);
   if (p.id.startsWith("flow:")) {
     return http
-      .get<JobFlow>(`/jobFlow/get/${id}`)
+      .get<JobFlow>(`/jobFlow/get/${String(id)}`)
       .then((flow) => http.post<number>("/jobFlow/update", { ...flow, name: p.name }).then(() => p.id));
   }
   return http
-    .get<JobInfo>(`/jobInfo/get/${id}`)
+    .get<JobInfo>(`/jobInfo/get/${String(id)}`)
     .then((job) => http.post<JobInfo>("/jobInfo/update", { ...job, name: p.name }).then(() => p.id));
 }
 
@@ -177,11 +182,11 @@ export function deleteTreeNode(id: string): Promise<boolean> {
   const ref = definitionRef(id);
   if (id.startsWith("flow:")) {
     return http
-      .get<JobFlow>(`/jobFlow/get/${ref}`)
+      .get<JobFlow>(`/jobFlow/get/${String(ref)}`)
       .then((flow) => http.post<number>("/jobFlow/update", { ...flow, status: "DELETE" }).then(() => true));
   }
   return http
-    .get<JobInfo>(`/jobInfo/get/${ref}`)
+    .get<JobInfo>(`/jobInfo/get/${String(ref)}`)
     .then((job) => http.post<JobInfo>("/jobInfo/update", { ...job, status: "DELETE" }).then(() => true));
 }
 
@@ -190,11 +195,11 @@ export function restoreTreeNode(id: string): Promise<void> {
   const ref = definitionRef(id);
   if (id.startsWith("flow:")) {
     return http
-      .get<JobFlow>(`/jobFlow/get/${ref}`)
+      .get<JobFlow>(`/jobFlow/get/${String(ref)}`)
       .then((flow) => http.post<number>("/jobFlow/update", { ...flow, status: "OFFLINE" }).then(() => undefined));
   }
   return http
-    .get<JobInfo>(`/jobInfo/get/${ref}`)
+    .get<JobInfo>(`/jobInfo/get/${String(ref)}`)
     .then((job) => http.post<JobInfo>("/jobInfo/update", { ...job, status: "OFFLINE" }).then(() => undefined));
 }
 
@@ -202,14 +207,14 @@ export function updateJobTags(id: string, tags: string[]): Promise<JobTreeNode> 
   if (USE_MOCK_DEFINITION_GROUPS) return http.post<JobTreeNode>("/jobTree/tags", { id, tags });
   const ref = definitionRef(id);
   return http
-    .get<JobFlow>(`/jobFlow/get/${ref}`)
+    .get<JobFlow>(`/jobFlow/get/${String(ref)}`)
     .then((flow) => http.post<number>("/jobFlow/update", { ...flow, tags }).then(() => ({ ...flowNode(flow), tags })));
 }
 
 // ---- JobInfo (backend-shaped task entity) ----
 
 export function getJobInfo(id: string | number): Promise<JobInfo> {
-  return http.get<JobInfo>(`/jobInfo/get/${definitionRef(id)}`);
+  return http.get<JobInfo>(`/jobInfo/get/${String(definitionRef(id))}`);
 }
 
 export function createJobInfo(data: JobInfo, groupId?: string): Promise<JobInfo> {
@@ -228,7 +233,7 @@ export function getJobInfosByIds(ids: number[]): Promise<JobInfo[]> {
 export function listJobsForFlow(flowId: string | number, signal?: AbortSignal): Promise<JobInfo[]> {
   return http.get<JobInfo[]>("/jobInfo/list", {
     params: { flowId: definitionRef(flowId) },
-    signal,
+    ...(signal === undefined ? {} : { signal }),
     suppressErrorToast: !!signal,
   });
 }

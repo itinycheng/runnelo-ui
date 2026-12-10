@@ -12,6 +12,7 @@ import type { JobRun } from "@/types/run";
 import { RunStatusTag } from "./RunStatusTag";
 import { formatDuration } from "./runStatus";
 import { formatRunTime, type RunTask } from "./runDetails";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 function TaskLog({ task }: { task: JobRun }) {
   const { t } = useTranslation();
@@ -25,7 +26,7 @@ function TaskLog({ task }: { task: JobRun }) {
     const content = log.data.content;
     return (
       <>
-        {log.isRefetchError && <Alert type="warning" showIcon message={t("runs.logLoadFailed")} />}
+        {log.isRefetchError && <Alert type="warning" showIcon title={t("runs.logLoadFailed")} />}
         {content ? (
           <pre className="run-detail-log" tabIndex={0} aria-label={t("runs.viewLog")}>
             {content}
@@ -66,7 +67,15 @@ function TaskMeta({ task, standalone }: { task: JobRun; standalone: boolean }) {
   return <Descriptions size="small" column={{ xs: 1, sm: 2, lg: 3, xl: 4, xxl: 4 }} items={items} />;
 }
 
-function TaskHeading({ task, onBack, backLabel }: { task: RunTask; onBack: () => void; backLabel?: string }) {
+function TaskHeading({
+  task,
+  onBack,
+  backLabel,
+}: {
+  task: RunTask;
+  onBack: () => void;
+  backLabel?: string | undefined;
+}) {
   const { t } = useTranslation();
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => titleRef.current?.focus({ preventScroll: true }), []);
@@ -85,7 +94,7 @@ function TaskHeading({ task, onBack, backLabel }: { task: RunTask; onBack: () =>
 }
 
 interface RunTaskDetailProps {
-  task?: JobRun;
+  task?: JobRun | undefined;
   summary?: RunTask;
   onBack?: () => void;
   backLabel?: string;
@@ -108,7 +117,7 @@ export function RunTaskDetail({ task, summary, onBack, backLabel }: RunTaskDetai
               {
                 key: "params",
                 label: t("runs.params"),
-                children: <pre className="run-detail-log">{task.params || "-"}</pre>,
+                children: <pre className="run-detail-log">{isNonEmptyString(task.params) ? task.params : "-"}</pre>,
               },
             ]}
           />

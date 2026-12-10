@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { render, screen } from "@testing-library/react";
 import type { Edge, Node } from "@xyflow/react";
 import { expect, it } from "vitest";
@@ -22,8 +23,8 @@ it("gives each mounted canvas its own grid pattern and arrow marker", () => {
 
   const [hiddenCanvas, activeCanvas] = screen.getAllByTestId("rf__wrapper");
   for (const selector of ["pattern[id]", "marker[id]"]) {
-    const hiddenId = hiddenCanvas.querySelector(selector)?.id;
-    const activeId = activeCanvas.querySelector(selector)?.id;
+    const hiddenId = requireDefined(hiddenCanvas).querySelector(selector)?.id;
+    const activeId = requireDefined(activeCanvas).querySelector(selector)?.id;
     expect(hiddenId).toBeTruthy();
     expect(activeId).toBeTruthy();
     expect(activeId).not.toBe(hiddenId);
@@ -41,12 +42,12 @@ it("rejects a second dependency between the same tasks regardless of the chosen 
   const edges = appendStatusEdge(horizontal, []);
   expect(edges).toEqual([expect.objectContaining(horizontal)]);
 
-  const saved = [{ id: edges[0].id, source: horizontal.source, target: horizontal.target }];
+  const saved = [{ id: requireDefined(edges[0]).id, source: horizontal.source, target: horizontal.target }];
   expect(appendStatusEdge(vertical, edges)).toBe(edges);
   expect(appendStatusEdge(vertical, saved)).toBe(saved);
 
-  const other = { ...saved[0], target: "another-task" };
+  const other = { ...requireDefined(saved[0]), target: "another-task" };
   const next = appendStatusEdge(horizontal, [other]);
   expect(next).toEqual([other, expect.objectContaining(horizontal)]);
-  expect(next[1].id).not.toBe(other.id);
+  expect(requireDefined(next[1]).id).not.toBe(other.id);
 });

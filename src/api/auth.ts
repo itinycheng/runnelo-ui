@@ -38,7 +38,7 @@ export function getLoginConfig(): Promise<{ authType: string; ssoLoginUrl?: stri
 /** Backend shape for GET /user/info; `name` is mapped to `username` for AuthUser. */
 interface UserInfoResponse {
   name: string;
-  roles: UserRoles | string[];
+  roles?: UserRoles | string[];
   status?: UserStatus;
   avatar?: string;
 }

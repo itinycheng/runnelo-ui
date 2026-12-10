@@ -12,11 +12,11 @@ describe("JsonTextArea", () => {
     expect(onChange).toHaveBeenLastCalledWith({ k: "v" });
   });
 
-  it("shows an error and does not emit on invalid JSON", () => {
+  it.each(["{bad}", "null", "[]", "42"])("shows an error and does not emit a non-object JSON value (%s)", (value) => {
     const onChange = vi.fn();
     render(<JsonTextArea value={{}} onChange={onChange} />);
     const ta = screen.getByRole("textbox");
-    fireEvent.change(ta, { target: { value: "{bad}" } });
+    fireEvent.change(ta, { target: { value } });
     fireEvent.blur(ta);
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText(/JSON/i)).toBeInTheDocument();

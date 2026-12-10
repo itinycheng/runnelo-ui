@@ -2,6 +2,7 @@ import { http, delay, type RequestHandler } from "msw";
 import { faker } from "@faker-js/faker";
 import type { QueryResult } from "@/types/query";
 import { ok } from "@/mocks/lib/response";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 function buildResult(sql: string): QueryResult {
   const elapsedMs = faker.number.int({ min: 30, max: 1800 });
@@ -31,7 +32,7 @@ function buildResult(sql: string): QueryResult {
     success: true,
     columns,
     rows,
-    log: `Query OK, ${rowCount} rows returned (${elapsedMs} ms)`,
+    log: `Query OK, ${String(rowCount)} rows returned (${String(elapsedMs)} ms)`,
     elapsedMs,
   };
 }
@@ -64,9 +65,9 @@ const TABLE_POOL = [
 ];
 
 export const queryHandlers: RequestHandler[] = [
-  http.get("/api/datasource/get/:id", async ({ params }) =>
+  http.get("/api/datasource/get/:id", ({ params }) =>
     ok({
-      id: String((params as { id: string }).id),
+      id: String(params["id"]),
       name: "mock-mysql",
       type: "MYSQL",
       params: { url: "jdbc:mysql://localhost/mock" },
@@ -90,7 +91,7 @@ export const queryHandlers: RequestHandler[] = [
   http.get("/api/query/databases", async ({ request }) => {
     const datasourceId = new URL(request.url).searchParams.get("datasourceId");
     await delay(250);
-    if (!datasourceId) return ok([]);
+    if (!isNonEmptyString(datasourceId)) return ok([]);
     const count = faker.number.int({ min: 2, max: DATABASE_POOL.length });
     return ok(faker.helpers.arrayElements(DATABASE_POOL, count).sort());
   }),
@@ -100,7 +101,7 @@ export const queryHandlers: RequestHandler[] = [
     const datasourceId = url.searchParams.get("datasourceId");
     const database = url.searchParams.get("database");
     await delay(300);
-    if (!datasourceId || !database) return ok([]);
+    if (!isNonEmptyString(datasourceId) || database == null || database === "") return ok([]);
     // Vary the set per database so expanding different databases feels real.
     const count = faker.number.int({ min: 6, max: TABLE_POOL.length });
     return ok(faker.helpers.arrayElements(TABLE_POOL, count).sort());

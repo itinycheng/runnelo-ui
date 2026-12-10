@@ -11,9 +11,9 @@ export interface AuthUser {
   username: string;
   roles: UserRoles;
   /** The backend supplied fixed legacy labels; only accessible workspace membership is known. */
-  legacyWorkspaceAccess?: boolean;
-  status?: UserStatus;
-  avatar?: string;
+  legacyWorkspaceAccess?: boolean | undefined;
+  status?: UserStatus | undefined;
+  avatar?: string | undefined;
 }
 
 export interface AuthState {

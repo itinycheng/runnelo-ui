@@ -1,10 +1,11 @@
 import { Button, Card, Empty, Flex, Spin, Table, Tag, Typography, type TableColumnsType } from "antd";
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
+import { ResponsiveContainer, PieChart, Pie, Tooltip, Legend } from "recharts";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { getFlowRuns } from "@/api/run";
 import type { FlowRun } from "@/types/run";
-import { JOB_FLOW_TYPES, type ExecutionStatus } from "@/constants/enums";
+import type { ExecutionStatus } from "@/constants/enums";
+import { isFlowType } from "@/pages/Runs/runStatus";
 import type { DashboardStats } from "@/api/dashboard";
 import { RunStatusTag } from "@/pages/Runs/RunStatusTag";
 import { formatDuration, FAILED_EXEC_STATUSES, RUNNING_EXEC_STATUSES } from "@/pages/Runs/runStatus";
@@ -101,26 +102,23 @@ export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
         className="dashboard-chart"
         style={{ position: "relative" }}
         role="img"
-        aria-label={`${t("dashboard.statusBreakdown")}: ${success} ${t("dashboard.successTasks")}, ${failed} ${t("dashboard.failedTasks")}, ${running} ${t("dashboard.runningTasks")}. ${rate}% ${t("dashboard.successRate")}.`}
+        aria-label={`${t("dashboard.statusBreakdown")}: ${String(success)} ${t("dashboard.successTasks")}, ${String(failed)} ${t("dashboard.failedTasks")}, ${String(running)} ${t("dashboard.runningTasks")}. ${String(rate)}% ${t("dashboard.successRate")}.`}
       >
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
-              data={data}
+              data={data.map((item) => ({ ...item, fill: item.color, cursor: item.status ? "pointer" : "default" }))}
               dataKey="value"
               nameKey="name"
               innerRadius="58%"
               outerRadius="80%"
               paddingAngle={2}
               stroke="var(--ant-color-bg-container)"
-              onClick={(d: { payload?: DonutSlice }) =>
-                d.payload?.status && navigate(`/runs?status=${d.payload.status}`)
-              }
-            >
-              {data.map((d) => (
-                <Cell key={d.name} fill={d.color} cursor={d.status ? "pointer" : "default"} />
-              ))}
-            </Pie>
+              onClick={(_, index) => {
+                const status = data[index]?.status;
+                if (status !== undefined && status !== "") void navigate(`/runs?status=${status}`);
+              }}
+            />
             <Tooltip {...chartTooltip} position={{ y: 0 }} />
             <Legend />
           </PieChart>
@@ -157,7 +155,7 @@ interface RunListCardProps {
   emptyText: string;
 }
 
-function DashboardRunTable({ items, status }: { items: FlowRun[]; status?: RunListCardStatus }) {
+function DashboardRunTable({ items, status }: { items: FlowRun[]; status?: RunListCardStatus | undefined }) {
   const { t } = useTranslation();
   const columns: TableColumnsType<FlowRun> = [
     {
@@ -168,7 +166,7 @@ function DashboardRunTable({ items, status }: { items: FlowRun[]; status?: RunLi
         <Flex align="center" gap={8}>
           {status && (
             <Tag style={{ margin: 0 }}>
-              {t(`enums.${JOB_FLOW_TYPES.includes(run.type as never) ? "JobFlowType" : "JobType"}.${run.type}`)}
+              {t(`enums.${isFlowType(run.type) ? "JobFlowType" : "JobType"}.${run.type}`)}
             </Tag>
           )}
           <Typography.Text ellipsis title={name}>
@@ -201,7 +199,7 @@ function DashboardRunTable({ items, status }: { items: FlowRun[]; status?: RunLi
       rowKey="id"
       columns={columns}
       dataSource={items}
-      scroll={status ? { x: status === "FAILURE" ? 415 : 325 } : undefined}
+      {...(status ? { scroll: { x: status === "FAILURE" ? 415 : 325 } } : {})}
     />
   );
 }

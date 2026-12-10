@@ -7,8 +7,8 @@ import { catalogOptions, resourceOptions, workerOptions, type NumOption } from "
 import { useRemoteOptions } from "./useRemoteOptions";
 
 interface SelectionProps {
-  value?: number[];
-  onChange?: (value: number[]) => void;
+  value?: number[] | undefined;
+  onChange?: ((value: number[]) => void) | undefined;
 }
 
 function useMultiSelectOptions<T>(
@@ -25,10 +25,24 @@ function useMultiSelectOptions<T>(
   };
 }
 
-function MultiSelect({ retry, ...props }: SelectionProps & ReturnType<typeof useMultiSelectOptions> & { id?: string }) {
+function MultiSelect({
+  retry,
+  id,
+  value,
+  onChange,
+  ...props
+}: SelectionProps & ReturnType<typeof useMultiSelectOptions> & { id?: string | undefined }) {
   return (
     <>
-      <Select {...props} mode="multiple" status={retry ? "error" : undefined} optionFilterProp="label" />
+      <Select
+        {...props}
+        {...(id === undefined ? {} : { id })}
+        {...(value === undefined ? {} : { value })}
+        {...(onChange === undefined ? {} : { onChange })}
+        mode="multiple"
+        {...(retry ? { status: "error" } : {})}
+        showSearch={{ optionFilterProp: "label" }}
+      />
       {retry && <PickerLoadError refetch={retry} />}
     </>
   );

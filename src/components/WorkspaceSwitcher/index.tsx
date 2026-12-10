@@ -28,13 +28,17 @@ export default function WorkspaceSwitcher({ breadcrumb = false }: WorkspaceSwitc
         style={{ width: 180 }}
         value={currentId ?? undefined}
         onChange={(id) => {
+          if (id === undefined) return;
           setCurrent(id);
           void loadUserInfo().catch(() => {
             // The request interceptor reports the failure.
           });
         }}
         prefix={<AppstoreOutlined style={{ color: "var(--ant-color-text-tertiary)" }} />}
-        options={workspaces.map((w) => ({ label: w.isDefault ? t("workspace.defaultName") : w.name, value: w.id }))}
+        options={workspaces.map((w) => ({
+          label: w.isDefault === true ? t("workspace.defaultName") : w.name,
+          value: w.id,
+        }))}
         data-testid="workspace-switcher"
       />
     </Flex>

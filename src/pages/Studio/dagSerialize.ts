@@ -1,30 +1,28 @@
 import type { Node, Edge } from "@xyflow/react";
 import type { FlowGraph, FlowNode, FlowEdge } from "@/types/flow";
-
-/** Serialize canvas state for the graph API adapter. */
-function nodeData(node: Node): Record<string, unknown> {
-  return (node.data ?? {}) as Record<string, unknown>;
-}
+import { EXECUTION_CONDITIONS, EXECUTION_STATUSES } from "@/constants/enums";
+import { isRecord } from "@/utils/isRecord";
 
 function str(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+/** Serialize canvas state for the graph API adapter. */
 export function serializeFlow(nodes: Node[], edges: Edge[]): FlowGraph {
   const flowNodes: FlowNode[] = nodes.map((n) => {
-    const data = nodeData(n);
+    const data = n.data;
     return {
       id: n.id,
-      jobId: typeof data.jobId === "number" ? data.jobId : undefined,
-      precondition: data.precondition as FlowNode["precondition"],
-      layoutId: str(data.layoutId) || undefined,
-      layoutType: str(data.layoutType) || undefined,
-      taskType: str(data.taskType),
-      label: str(data.label),
-      description: str(data.description) || undefined,
-      priority: str(data.priority) || undefined,
-      config: (data.config as Record<string, unknown> | undefined) || undefined,
-      subject: str(data.subject) || undefined,
+      jobId: typeof data["jobId"] === "number" ? data["jobId"] : undefined,
+      precondition: EXECUTION_CONDITIONS.find((condition) => condition === data["precondition"]),
+      layoutId: str(data["layoutId"]) || undefined,
+      layoutType: str(data["layoutType"]) || undefined,
+      taskType: str(data["taskType"]),
+      label: str(data["label"]),
+      description: str(data["description"]) || undefined,
+      priority: str(data["priority"]) || undefined,
+      config: isRecord(data["config"]) ? data["config"] : undefined,
+      subject: str(data["subject"]) || undefined,
       x: Math.round(n.position.x),
       y: Math.round(n.position.y),
     };
@@ -34,8 +32,8 @@ export function serializeFlow(nodes: Node[], edges: Edge[]): FlowGraph {
     id: e.id,
     source: e.source,
     target: e.target,
-    status: str((e.data as { status?: string } | undefined)?.status, "default"),
-    expectedStatus: e.data?.expectedStatus as FlowEdge["expectedStatus"],
+    status: str(e.data?.["status"], "default"),
+    expectedStatus: EXECUTION_STATUSES.find((status) => status === e.data?.["expectedStatus"]),
   }));
 
   return { nodes: flowNodes, edges: flowEdges };

@@ -3,7 +3,7 @@ import { reportAppError, subscribeToAppErrors } from "./errorFeedback";
 
 describe("errorFeedback", () => {
   it("normalizes the timestamp and delivers the notice to subscribers", () => {
-    const listener = vi.fn();
+    const listener = vi.fn<Parameters<typeof subscribeToAppErrors>[0]>();
     const unsubscribe = subscribeToAppErrors(listener);
 
     reportAppError({ key: "save", title: "Save failed", description: "Changes were preserved" });
@@ -12,9 +12,10 @@ describe("errorFeedback", () => {
       expect.objectContaining({
         key: "save",
         title: "Save failed",
-        occurredAt: expect.any(String),
       }),
     );
+
+    expect(listener.mock.calls[0]?.[0].occurredAt).toBeTypeOf("string");
 
     unsubscribe();
     reportAppError({ key: "delete", title: "Delete failed", description: "Try again" });

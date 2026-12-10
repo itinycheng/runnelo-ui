@@ -1,3 +1,4 @@
+import { requireDefined } from "@/test/requireDefined";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { findNodeById, useJobStore } from "./jobStore";
 import * as jobApi from "@/api/job";
@@ -39,7 +40,7 @@ describe("jobStore jobInfo actions", () => {
 
     const settings = await useJobStore.getState().loadJobFlow("job:19");
     expect(settings?.params).toEqual({ region: "west" });
-    await useJobStore.getState().saveJobFlow("job:19", { ...settings!, params: { region: "east" } });
+    await useJobStore.getState().saveJobFlow("job:19", { ...requireDefined(settings), params: { region: "east" } });
 
     expect(jobApi.updateJobInfo).toHaveBeenCalledWith({ ...task, params: { region: "east" } });
     expect(jobFlowApi.updateJobFlow).not.toHaveBeenCalled();
@@ -59,16 +60,16 @@ describe("jobStore jobInfo actions", () => {
     useJobStore.getState().openTaskDraft(draft, "g-1");
     const [tab] = useJobStore.getState().openTabs;
     expect(tab).toMatchObject({ initialTask: draft, node: { jobType: "SHELL", pid: "g-1" } });
-    expect(findNodeById(useJobStore.getState().treeData, tab.key)).toBeNull();
+    expect(findNodeById(useJobStore.getState().treeData, requireDefined(tab).key)).toBeNull();
 
-    await useJobStore.getState().saveJobInfo(tab.key, draft);
+    await useJobStore.getState().saveJobInfo(requireDefined(tab).key, draft);
     expect(jobApi.createJobInfo).toHaveBeenCalledExactlyOnceWith(draft, "g-1");
-    const node = findNodeById(useJobStore.getState().treeData, "job:9")!;
+    const node = requireDefined(findNodeById(useJobStore.getState().treeData, "job:9"));
     expect(node).toMatchObject({ pid: "g-1", refId: 9, jobType: "SHELL" });
     await useJobStore.getState().selectNode(node);
     expect(useJobStore.getState().openTabs).toHaveLength(1);
-    expect(useJobStore.getState().activeTabKey).toBe(tab.key);
-    await useJobStore.getState().saveJobInfo(tab.key, saved);
+    expect(useJobStore.getState().activeTabKey).toBe(requireDefined(tab).key);
+    await useJobStore.getState().saveJobInfo(requireDefined(tab).key, saved);
     expect(jobApi.updateJobInfo).toHaveBeenCalledExactlyOnceWith(saved);
   });
 });

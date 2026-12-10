@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import Loading from "@/components/Loading";
 import RunList from "./RunList";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 const RunDetail = lazy(() => import("./RunDetail"));
 
@@ -15,7 +16,7 @@ export default function RunsPage() {
       <div hidden={runId != null}>
         <RunList key={search} active={runId == null} />
       </div>
-      {runId && (
+      {isNonEmptyString(runId) && (
         <Suspense fallback={<Loading />}>
           <RunDetail key={runId} runId={runId} backTo={{ pathname: "/runs", search }} />
         </Suspense>

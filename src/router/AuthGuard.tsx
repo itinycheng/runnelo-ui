@@ -8,6 +8,7 @@ import Loading from "@/components/Loading";
 import { hasPermission } from "@/utils/permission";
 import type { Permission } from "@/constants/enums";
 import { getRoutePermission } from "./routes";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export interface AuthGuardProps {
   children: React.ReactNode;
@@ -27,7 +28,7 @@ export default function AuthGuard({ children, requiredPermission }: AuthGuardPro
   const [failedAttempt, setFailedAttempt] = useState<number>();
 
   useEffect(() => {
-    if (!token || isAuthenticated) return;
+    if (!isNonEmptyString(token) || isAuthenticated) return;
     let active = true;
     void restoreSession().catch(() => {
       if (active) setFailedAttempt(attempt);
@@ -37,7 +38,7 @@ export default function AuthGuard({ children, requiredPermission }: AuthGuardPro
     };
   }, [attempt, isAuthenticated, restoreSession, token]);
 
-  if (!token) {
+  if (!isNonEmptyString(token)) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
   if (!isAuthenticated) {
@@ -45,7 +46,15 @@ export default function AuthGuard({ children, requiredPermission }: AuthGuardPro
       <Result
         status="error"
         title={t("login.sessionRestoreFailed")}
-        extra={<Button onClick={() => setAttempt(attempt + 1)}>{t("common.retry")}</Button>}
+        extra={
+          <Button
+            onClick={() => {
+              setAttempt(attempt + 1);
+            }}
+          >
+            {t("common.retry")}
+          </Button>
+        }
       />
     ) : (
       <Loading fullPage />

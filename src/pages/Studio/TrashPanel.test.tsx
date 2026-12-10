@@ -30,7 +30,9 @@ describe("TrashPanel", () => {
 
     expect(await screen.findByText("Daily labels")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Restore" }));
-    await waitFor(() => expect(restoreTreeNode).toHaveBeenCalledWith("job:19"));
+    await waitFor(() => {
+      expect(restoreTreeNode).toHaveBeenCalledWith("job:19");
+    });
     await waitFor(() => expect(screen.queryByText("Daily labels")).not.toBeInTheDocument());
   });
 
