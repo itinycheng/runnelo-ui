@@ -37,7 +37,7 @@ vi.mock("@/api/run", () => ({
 }));
 
 vi.mock("@/api/picker", () => ({
-  listWorkers: vi.fn().mockResolvedValue([{ id: 1, name: "w", ip: "10.0.0.1", port: "80", status: "ACTIVE" }]),
+  listWorkers: vi.fn().mockResolvedValue([{ id: 1, name: "w", ip: "10.0.0.1", port: "80", role: "ACTIVE" }]),
   listDatasources: vi.fn().mockResolvedValue([{ id: 1, name: "ds", type: "MYSQL", params: { url: "" } }]),
   listCatalogs: vi.fn().mockResolvedValue([]),
   listResourceFiles: vi.fn().mockResolvedValue([]),

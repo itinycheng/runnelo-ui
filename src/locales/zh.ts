@@ -891,6 +891,7 @@ const zh = {
     runNeedsPlacement: "请先保存任务，并将它保存到工作流中。",
     runNeedsOnline: "请先上线工作流，再运行此任务。",
     runPermission: "缺少运行任务或保存改动的权限。",
+    invalidTaskConfig: "任务配置包含无效值，请检查任务属性后重试。",
     saveBeforeRunFailed: "保存任务失败，未提交运行。",
     runFailed: "无法确认运行是否提交成功，请先查看运行记录再重试。",
     runSubmitted: "已提交运行，记录出现后可点击查看日志。",

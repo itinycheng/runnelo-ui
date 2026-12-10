@@ -3,12 +3,13 @@ export interface PickerIdentity {
   name: string;
 }
 
-function hasPickerIdentity(option: unknown): option is PickerIdentity {
+export function hasPickerIdentity(option: unknown): option is PickerIdentity {
   return (
     option != null &&
     typeof option === "object" &&
     "id" in option &&
     typeof option.id === "number" &&
+    Number.isFinite(option.id) &&
     "name" in option &&
     typeof option.name === "string"
   );

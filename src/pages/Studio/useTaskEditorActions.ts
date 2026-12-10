@@ -10,6 +10,7 @@ import { useAuthPermissions } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { hasPermission } from "@/utils/permission";
 import type { JobInfo } from "@/types/entities";
+import { isValidTaskConfig } from "./tasks/validateTaskConfig";
 import { taskFingerprint, taskPayload } from "./taskPayload";
 import type { useSharedTaskDraft } from "./useSharedTaskDraft";
 
@@ -41,14 +42,17 @@ function useTaskActionPermissions(shared: TaskActionsOptions["shared"], canvas?:
   } as const;
 }
 
-async function validateTask(form: FormInstance<JobInfo>, onInvalid: () => void) {
+async function readValidatedTask(form: FormInstance<JobInfo>, onInvalid: () => void, onInvalidConfig: () => void) {
   try {
     await form.validateFields();
-    return true;
   } catch {
     onInvalid();
-    return false;
+    return null;
   }
+  const values = readAllFormValues(form);
+  if (isValidTaskConfig(values.type, values.config)) return taskPayload(values);
+  onInvalidConfig();
+  return null;
 }
 
 export function useTaskEditorActions({ form, shared, saveTask, canvas, messageApi, onInvalid }: TaskActionsOptions) {
@@ -93,8 +97,9 @@ export function useTaskEditorActions({ form, shared, saveTask, canvas, messageAp
   };
 
   const perform = async (action: Action, dirty: boolean) => {
-    if ((dirty && !(await validateTask(form, onInvalid))) || !inWorkspace()) return false;
-    const submitted = getSnapshot();
+    const onInvalidConfig = () => void messageApi.error(t("taskEditor.invalidTaskConfig"));
+    const submitted = dirty ? await readValidatedTask(form, onInvalid, onInvalidConfig) : getSnapshot();
+    if (submitted === null || !inWorkspace()) return false;
     if (action === "run") return run(submitted, dirty).then(() => false);
     const saved = await persist(submitted, action);
     return saved?.id != null && inWorkspace() && taskFingerprint(getSnapshot()) === taskFingerprint(submitted);

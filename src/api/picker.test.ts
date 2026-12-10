@@ -70,6 +70,10 @@ describe("picker API + mocks", () => {
     ["/datasource/list", listDatasources, { records: [] }],
     ["/catalog/list", listCatalogs, [null]],
     ["/resource/list", listResourceFiles, [{ name: "missing-id.jar" }]],
+    ["/worker/list", listWorkers, [{ id: 1, name: "worker", ip: "127.0.0.1" }]],
+    ["/datasource/list", listDatasources, [{ id: 1, name: "data", type: "POSTGRES" }]],
+    ["/catalog/list", listCatalogs, [{ id: 1, name: "catalog", type: false }]],
+    ["/resource/list", listResourceFiles, [{ id: 1, name: "job.jar", type: 1 }]],
     ["/jobFlow/idNameMapList", listFlows, { 1: "Nightly workflow" }],
   ] as const)("%s rejects invalid options", async (path, load, payload) => {
     server.use(http.get(`/api${path}`, () => ok(payload)));

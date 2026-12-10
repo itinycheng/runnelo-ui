@@ -1,3 +1,4 @@
+import { isRecord } from "@/utils/isRecord";
 import type { JobInfo } from "@/types/entities";
 import { TASK_RETRY_DEFAULTS } from "./JobForm.typeChange";
 import { getTaskTypeDef } from "./tasks/registry";
@@ -36,11 +37,11 @@ export function taskPayload(task: JobInfo): JobInfo {
 }
 
 function sortObjectKeys(_key: string, value: unknown) {
-  if (value == null || typeof value !== "object" || Array.isArray(value)) return value;
+  if (!isRecord(value)) return value;
   return Object.fromEntries(
     Object.keys(value)
       .sort()
-      .map((key) => [key, (value as Record<string, unknown>)[key]]),
+      .map((key) => [key, value[key]]),
   );
 }
 

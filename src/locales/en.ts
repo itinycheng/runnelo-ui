@@ -896,6 +896,7 @@ const en = {
     runNeedsPlacement: "Save the task and its workflow placement before running.",
     runNeedsOnline: "Bring the workflow online before running this task.",
     runPermission: "Missing permission to run this task or save its changes.",
+    invalidTaskConfig: "The task configuration contains invalid values. Review the task properties and try again.",
     saveBeforeRunFailed: "Could not save the task. Run was not submitted.",
     runFailed: "Could not confirm the run submission. Check Run History before retrying.",
     runSubmitted: "Run submitted. Select a record to view its logs when available.",
