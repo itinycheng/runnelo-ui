@@ -8,6 +8,7 @@ import Loading from "@/components/Loading";
 import { hasPermission } from "@/utils/permission";
 import type { Permission } from "@/constants/enums";
 import { getRoutePermission } from "./routes";
+import { DASHBOARD_PATH, FORBIDDEN_PATH, LOGIN_PATH, NO_WORKSPACE_PATH } from "./paths";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export interface AuthGuardProps {
@@ -39,7 +40,7 @@ export default function AuthGuard({ children, requiredPermission }: AuthGuardPro
   }, [attempt, isAuthenticated, restoreSession, token]);
 
   if (!isNonEmptyString(token)) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to={LOGIN_PATH} state={{ from: location }} replace />;
   }
   if (!isAuthenticated) {
     return failedAttempt === attempt ? (
@@ -61,14 +62,14 @@ export default function AuthGuard({ children, requiredPermission }: AuthGuardPro
     );
   }
 
-  if (location.pathname === "/no-workspace") {
-    return workspaceId == null ? <>{children}</> : <Navigate to="/dashboard" replace />;
+  if (location.pathname === NO_WORKSPACE_PATH) {
+    return workspaceId == null ? <>{children}</> : <Navigate to={DASHBOARD_PATH} replace />;
   }
-  if (workspaceId == null) return <Navigate to="/no-workspace" replace />;
+  if (workspaceId == null) return <Navigate to={NO_WORKSPACE_PATH} replace />;
 
   const permission = requiredPermission ?? getRoutePermission(location.pathname);
   if (permission && !hasPermission(effectivePermissions, permission)) {
-    return <Navigate to="/403" replace />;
+    return <Navigate to={FORBIDDEN_PATH} replace />;
   }
 
   return <>{children}</>;

@@ -1,7 +1,19 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import AuthGuard from "./AuthGuard";
-import { ADMIN_PATH, adminPath, adminRoutes, type AdminRouteSegment } from "./routes";
+import { adminPath, adminRoutes, type AdminRouteSegment } from "./routes";
+import {
+  ADMIN_PATH,
+  AUDIT_LOGS_PATH,
+  DASHBOARD_PATH,
+  FORBIDDEN_PATH,
+  LOGIN_PATH,
+  MONITOR_PATH,
+  NO_WORKSPACE_PATH,
+  QUERY_PATH,
+  RUNS_PATH,
+  STUDIO_PATH,
+} from "./paths";
 import MainLayout from "../layouts/MainLayout";
 import Loading from "@/components/Loading";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
@@ -37,16 +49,16 @@ export default function AppRouter() {
     <Suspense fallback={<Loading fullPage />}>
       <Routes>
         {/* Public routes */}
-        <Route path="/login" element={<Login />} />
+        <Route path={LOGIN_PATH} element={<Login />} />
         <Route
-          path="/no-workspace"
+          path={NO_WORKSPACE_PATH}
           element={
             <AuthGuard>
               <NoWorkspace />
             </AuthGuard>
           }
         />
-        <Route path="/403" element={<Forbidden />} />
+        <Route path={FORBIDDEN_PATH} element={<Forbidden />} />
         {USE_MOCK_DEFINITION_GROUPS && <Route path="/share-preview/:kind/:id" element={<ShareCardPage />} />}
 
         {/* Protected routes with layout */}
@@ -57,12 +69,10 @@ export default function AppRouter() {
             </AuthGuard>
           }
         >
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/studio" element={<StudioPage />} />
-          <Route path="/jobs" element={<Navigate to="/studio" replace />} />
-          <Route path="/workflow" element={<Navigate to="/studio" replace />} />
-          <Route path="/query" element={<QueryConsole />} />
+          <Route index element={<Navigate to={DASHBOARD_PATH} replace />} />
+          <Route path={DASHBOARD_PATH} element={<Dashboard />} />
+          <Route path={STUDIO_PATH} element={<StudioPage />} />
+          <Route path={QUERY_PATH} element={<QueryConsole />} />
           <Route path={ADMIN_PATH} element={<AdminPage />}>
             <Route index element={<Navigate to={adminPath("overview")} replace />} />
             {adminRoutes.map(({ segment }) => {
@@ -70,9 +80,9 @@ export default function AppRouter() {
               return <Route key={segment} path={segment} element={<Page />} />;
             })}
           </Route>
-          <Route path="/audit-logs" element={<AuditLogList />} />
-          <Route path="/runs/:runId?" element={<RunsPage />} />
-          <Route path="/monitor" element={<Navigate to={adminPath("alert-rules")} replace />} />
+          <Route path={AUDIT_LOGS_PATH} element={<AuditLogList />} />
+          <Route path={`${RUNS_PATH}/:runId?`} element={<RunsPage />} />
+          <Route path={MONITOR_PATH} element={<Navigate to={adminPath("alert-rules")} replace />} />
         </Route>
 
         {/* 404 catch-all */}

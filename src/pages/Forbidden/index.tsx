@@ -1,6 +1,7 @@
 import { Button, Result } from "antd";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { DASHBOARD_PATH } from "@/router/paths";
 
 export default function Forbidden() {
   const navigate = useNavigate();
@@ -12,7 +13,7 @@ export default function Forbidden() {
       title="403"
       subTitle={t("forbidden.subtitle")}
       extra={
-        <Button type="primary" onClick={() => navigate("/dashboard")}>
+        <Button type="primary" onClick={() => navigate(DASHBOARD_PATH)}>
           {t("forbidden.backHome")}
         </Button>
       }

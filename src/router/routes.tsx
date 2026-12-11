@@ -12,8 +12,7 @@ import {
   ToolOutlined,
 } from "@ant-design/icons";
 import type { Permission } from "@/constants/enums";
-
-export const ADMIN_PATH = "/admin";
+import { ADMIN_PATH, AUDIT_LOGS_PATH, DASHBOARD_PATH, MONITOR_PATH, QUERY_PATH, RUNS_PATH, STUDIO_PATH } from "./paths";
 
 // Ordered as shown in Admin navigation.
 export const adminRoutes = [
@@ -90,15 +89,13 @@ export interface RouteConfig {
  * sub-page (e.g. `/admin/users`) always wins over the parent fallback.
  */
 export const routeConfigs: RouteConfig[] = [
-  { path: "/dashboard", permission: "WORKSPACE_VIEW" },
-  { path: "/audit-logs", permission: "WORKSPACE_VIEW" },
+  { path: DASHBOARD_PATH, permission: "WORKSPACE_VIEW" },
+  { path: AUDIT_LOGS_PATH, permission: "WORKSPACE_VIEW" },
 
-  { path: "/studio", permission: "TASK_VIEW" },
-  { path: "/jobs", permission: "TASK_VIEW" },
-  { path: "/workflow", permission: "TASK_VIEW" },
-  { path: "/query", permission: "TASK_VIEW" },
-  { path: "/runs", permission: "TASK_VIEW" },
-  { path: "/monitor", permission: "TASK_VIEW" },
+  { path: STUDIO_PATH, permission: "TASK_VIEW" },
+  { path: QUERY_PATH, permission: "TASK_VIEW" },
+  { path: RUNS_PATH, permission: "TASK_VIEW" },
+  { path: MONITOR_PATH, permission: "TASK_VIEW" },
 
   ...adminRoutes.map(({ segment, permission }) => ({ path: adminPath(segment), permission })),
   { path: ADMIN_PATH, permission: "WORKSPACE_VIEW" },

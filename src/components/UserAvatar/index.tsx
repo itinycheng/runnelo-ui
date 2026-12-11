@@ -7,6 +7,7 @@ import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { compactMenuTheme } from "@/theme";
 import { enumColor } from "@/utils/statusColor";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { LOGIN_PATH } from "@/router/paths";
 
 export default function UserAvatar() {
   const user = useAuthStore((s) => s.user);
@@ -21,7 +22,7 @@ export default function UserAvatar() {
   const handleLogout = async () => {
     const redirectUrl = await logout();
     if (isNonEmptyString(redirectUrl)) window.location.assign(redirectUrl);
-    else void navigate("/login");
+    else void navigate(LOGIN_PATH);
   };
   const globalRole = user.roles.global;
   const workspaceRole = currentWorkspaceId != null ? user.roles.workspaces?.[currentWorkspaceId] : undefined;

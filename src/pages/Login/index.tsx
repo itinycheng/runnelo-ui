@@ -11,6 +11,7 @@ import { localLoginErrorMessage } from "./loginError";
 import LoginBackground from "./LoginBackground";
 import { loginCardStyle, loginPageStyle } from "./Login.styles";
 import { EnvironmentHeader, EnvironmentWatermark } from "@/components/EnvironmentIdentity";
+import { LOGIN_PATH } from "@/router/paths";
 
 interface LoginFormValues {
   username: string;
@@ -125,7 +126,7 @@ function useLoginBootstrap() {
         .then(() => {
           void navigate(consumeReturnTo(), { replace: true });
         })
-        .catch(() => void navigate("/login?ssoFailed=1", { replace: true }))
+        .catch(() => void navigate(`${LOGIN_PATH}?ssoFailed=1`, { replace: true }))
         .finally(() => {
           setLoading(false);
         });

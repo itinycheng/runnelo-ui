@@ -17,8 +17,6 @@ describe("getRoutePermission", () => {
     expect(getRoutePermission("/audit-logs")).toBe("WORKSPACE_VIEW");
     expect(getRoutePermission("/studio")).toBe("TASK_VIEW");
     expect(getRoutePermission("/studio/list")).toBe("TASK_VIEW");
-    expect(getRoutePermission("/jobs")).toBe("TASK_VIEW");
-    expect(getRoutePermission("/workflow")).toBe("TASK_VIEW");
     expect(getRoutePermission("/query")).toBe("TASK_VIEW");
     expect(getRoutePermission("/RUNS/run-1")).toBe("TASK_VIEW");
     expect(getRoutePermission("/monitor")).toBe("TASK_VIEW");
@@ -27,5 +25,8 @@ describe("getRoutePermission", () => {
   it("returns undefined for unmapped paths", () => {
     expect(getRoutePermission("/unknown")).toBeUndefined();
     expect(getRoutePermission("/")).toBeUndefined();
+    // Legacy redirect aliases were removed; the canonical paths live under /studio.
+    expect(getRoutePermission("/jobs")).toBeUndefined();
+    expect(getRoutePermission("/workflow")).toBeUndefined();
   });
 });

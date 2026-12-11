@@ -27,7 +27,8 @@ import {
 } from "@/constants/layout";
 import { useAuthPermissions } from "@/stores/authStore";
 import { hasPermission } from "@/utils/permission";
-import { ADMIN_PATH, adminPath, adminRoutes, getRoutePermission } from "@/router/routes";
+import { adminPath, adminRoutes, getRoutePermission } from "@/router/routes";
+import { ADMIN_PATH, DASHBOARD_PATH, QUERY_PATH, ROOT_PATH, RUNS_PATH, STUDIO_PATH } from "@/router/paths";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { useDarkPreview } from "@/app/useDarkPreview";
 import { APP_HEADER_HEIGHT, appLayoutTokens, appPalette } from "@/theme";
@@ -100,11 +101,11 @@ function buildAdminMenuItem({ segment, labelKey, Icon }: (typeof adminRoutes)[nu
 
 function buildLayoutRoutes(t: TFunc): LayoutRoute {
   return {
-    path: "/",
+    path: ROOT_PATH,
     routes: [
-      { path: "/dashboard", name: t("menu.dashboard"), icon: <DashboardOutlined /> },
-      { path: "/studio", name: t("menu.studio"), icon: <PartitionOutlined /> },
-      { path: "/runs", name: t("menu.runs"), icon: <HistoryOutlined /> },
+      { path: DASHBOARD_PATH, name: t("menu.dashboard"), icon: <DashboardOutlined /> },
+      { path: STUDIO_PATH, name: t("menu.studio"), icon: <PartitionOutlined /> },
+      { path: RUNS_PATH, name: t("menu.runs"), icon: <HistoryOutlined /> },
       {
         path: ADMIN_PATH,
         name: t("menu.admin"),
@@ -228,10 +229,10 @@ function layoutContentStyle(isDashboard: boolean): React.CSSProperties {
 export default function MainLayout() {
   const location = useLocation();
   const { t, i18n } = useTranslation();
-  const isAdminPage = useMatch("/admin/*") != null;
+  const isAdminPage = useMatch(`${ADMIN_PATH}/*`) != null;
   // The workbench surfaces manage padding and scrolling inside their own regions.
-  const isFullBleed = ["/studio", "/query"].some((path) => location.pathname.toLowerCase().startsWith(path));
-  const isDashboard = location.pathname === "/dashboard" || location.pathname === "/";
+  const isFullBleed = [STUDIO_PATH, QUERY_PATH].some((path) => location.pathname.toLowerCase().startsWith(path));
+  const isDashboard = location.pathname === DASHBOARD_PATH || location.pathname === ROOT_PATH;
   const title = t("app.title", { appName: APP.name });
 
   const effectivePermissions = useAuthPermissions();
