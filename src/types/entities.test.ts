@@ -1,7 +1,9 @@
+import { describe, expect, it } from "vitest";
+
 import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect } from "vitest";
+
 import type { JobInfo } from "./entities";
-import type { FlinkJob, SqlJob, DependentJob } from "./task";
+import type { DependentJob, FlinkJob, SqlJob } from "./task";
 
 describe("backend entity types compile with representative values", () => {
   it("builds a FLINK_SQL JobInfo", () => {

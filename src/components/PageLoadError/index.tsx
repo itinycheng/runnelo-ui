@@ -1,5 +1,5 @@
-import { Button, Flex, Typography } from "antd";
 import { CloseCircleOutlined } from "@ant-design/icons";
+import { Button, Flex, Typography } from "antd";
 
 interface PageLoadErrorProps {
   title: string;

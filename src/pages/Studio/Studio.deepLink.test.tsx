@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { getJobInfo } from "@/api/job";
 import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+
 import StudioPage from "./index";
 
 vi.mock("@/api/job", () => ({ getJobInfo: vi.fn() }));

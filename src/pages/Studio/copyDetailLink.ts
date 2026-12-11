@@ -1,6 +1,8 @@
-import type { TFunction } from "i18next";
 import type { MessageInstance } from "antd/es/message/interface";
+import type { TFunction } from "i18next";
+
 import type { JobTreeNode } from "@/types/job";
+
 import { studioDefinitionUrl } from "./definitionLink";
 
 export async function copyDetailLink(

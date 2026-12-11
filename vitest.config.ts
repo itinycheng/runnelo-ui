@@ -1,6 +1,8 @@
-import path from "node:path";
 import { availableParallelism } from "node:os";
+import path from "node:path";
+
 import { defineConfig, mergeConfig } from "vitest/config";
+
 import { readApiEnvironment, sharedViteOptions } from "./vite.shared";
 
 export default defineConfig(({ mode }) => {

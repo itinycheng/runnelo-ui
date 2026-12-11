@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import { getTaskIcon, TASK_ICON_REGISTRY } from "./index";
 
 describe("TaskIcon registry (backend JobType keys)", () => {

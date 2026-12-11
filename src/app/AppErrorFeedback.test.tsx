@@ -2,7 +2,9 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "antd";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import i18n from "@/i18n";
+
 import { AppErrorFeedbackHost } from "./AppErrorFeedback";
 import { reportAppError } from "./errorFeedback";
 

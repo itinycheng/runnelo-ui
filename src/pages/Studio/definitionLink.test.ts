@@ -1,7 +1,9 @@
-import { requireDefined } from "@/test/requireDefined";
 import { describe, expect, it, vi } from "vitest";
+
 import { getJobInfo } from "@/api/job";
 import { getJobFlow } from "@/api/jobFlow";
+import { requireDefined } from "@/test/requireDefined";
+
 import {
   parseDefinitionLink,
   resolveDefinitionLink,

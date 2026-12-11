@@ -1,11 +1,12 @@
 import { create } from "zustand";
-import type { Workspace } from "@/types/workspace";
+
+import { queryKeys } from "@/api/queryKeys";
 import { getAllWorkspaces } from "@/api/workspace";
-import { STORAGE_KEYS } from "@/constants/storage";
 import { queryClient } from "@/app/queryClient";
+import { STORAGE_KEYS } from "@/constants/storage";
 import { useJobStore } from "@/stores/jobStore";
 import { useTaskDraftStore } from "@/stores/taskDraftStore";
-import { queryKeys } from "@/api/queryKeys";
+import type { Workspace } from "@/types/workspace";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 interface WorkspaceState {

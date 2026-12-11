@@ -1,5 +1,6 @@
-import type { JobInfo } from "@/types/entities";
 import { JOB_TYPE_CLASSIFICATION, type JobType } from "@/constants/enums";
+import type { JobInfo } from "@/types/entities";
+
 import { TASK_RETRY_DEFAULTS } from "./JobForm.typeChange";
 
 export function newTaskDraft(name: string, type: JobType, flowId?: number): JobInfo {

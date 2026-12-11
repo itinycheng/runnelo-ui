@@ -1,16 +1,17 @@
-import type { SysConfigQuery } from "@/api/admin";
-import { useMemo, useRef, useState } from "react";
-import { Button, Form, Input, Modal, Select, Tag, message, type FormInstance } from "antd";
 import { ClearOutlined, DeleteOutlined, EditOutlined, PlusOutlined, SettingOutlined } from "@ant-design/icons";
-import { ProTable, type ActionType, type ProColumns } from "@ant-design/pro-components";
-import { useTranslation } from "react-i18next";
+import { type ActionType, type ProColumns, ProTable } from "@ant-design/pro-components";
+import { Button, Form, type FormInstance, Input, message, Modal, Select, Tag } from "antd";
 import type { TFunction } from "i18next";
-import type { SysConfig } from "@/types/admin";
+import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import type { SysConfigQuery } from "@/api/admin";
 import { createSysConfig, deleteSysConfig, getSysConfigs, purgeSysConfig, updateSysConfig } from "@/api/admin";
+import { useInvalidateWorkspaceList } from "@/app/useWorkspacePageQuery";
 import RowActions from "@/components/RowActions";
 import { enumOptions } from "@/constants/enums";
 import { useAuthPermissions } from "@/stores/authStore";
-import { useInvalidateWorkspaceList } from "@/app/useWorkspacePageQuery";
+import type { SysConfig } from "@/types/admin";
 import { hasPermission } from "@/utils/permission";
 import { enumColor, statusColor } from "@/utils/statusColor";
 

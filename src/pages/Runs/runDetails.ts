@@ -1,7 +1,9 @@
 import dayjs from "dayjs";
+
 import type { FlowRunDetail, JobRun } from "@/types/run";
-import { isFlowType } from "./runStatus";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+import { isFlowType } from "./runStatus";
 
 export function isSingleTaskRun(run: FlowRunDetail): boolean {
   // The legacy API also wraps standalone tasks in a one-vertex job list.

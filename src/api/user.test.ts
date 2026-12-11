@@ -1,7 +1,9 @@
-import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import { adminHandlers } from "@/mocks/handlers/admin";
+import { requireDefined } from "@/test/requireDefined";
+
 import { getUsers } from "./admin";
 
 const server = setupServer(...adminHandlers);

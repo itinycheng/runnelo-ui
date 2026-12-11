@@ -1,24 +1,25 @@
-import type { MenuProps } from "antd";
 import {
-  PlusOutlined,
-  PlayCircleOutlined,
-  DeleteOutlined,
-  CopyOutlined,
-  TagsOutlined,
-  CloudUploadOutlined,
-  CloudDownloadOutlined,
   ClockCircleOutlined,
-  PauseCircleOutlined,
+  CloudDownloadOutlined,
+  CloudUploadOutlined,
+  CopyOutlined,
+  DeleteOutlined,
   EditOutlined,
+  EyeOutlined,
   FolderAddOutlined,
   LinkOutlined,
-  EyeOutlined,
+  PauseCircleOutlined,
+  PlayCircleOutlined,
+  PlusOutlined,
+  TagsOutlined,
 } from "@ant-design/icons";
+import type { MenuProps } from "antd";
 import type { TFunction } from "i18next";
-import type { JobTreeNode } from "@/types/job";
 import type { MouseEvent } from "react";
+
 import { LEGACY_DEFINITIONS_ROOT_ID } from "@/api/job";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
+import type { JobTreeNode } from "@/types/job";
 
 type MenuItem = Required<MenuProps>["items"][number];
 

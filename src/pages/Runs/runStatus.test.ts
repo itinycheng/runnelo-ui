@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import { EXECUTION_STATUSES } from "@/constants/enums";
-import { execStatusSemantic, getExecStatusColor, execIsRunning } from "./runStatus";
+
+import { execIsRunning, execStatusSemantic, getExecStatusColor } from "./runStatus";
 
 describe("execStatus mapping", () => {
   it("maps every ExecutionStatus to a semantic + color", () => {

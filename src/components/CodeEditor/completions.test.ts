@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { basicCompletionsFor, mergeCompletions } from "./completions";
 
 describe("CodeEditor completions", () => {

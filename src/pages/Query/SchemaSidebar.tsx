@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import type { Key } from "react";
-import { useTranslation } from "react-i18next";
-import { Button, Empty, Flex, Input, Select, Spin, Tree, type TreeDataNode } from "antd";
 import { DatabaseOutlined, MenuFoldOutlined, SearchOutlined, TableOutlined } from "@ant-design/icons";
+import { Button, Empty, Flex, Input, Select, Spin, Tree, type TreeDataNode } from "antd";
+import type { Key } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import { getDatabases, getTables } from "@/api/query";
 import { SIDEBAR_HEADER_HEIGHT, SIDEBAR_PADDING } from "@/constants/layout";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";

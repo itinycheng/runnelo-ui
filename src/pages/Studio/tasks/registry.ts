@@ -1,6 +1,8 @@
 import type React from "react";
+
 import type { JobType } from "@/constants/enums";
 import { JOB_TYPES } from "@/constants/enums";
+
 import {
   ConditionConfigFields,
   DependentConfigFields,

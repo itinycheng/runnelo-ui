@@ -1,5 +1,6 @@
-import { Button, Drawer, Flex, Form, Input, Select, type FormInstance } from "antd";
+import { Button, Drawer, Flex, Form, type FormInstance, Input, Select } from "antd";
 import { useTranslation } from "react-i18next";
+
 import { KeyValueEditor } from "@/components/form";
 import { DB_TYPES, enumOptions } from "@/constants/enums";
 

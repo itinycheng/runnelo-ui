@@ -1,18 +1,20 @@
-import { Button, Card, Empty, Flex, Spin, Table, Tag, Typography, type TableColumnsType } from "antd";
-import { ResponsiveContainer, PieChart, Pie, Tooltip, Legend } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import { Button, Card, Empty, Flex, Spin, Table, type TableColumnsType, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
+import { Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+
+import type { DashboardStats } from "@/api/dashboard";
+import { queryKeys } from "@/api/queryKeys";
 import { getFlowRuns } from "@/api/run";
-import type { FlowRun } from "@/types/run";
 import type { ExecutionStatus } from "@/constants/enums";
 import { isFlowType } from "@/pages/Runs/runStatus";
-import type { DashboardStats } from "@/api/dashboard";
+import { FAILED_EXEC_STATUSES, formatDuration, RUNNING_EXEC_STATUSES } from "@/pages/Runs/runStatus";
 import { RunStatusTag } from "@/pages/Runs/RunStatusTag";
-import { formatDuration, FAILED_EXEC_STATUSES, RUNNING_EXEC_STATUSES } from "@/pages/Runs/runStatus";
-import { useQuery } from "@tanstack/react-query";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { queryKeys } from "@/api/queryKeys";
+import type { FlowRun } from "@/types/run";
 import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
+
 import { chartTooltip } from "./chartTooltip";
 
 function CardHeader({

@@ -1,12 +1,14 @@
-import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { http } from "msw";
 import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
 import { pickerHandlers } from "@/mocks/handlers/picker";
 import { resourceHandlers } from "@/mocks/handlers/resource";
-import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
 import { ok } from "@/mocks/lib/response";
-import { listWorkers, listDatasources, listCatalogs, listResourceFiles, listFlows } from "./picker";
+import { requireDefined } from "@/test/requireDefined";
+
+import { listCatalogs, listDatasources, listFlows, listResourceFiles, listWorkers } from "./picker";
 
 // `/resource/list` is served by the unified resource mock; register both.
 const server = setupServer(...pickerHandlers, ...resourceHandlers, ...jobFlowHandlers);

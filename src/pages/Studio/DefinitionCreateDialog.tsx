@@ -1,12 +1,14 @@
+import { Form, Input, message, Modal, Select } from "antd";
 import { useId, useRef, useState } from "react";
-import { Form, Input, Modal, Select, message } from "antd";
 import { useTranslation } from "react-i18next";
+
 import type { JobType } from "@/constants/enums";
+import { definitionTypeOptions } from "@/pages/Studio/tasks/registry";
 import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { definitionTypeOptions } from "./tasks/registry";
-import { newTaskDraft } from "./newTaskDraft";
+
 import DefinitionFolderSelect, { type FolderOption } from "./DefinitionFolderSelect";
+import { newTaskDraft } from "./newTaskDraft";
 
 type DefinitionType = JobType | "workflow";
 

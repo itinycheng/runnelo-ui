@@ -1,6 +1,7 @@
-import { Select } from "antd";
 import { skipToken, useQuery } from "@tanstack/react-query";
+import { Select } from "antd";
 import { useTranslation } from "react-i18next";
+
 import { listTaskVersions } from "@/api/picker";
 import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";

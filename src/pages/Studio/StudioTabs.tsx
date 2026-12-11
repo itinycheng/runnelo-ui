@@ -1,27 +1,30 @@
+import "./StudioTabs.css";
+
+import { CloseOutlined } from "@ant-design/icons";
 import { DndContext, MouseSensor, pointerWithin, useSensor, useSensors } from "@dnd-kit/core";
 import { horizontalListSortingStrategy, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { ConfigProvider, Tabs, type TabsProps, type ThemeConfig } from "antd";
 import {
   cloneElement,
-  useId,
-  useMemo,
-  useState,
   type CSSProperties,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
   type RefAttributes,
+  useId,
+  useMemo,
+  useState,
 } from "react";
-import { CloseOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
+
 import { TaskIcon } from "@/components/TaskIcon";
-import { useJobStore, type OpenTab } from "@/stores/jobStore";
+import { type OpenTab, useJobStore } from "@/stores/jobStore";
+
+import CloseStudioTabDialog from "./CloseStudioTabDialog";
 import JobTabWrapper from "./JobTabWrapper";
 import StudioCreateButton from "./StudioCreateButton";
-import CloseStudioTabDialog from "./CloseStudioTabDialog";
 import { createTabChangeStore, StudioTabContext, useTabChanges } from "./studioTabChanges";
-import "./StudioTabs.css";
 
 const tabTheme: ThemeConfig = {
   components: {

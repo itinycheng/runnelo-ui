@@ -1,15 +1,16 @@
-import { http } from "@/utils/request";
-import type { Worker, Datasource, CatalogInfo, Resource } from "@/types/entities";
 import {
   CATALOG_TYPES,
   DB_TYPES,
   JOB_TYPE_DBTYPE,
-  RESOURCE_TYPES,
-  WORKER_STATUSES,
   type JobClassification,
   type JobType,
+  RESOURCE_TYPES,
+  WORKER_STATUSES,
 } from "@/constants/enums";
+import type { CatalogInfo, Datasource, Resource, Worker } from "@/types/entities";
 import { isOneOf } from "@/utils/isOneOf";
+import { http } from "@/utils/request";
+
 import { hasPickerIdentity, type PickerIdentity } from "./pickerResponse";
 
 export type WorkerOption = PickerIdentity & Pick<Worker, "ip" | "role">;

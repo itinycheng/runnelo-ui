@@ -1,5 +1,7 @@
-import { requireDefined } from "@/test/requireDefined";
 import { describe, expect, it } from "vitest";
+
+import { requireDefined } from "@/test/requireDefined";
+
 import { jobTreeStore } from "./jobTree";
 import { mockShareCard } from "./shareCard";
 

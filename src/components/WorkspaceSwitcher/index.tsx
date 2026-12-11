@@ -1,8 +1,9 @@
-import { Flex, Select } from "antd";
 import { AppstoreOutlined } from "@ant-design/icons";
+import { Flex, Select } from "antd";
 import { useTranslation } from "react-i18next";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
+
 import { useAuthStore } from "@/stores/authStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 interface WorkspaceSwitcherProps {
   /** Render a "/" breadcrumb separator before the control — used when it sits beside the brand. */

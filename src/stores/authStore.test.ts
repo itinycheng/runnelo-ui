@@ -1,10 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { useAuthStore, useAuthPermissions } from "./authStore";
-import { useWorkspaceStore } from "./workspaceStore";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as authApi from "@/api/auth";
 import { getAllWorkspaces } from "@/api/workspace";
 import { STORAGE_KEYS } from "@/constants/storage";
+
+import { useAuthPermissions, useAuthStore } from "./authStore";
+import { useWorkspaceStore } from "./workspaceStore";
 
 vi.mock("@/api/auth");
 vi.mock("@/api/workspace");
@@ -153,6 +155,7 @@ describe("authStore", () => {
     await expect(useAuthStore.getState().logout()).resolves.toBeUndefined();
 
     expect(authApi.logout).toHaveBeenCalledWith("tok-1");
+    expect(authApi.logout).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState().token).toBeNull();
     expect(useAuthStore.getState().user).toBeNull();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);

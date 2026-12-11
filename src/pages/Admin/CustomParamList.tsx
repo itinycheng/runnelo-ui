@@ -1,14 +1,16 @@
-import { useMemo } from "react";
-import { Button, Form, Input, Modal, Select, Tag, type FormInstance } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { ProTable, type ProColumns } from "@ant-design/pro-components";
+import { type ProColumns, ProTable } from "@ant-design/pro-components";
+import { Button, Form, type FormInstance, Input, Modal, Select, Tag } from "antd";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { CustomParam } from "@/types/admin";
+
 import { createParam, deleteParam, getParams, updateParam } from "@/api/admin";
-import RowActions from "@/components/RowActions";
-import { JOB_PARAM_TYPES, enumOptions } from "@/constants/enums";
 import { useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import RowActions from "@/components/RowActions";
+import { enumOptions, JOB_PARAM_TYPES } from "@/constants/enums";
+import type { CustomParam } from "@/types/admin";
 import { enumColor } from "@/utils/statusColor";
+
 import { useAdminCrud } from "./useAdminCrud";
 
 function ParamTypeTag({ type }: { type: CustomParam["type"] }) {

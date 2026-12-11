@@ -1,10 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
-import AuthGuard from "./AuthGuard";
-import { useAuthStore, useAuthPermissions } from "@/stores/authStore";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useAuthPermissions, useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { AuthState } from "@/types/auth";
+
+import AuthGuard from "./AuthGuard";
 
 vi.mock("@/stores/authStore", () => ({
   useAuthStore: vi.fn(),

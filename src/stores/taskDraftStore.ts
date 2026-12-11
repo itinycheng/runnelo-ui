@@ -1,4 +1,5 @@
 import { create } from "zustand";
+
 import type { JobInfo } from "@/types/entities";
 
 interface TaskDraft {

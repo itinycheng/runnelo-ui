@@ -20,8 +20,9 @@ import type {
   UserStatus,
   WorkerStatus,
 } from "@/constants/enums";
-import type { JobConfig } from "./task";
+
 import type { FlowGraph } from "./flow";
+import type { JobConfig } from "./task";
 
 // ---- Job definition ----
 export interface JobInfo {

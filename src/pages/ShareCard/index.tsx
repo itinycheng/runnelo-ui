@@ -1,20 +1,23 @@
-import { Alert, Button, Card, Flex, Spin, Tag, Tooltip, Typography, message } from "antd";
-import { CopyOutlined, ArrowRightOutlined } from "@ant-design/icons";
-import { useQuery } from "@tanstack/react-query";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import type { ShareCardSummary } from "@/types/shareCard";
-import { getShareCardPreview } from "@/api/shareCard";
-import { studioDefinitionPath } from "@/pages/Studio/definitionLink";
-import { RunStatusTag } from "@/pages/Runs/RunStatusTag";
-import { execIsRunning, execStatusSemantic, type RunSemantic } from "@/pages/Runs/runStatus";
-import { executionStatusVisualColor } from "@/utils/statusColor";
-import { TaskIcon } from "@/components/TaskIcon";
-import BrandLogo from "@/components/BrandLogo";
-import { LIFECYCLE_LABEL_KEY } from "@/pages/Studio/lifecycle";
-import { formatCardDateTime } from "./formatCardDateTime";
 import "./ShareCard.css";
+
+import { ArrowRightOutlined, CopyOutlined } from "@ant-design/icons";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Button, Card, Flex, message, Spin, Tag, Tooltip, Typography } from "antd";
+import { useTranslation } from "react-i18next";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+
+import { getShareCardPreview } from "@/api/shareCard";
+import BrandLogo from "@/components/BrandLogo";
+import { TaskIcon } from "@/components/TaskIcon";
+import { execIsRunning, execStatusSemantic, type RunSemantic } from "@/pages/Runs/runStatus";
+import { RunStatusTag } from "@/pages/Runs/RunStatusTag";
+import { studioDefinitionPath } from "@/pages/Studio/definitionLink";
+import { LIFECYCLE_LABEL_KEY } from "@/pages/Studio/lifecycle";
+import type { ShareCardSummary } from "@/types/shareCard";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { executionStatusVisualColor } from "@/utils/statusColor";
+
+import { formatCardDateTime } from "./formatCardDateTime";
 
 const LEGEND: {
   semantic: RunSemantic;

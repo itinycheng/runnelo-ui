@@ -1,8 +1,9 @@
-import { http, delay, type RequestHandler } from "msw";
 import { faker } from "@faker-js/faker";
-import type { AlertRule, AlertChannelType, AlertRuleConfig } from "@/types/alert";
-import { ok } from "@/mocks/lib/response";
+import { delay, http, type RequestHandler } from "msw";
+
 import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { ok } from "@/mocks/lib/response";
+import type { AlertChannelType, AlertRule, AlertRuleConfig } from "@/types/alert";
 
 const CHANNELS: AlertChannelType[] = ["EMAIL", "FEI_SHU", "DING_DING", "SMS"];
 

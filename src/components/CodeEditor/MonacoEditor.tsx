@@ -1,30 +1,34 @@
-import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import Editor from "@monaco-editor/react";
+import type * as MonacoModule from "monaco-editor";
 import {
+  type ForwardedRef,
   forwardRef,
+  type RefObject,
   useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
   useState,
-  type ForwardedRef,
-  type RefObject,
 } from "react";
-import Editor from "@monaco-editor/react";
-import type * as MonacoModule from "monaco-editor";
+
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 type Monaco = typeof MonacoModule;
-import type { editor, IRange, languages } from "monaco-editor";
-import type { StudioDarkPreset } from "@/theme";
 import "@/lib/monaco/setup";
+import "./CodeEditor.css";
+
+import type { editor, IRange, languages } from "monaco-editor";
+
+import type { StudioDarkPreset } from "@/theme";
+
 import {
   basicCompletionsFor,
-  mergeCompletions,
   type CodeCompletion,
   type CodeCompletionKind,
   type CodeCompletionProvider,
+  mergeCompletions,
 } from "./completions";
-import { languageForTaskType, languageLabel, type CodeEditorLanguage } from "./languages";
-import "./CodeEditor.css";
+import { type CodeEditorLanguage, languageForTaskType, languageLabel } from "./languages";
 
 export type { CodeCompletion, CodeCompletionProvider, CodeCompletionRequest } from "./completions";
 export type { CodeEditorLanguage } from "./languages";

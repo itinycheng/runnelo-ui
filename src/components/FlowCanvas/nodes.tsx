@@ -1,19 +1,21 @@
-import { Fragment, useState, type CSSProperties } from "react";
 import {
-  Handle,
-  Position,
   BaseEdge,
   EdgeLabelRenderer,
-  getSmoothStepPath,
   type EdgeProps,
+  getSmoothStepPath,
+  Handle,
   type NodeProps,
+  Position,
 } from "@xyflow/react";
+import { type CSSProperties, Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TASK_NODE_HEIGHT, TASK_NODE_MAX_WIDTH, TASK_PORTS } from "./constants";
+
 import { TaskIcon } from "@/components/TaskIcon";
-import { EXECUTION_STATUS_VISUALS, STATUS_TOKEN_COLOR } from "@/utils/statusColor";
 import { EXECUTION_STATUSES } from "@/constants/enums";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { EXECUTION_STATUS_VISUALS, STATUS_TOKEN_COLOR } from "@/utils/statusColor";
+
+import { TASK_NODE_HEIGHT, TASK_NODE_MAX_WIDTH, TASK_PORTS } from "./constants";
 
 /** Runtime status accents are used by the read-only run graph. */
 const RUN_STATUS_COLOR: Record<string, string> = {

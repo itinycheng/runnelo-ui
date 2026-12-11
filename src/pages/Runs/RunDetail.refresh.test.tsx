@@ -3,10 +3,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { expect, it, vi } from "vitest";
-import { getFlowRunDetail, getJobRunLog } from "@/api/run";
+
 import { queryKeys } from "@/api/queryKeys";
+import { getFlowRunDetail, getJobRunLog } from "@/api/run";
 import i18n from "@/i18n";
 import type { FlowRunDetail } from "@/types/run";
+
 import RunDetail from "./RunDetail";
 
 vi.mock("@/api/run", () => ({

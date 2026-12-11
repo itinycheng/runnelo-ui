@@ -1,12 +1,14 @@
-import { useState } from "react";
-import { Button, Flex, Input, Popover, Typography } from "antd";
 import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import { Button, Flex, Input, Popover, Typography } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { TaskIcon } from "@/components/TaskIcon";
+import { definitionTypeOptions } from "@/pages/Studio/tasks/registry";
 import { useAuthPermissions } from "@/stores/authStore";
 import { findNodeById, useJobStore } from "@/stores/jobStore";
 import { hasPermission } from "@/utils/permission";
-import { TaskIcon } from "@/components/TaskIcon";
-import { definitionTypeOptions } from "./tasks/registry";
+
 import DefinitionCreateDialog, { type DefinitionCreateRequest } from "./DefinitionCreateDialog";
 
 function creationContext() {

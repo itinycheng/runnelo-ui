@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { getEnvironmentIdentity } from "@/api/environment";
+
 import { EnvironmentHeader, EnvironmentIdentityProvider, EnvironmentWatermark } from "./index";
 
 vi.mock("@/api/environment", () => ({ getEnvironmentIdentity: vi.fn() }));

@@ -1,20 +1,22 @@
-import { requireDefined } from "@/test/requireDefined";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { setupServer } from "msw/node";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { jobTreeStore } from "@/mocks/data/jobTree";
 import { workflowHandlers } from "@/mocks/handlers/job";
 import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
+import { useJobStore } from "@/stores/jobStore";
+import { requireDefined } from "@/test/requireDefined";
+
 import {
   createJobGroup,
   createJobInfo,
   deleteJobGroup,
   getJobGroups,
-  getJobsByGroup,
   getJobInfo,
+  getJobsByGroup,
   listJobsForFlow,
 } from "./job";
 import { createJobFlow, getWorkflowCanvas } from "./jobFlow";
-import { useJobStore } from "@/stores/jobStore";
-import { jobTreeStore } from "@/mocks/data/jobTree";
 
 vi.mock("@/config", () => ({
   API: { baseURL: "/api", timeout: 30_000 },

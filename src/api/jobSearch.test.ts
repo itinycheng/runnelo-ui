@@ -1,9 +1,11 @@
-import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { jobTreeStore } from "@/mocks/data/jobTree";
 import { workflowHandlers } from "@/mocks/handlers/job";
 import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
-import { jobTreeStore } from "@/mocks/data/jobTree";
+import { requireDefined } from "@/test/requireDefined";
+
 import { deleteTreeNode, getDeletedDefinitions, getJobsByGroup, restoreTreeNode, searchJobs } from "./job";
 
 const server = setupServer(...workflowHandlers, ...jobFlowHandlers);

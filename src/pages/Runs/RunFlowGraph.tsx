@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, Tooltip } from "antd";
-import { FullscreenOutlined, FullscreenExitOutlined } from "@ant-design/icons";
-import { useTranslation } from "react-i18next";
-import { type Edge, type Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { FlowCanvas } from "@/components/FlowCanvas";
+
+import { FullscreenExitOutlined, FullscreenOutlined } from "@ant-design/icons";
+import { type Edge, type Node } from "@xyflow/react";
+import { Button, Tooltip } from "antd";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import { EnvironmentWatermark } from "@/components/EnvironmentIdentity";
+import { FlowCanvas } from "@/components/FlowCanvas";
 import { useThemeStore } from "@/stores/themeStore";
 import type { FlowRunGraph } from "@/types/run";
 

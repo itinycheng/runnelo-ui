@@ -1,7 +1,8 @@
-import { http, delay, type RequestHandler } from "msw";
 import { faker } from "@faker-js/faker";
-import type { QueryResult } from "@/types/query";
+import { delay, http, type RequestHandler } from "msw";
+
 import { ok } from "@/mocks/lib/response";
+import type { QueryResult } from "@/types/query";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 function buildResult(sql: string): QueryResult {

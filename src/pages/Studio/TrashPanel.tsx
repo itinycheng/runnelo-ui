@@ -1,10 +1,11 @@
-import { Alert, Button, Flex, List, Typography, message } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Alert, Button, Flex, List, message, Typography } from "antd";
 import { useTranslation } from "react-i18next";
+
 import { getDeletedDefinitions, restoreTreeNode } from "@/api/job";
 import { queryKeys } from "@/api/queryKeys";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { TaskIcon } from "@/components/TaskIcon";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { JobTreeNode } from "@/types/job";
 
 export default function TrashPanel() {

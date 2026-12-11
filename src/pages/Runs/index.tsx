@@ -1,8 +1,10 @@
 import { lazy, Suspense } from "react";
 import { useLocation, useParams } from "react-router-dom";
+
 import Loading from "@/components/Loading";
-import RunList from "./RunList";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+import RunList from "./RunList";
 
 const RunDetail = lazy(() => import("./RunDetail"));
 

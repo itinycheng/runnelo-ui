@@ -1,28 +1,31 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Alert, Button, Empty, Flex, message, Typography } from "antd";
+import "@xyflow/react/dist/style.css";
+import "./DAGEditor.css";
+
 import {
-  useNodesState,
-  useEdgesState,
   type Connection,
   type Edge,
   type Node,
   type ReactFlowInstance,
+  useEdgesState,
+  useNodesState,
 } from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
+import { Alert, Button, Empty, Flex, message, Typography } from "antd";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useThemeStore } from "@/stores/themeStore";
+
 import { FlowCanvas } from "@/components/FlowCanvas";
 import { appendStatusEdge } from "@/components/FlowCanvas/routing";
 import { taskDraftKey, useTaskDraftStore } from "@/stores/taskDraftStore";
+import { useThemeStore } from "@/stores/themeStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useContextMenu, useNodePlacement, useFlowPersistence, withTaskDefinition } from "./DAGEditor.hooks";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+import { useContextMenu, useFlowPersistence, useNodePlacement, withTaskDefinition } from "./DAGEditor.hooks";
 import { DAGToolbar } from "./DAGEditor.panels";
 import { TaskSidebar } from "./DAGEditor.sidebar";
+import { useWorkflowTaskEditors } from "./useWorkflowTaskEditors";
 import WorkflowTaskEditor from "./WorkflowTaskEditor";
 import WorkflowTaskPicker from "./WorkflowTaskPicker";
-import { useWorkflowTaskEditors } from "./useWorkflowTaskEditors";
-import "./DAGEditor.css";
-import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 interface DAGEditorProps {
   workflowId: number | undefined;

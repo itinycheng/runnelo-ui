@@ -8,9 +8,11 @@ import {
 } from "@ant-design/icons";
 import { Button, Flex, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
+
 import type { JobType } from "@/constants/enums";
-import { ExecutionFields } from "./TaskEditorFields";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+import { ExecutionFields } from "./TaskEditorFields";
 
 export type TaskEditorPanel = "properties" | "history" | "review" | "parameters";
 

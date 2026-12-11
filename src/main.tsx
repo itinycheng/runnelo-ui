@@ -1,8 +1,10 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
 import "./i18n";
 import "@fontsource-variable/geist/wght.css";
 import "./global.css";
+
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+
 import App from "./App";
 import { APP } from "./config";
 

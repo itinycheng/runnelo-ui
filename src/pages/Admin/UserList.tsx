@@ -1,16 +1,3 @@
-import { useMemo, useState } from "react";
-import {
-  Button,
-  Form,
-  Input,
-  Modal,
-  Select,
-  Space,
-  Tag,
-  message,
-  type FormInstance,
-  type FormListFieldData,
-} from "antd";
 import {
   CheckCircleOutlined,
   EditOutlined,
@@ -19,19 +6,33 @@ import {
   SettingOutlined,
   StopOutlined,
 } from "@ant-design/icons";
-import { ProTable, type ProColumns } from "@ant-design/pro-components";
-import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
-import type { ManagedUser } from "@/types/admin";
-import type { Role } from "@/constants/enums";
-import { createUser, getUsers, updateUser } from "@/api/admin";
-import { getAllWorkspaces } from "@/api/workspace";
-import RowActions from "@/components/RowActions";
-import { ROLES, enumOptions } from "@/constants/enums";
+import { type ProColumns, ProTable } from "@ant-design/pro-components";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/app/queryClient";
+import {
+  Button,
+  Form,
+  type FormInstance,
+  type FormListFieldData,
+  Input,
+  message,
+  Modal,
+  Select,
+  Space,
+  Tag,
+} from "antd";
+import type { TFunction } from "i18next";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { createUser, getUsers, updateUser } from "@/api/admin";
 import { queryKeys } from "@/api/queryKeys";
+import { getAllWorkspaces } from "@/api/workspace";
+import { queryClient } from "@/app/queryClient";
+import RowActions from "@/components/RowActions";
+import type { Role } from "@/constants/enums";
+import { enumOptions, ROLES } from "@/constants/enums";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { ManagedUser } from "@/types/admin";
 import { enumColor, statusColor } from "@/utils/statusColor";
 
 /** Option for the workspace picker in the per-workspace role editor. */

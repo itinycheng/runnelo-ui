@@ -1,7 +1,9 @@
 import { Form, Input, InputNumber, Select, Switch } from "antd";
 import { useTranslation } from "react-i18next";
+
 import { DurationInput } from "@/components/form";
 import { enumOptions, TIMEOUT_STRATEGIES } from "@/constants/enums";
+
 import CronPreview from "./CronPreview";
 import SettingsPanelForm, { type SettingsPanelProps } from "./SettingsPanelForm";
 

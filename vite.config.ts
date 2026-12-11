@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+
 import { readApiEnvironment, sharedViteOptions } from "./vite.shared";
 
 // https://vite.dev/config/

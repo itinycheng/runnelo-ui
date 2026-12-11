@@ -1,22 +1,24 @@
-import { Col, Flex, Form, Input, InputNumber, Row, Select } from "antd";
 import type { FormInstance, SelectProps } from "antd";
+import { Col, Flex, Form, Input, InputNumber, Row, Select } from "antd";
 import { useTranslation } from "react-i18next";
+
 import { FlowSelect, WorkerSelect } from "@/components/form";
 import { CompactPicker } from "@/components/form/PickerLoadError";
 import {
   DEPLOY_MODES,
+  enumOptions,
   EXECUTION_MODES,
   JOB_TYPE_CLASSIFICATION,
   JOB_TYPE_DBTYPE,
-  enumOptions,
   type JobType,
 } from "@/constants/enums";
+import { SqlDatasourceField } from "@/pages/Studio/tasks/configFields";
+import { FIELD_COL, FULL_COL } from "@/pages/Studio/tasks/formLayout";
+import { getTaskTypeDef, taskTypeOptions } from "@/pages/Studio/tasks/registry";
 import type { JobInfo } from "@/types/entities";
+
 import { typeChangeFields } from "./JobForm.typeChange";
 import TaskVersionSelect from "./TaskVersionSelect";
-import { SqlDatasourceField } from "./tasks/configFields";
-import { FIELD_COL, FULL_COL } from "./tasks/formLayout";
-import { getTaskTypeDef, taskTypeOptions } from "./tasks/registry";
 
 function resetForType(form: FormInstance, nextType: JobType) {
   form.setFields(

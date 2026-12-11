@@ -1,11 +1,13 @@
-import { useCallback } from "react";
 import { Select, type SelectProps } from "antd";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+
 import { listDatasources } from "@/api/picker";
 import type { JobType } from "@/constants/enums";
-import { useRemoteOptions } from "./useRemoteOptions";
+
 import PickerLoadError, { CompactPicker } from "./PickerLoadError";
 import { datasourceOptions } from "./pickerOptions";
+import { useRemoteOptions } from "./useRemoteOptions";
 
 interface Props extends Pick<
   SelectProps<number>,

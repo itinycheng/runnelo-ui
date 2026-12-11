@@ -1,5 +1,6 @@
-import { theme as antTheme, type ThemeConfig } from "antd";
 import type { ProLayoutProps } from "@ant-design/pro-components";
+import { theme as antTheme, type ThemeConfig } from "antd";
+
 import { SIDEBAR_PADDING } from "@/constants/layout";
 
 export type StudioDarkPreset = "soft-cyan" | "ice-blue";

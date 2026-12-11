@@ -1,17 +1,18 @@
-import { useMemo, useState } from "react";
-import { Button, Form, Input, Modal, Select, Tag, message, type FormInstance } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { ProTable, type ProColumns } from "@ant-design/pro-components";
-import { useTranslation } from "react-i18next";
-import type { Workspace, WorkspaceStatus } from "@/types/workspace";
-import { createWorkspace, deleteWorkspace, getWorkspaces, updateWorkspace } from "@/api/workspace";
-import RowActions from "@/components/RowActions";
-import { STATUSES, enumOptions } from "@/constants/enums";
-import { statusColor } from "@/utils/statusColor";
+import { type ProColumns, ProTable } from "@ant-design/pro-components";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/app/queryClient";
+import { Button, Form, type FormInstance, Input, message, Modal, Select, Tag } from "antd";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import { queryKeys } from "@/api/queryKeys";
+import { createWorkspace, deleteWorkspace, getWorkspaces, updateWorkspace } from "@/api/workspace";
+import { queryClient } from "@/app/queryClient";
+import RowActions from "@/components/RowActions";
+import { enumOptions, STATUSES } from "@/constants/enums";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { Workspace, WorkspaceStatus } from "@/types/workspace";
+import { statusColor } from "@/utils/statusColor";
 
 function getWorkspaceStatusOptions(t: (k: string) => string) {
   return enumOptions(STATUSES, "Status", t);

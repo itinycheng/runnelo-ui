@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { JobTreeNode } from "@/types/job";
+
 import { studioDefinitionPath } from "./definitionLink";
 
 /** Keep the browser URL pointed at the active Studio definition. */

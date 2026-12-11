@@ -1,6 +1,8 @@
 import { useState } from "react";
+
 import { useJobStore } from "@/stores/jobStore";
 import { findNodeById } from "@/utils/tree";
+
 import { GroupEditModal } from "./GroupEditModal";
 
 interface GroupCreateModalProps {

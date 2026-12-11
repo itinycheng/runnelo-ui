@@ -4,6 +4,7 @@ import tslint from "typescript-eslint";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
+import simpleImportSort from "eslint-plugin-simple-import-sort";
 import prettier from "eslint-config-prettier";
 import { defineConfig, globalIgnores } from "eslint/config";
 
@@ -24,6 +25,7 @@ export default defineConfig([
     ],
     plugins: {
       react,
+      "simple-import-sort": simpleImportSort,
     },
     languageOptions: {
       ecmaVersion: 2022,
@@ -43,7 +45,14 @@ export default defineConfig([
     },
     rules: {
       // TypeScript rules
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          enableAutofixRemoval: { imports: true },
+        },
+      ],
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/strict-boolean-expressions": "error",
       // antd handlers (onFinish/onConfirm/onClick on Buttons) routinely
@@ -51,6 +60,23 @@ export default defineConfig([
       // wrapping every async handler. Still flags non-attribute misuse
       // (e.g. async functions assigned to void-returning store actions).
       "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
+
+      // Import rules. Default grouping keeps side-effect imports first in their
+      // original order, then packages, then `@/` absolute imports, then relative.
+      "simple-import-sort/imports": "error",
+      "simple-import-sort/exports": "error",
+      // Keep static relative imports in the same directory. Use `@/` across directories.
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["../**", "..", "./*/**"],
+              message: "Use the @/ alias for imports outside this directory.",
+            },
+          ],
+        },
+      ],
 
       // React rules
       "react-hooks/exhaustive-deps": "error",
@@ -72,6 +98,14 @@ export default defineConfig([
       complexity: ["error", { max: 12 }],
       "max-depth": ["error", 4],
       "max-params": ["error", 4],
+    },
+  },
+  // Vite and Vitest load config files through Node before the `@` alias is
+  // available, so config-time modules must use relative paths.
+  {
+    files: ["src/config/apiEnvironment.ts", "vite.config.ts", "vite.shared.ts", "vitest.config.ts"],
+    rules: {
+      "no-restricted-imports": "off",
     },
   },
   // Zustand stores are flat objects whose `create()` callback is one large

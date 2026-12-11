@@ -1,5 +1,6 @@
-import { http, delay } from "msw";
 import { faker } from "@faker-js/faker";
+import { delay, http } from "msw";
+
 import { ok } from "@/mocks/lib/response";
 
 export const dashboardHandlers = [

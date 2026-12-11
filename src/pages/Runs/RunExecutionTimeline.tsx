@@ -1,10 +1,12 @@
-import { Button, Table, Typography, type TableColumnsType } from "antd";
+import { Button, Table, type TableColumnsType, Typography } from "antd";
 import { useTranslation } from "react-i18next";
+
 import type { FlowRunDetail } from "@/types/run";
 import { executionStatusVisualColor } from "@/utils/statusColor";
-import { RunStatusTag } from "./RunStatusTag";
-import { formatDuration } from "./runStatus";
+
 import { buildRunTimeline, type RunTimelineRow } from "./buildRunTimeline";
+import { formatDuration } from "./runStatus";
+import { RunStatusTag } from "./RunStatusTag";
 
 function timeLabel(time?: number) {
   return time == null ? "-" : new Date(time).toLocaleString();

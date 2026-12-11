@@ -1,7 +1,7 @@
 import {
   EXECUTION_STATUSES,
-  JOB_FLOW_TYPES,
   type ExecutionStatus,
+  JOB_FLOW_TYPES,
   type JobFlowType,
   type JobType,
 } from "@/constants/enums";

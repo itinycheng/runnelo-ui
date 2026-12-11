@@ -1,8 +1,8 @@
-import { http } from "@/utils/request";
-import type { AlertRule } from "@/types/alert";
-import type { PaginatedResponse, PaginationParams, IPage } from "@/types/common";
-import { ipageToPaginated, toPageParams } from "@/types/common";
 import { adaptLegacyTimestamps, type LegacyTimestampFields } from "@/api/legacy/contracts";
+import type { AlertRule } from "@/types/alert";
+import type { IPage, PaginatedResponse, PaginationParams } from "@/types/common";
+import { ipageToPaginated, toPageParams } from "@/types/common";
+import { http } from "@/utils/request";
 
 export function getAlertRules(params?: PaginationParams): Promise<PaginatedResponse<AlertRule>> {
   return http

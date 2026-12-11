@@ -1,8 +1,9 @@
+import { CheckOutlined, GlobalOutlined } from "@ant-design/icons";
 import { Button, ConfigProvider, Dropdown, Flex, type MenuProps } from "antd";
-import { GlobalOutlined, CheckOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { compactMenuTheme } from "@/theme";
+
 import type { Lang } from "@/i18n";
+import { compactMenuTheme } from "@/theme";
 
 const LANG_OPTIONS: { key: Lang; label: string }[] = [
   { key: "en", label: "English" },

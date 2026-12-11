@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { workerOptions, datasourceOptions, catalogOptions, resourceOptions } from "./pickerOptions";
+import { describe, expect, it } from "vitest";
+
+import { catalogOptions, datasourceOptions, resourceOptions, workerOptions } from "./pickerOptions";
 
 describe("picker option mappers", () => {
   it("workerOptions labels name (ip) · role and uses id as value", () => {

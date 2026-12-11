@@ -1,21 +1,22 @@
-import { useState } from "react";
-import { message } from "antd";
-import { useSearchParams } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import {
-  uploadResource,
-  deleteResource,
-  createFolder,
-  getResourcePath,
-  renameResource,
-  moveResource,
-} from "@/api/admin";
-import type { Resource } from "@/types/entities";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/app/queryClient";
+import { message } from "antd";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
+
+import {
+  createFolder,
+  deleteResource,
+  getResourcePath,
+  moveResource,
+  renameResource,
+  uploadResource,
+} from "@/api/admin";
 import { queryKeys } from "@/api/queryKeys";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { queryClient } from "@/app/queryClient";
 import { useInvalidateWorkspaceList } from "@/app/useWorkspacePageQuery";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { Resource } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 /** Folder navigation, upload, create-folder and delete actions for the resource browser. */

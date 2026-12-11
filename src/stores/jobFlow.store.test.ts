@@ -1,6 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useJobStore } from "./jobStore";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as api from "@/api/jobFlow";
+
+import { useJobStore } from "./jobStore";
 
 vi.mock("@/api/jobFlow");
 

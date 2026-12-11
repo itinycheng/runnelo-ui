@@ -1,19 +1,24 @@
-import type { CSSProperties, ReactNode } from "react";
-import { Link, Outlet, useLocation, useMatch } from "react-router-dom";
-import { Button, ConfigProvider, Space, Typography, type ThemeConfig } from "antd";
-import { ProLayout, type MenuDataItem, type ProLayoutProps } from "@ant-design/pro-components";
-import { useTranslation } from "react-i18next";
+import "./MainLayout.css";
+
 import {
   DashboardOutlined,
-  SettingOutlined,
   HistoryOutlined,
-  PartitionOutlined,
   MenuOutlined,
+  PartitionOutlined,
+  SettingOutlined,
 } from "@ant-design/icons";
-import UserAvatar from "@/components/UserAvatar";
+import { type MenuDataItem, ProLayout, type ProLayoutProps } from "@ant-design/pro-components";
+import { Button, ConfigProvider, Space, type ThemeConfig, Typography } from "antd";
+import type { CSSProperties, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, Outlet, useLocation, useMatch } from "react-router-dom";
+
+import { useDarkPreview } from "@/app/useDarkPreview";
+import BrandLogo from "@/components/BrandLogo";
+import { EnvironmentHeader, EnvironmentWatermark } from "@/components/EnvironmentIdentity";
 import LangSwitcher from "@/components/LangSwitcher";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
-import BrandLogo from "@/components/BrandLogo";
+import UserAvatar from "@/components/UserAvatar";
 import WorkspaceSwitcher from "@/components/WorkspaceSwitcher";
 import { APP } from "@/config";
 import {
@@ -25,16 +30,13 @@ import {
   SIDEBAR_RAIL_WIDTH,
   SIDEBAR_WIDTH,
 } from "@/constants/layout";
-import { useAuthPermissions } from "@/stores/authStore";
-import { hasPermission } from "@/utils/permission";
-import { adminPath, adminRoutes, getRoutePermission } from "@/router/routes";
 import { ADMIN_PATH, DASHBOARD_PATH, QUERY_PATH, ROOT_PATH, RUNS_PATH, STUDIO_PATH } from "@/router/paths";
+import { adminPath, adminRoutes, getRoutePermission } from "@/router/routes";
+import { useAuthPermissions } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useDarkPreview } from "@/app/useDarkPreview";
 import { APP_HEADER_HEIGHT, appLayoutTokens, appPalette } from "@/theme";
-import { EnvironmentHeader, EnvironmentWatermark } from "@/components/EnvironmentIdentity";
-import "./MainLayout.css";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { hasPermission } from "@/utils/permission";
 
 type TFunc = (key: string) => string;
 

@@ -1,14 +1,16 @@
-import { useMemo } from "react";
-import { Button, Form, Input, Modal, Select, Tag, type FormInstance } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { ProTable, type ProColumns } from "@ant-design/pro-components";
+import { type ProColumns, ProTable } from "@ant-design/pro-components";
+import { Button, Form, type FormInstance, Input, Modal, Select, Tag } from "antd";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { Tag as TagModel } from "@/types/admin";
+
 import { createTag, deleteTag, getTags, updateTag } from "@/api/admin";
-import RowActions from "@/components/RowActions";
-import { TAG_TYPES, STATUSES, enumOptions } from "@/constants/enums";
-import { enumColor, statusColor } from "@/utils/statusColor";
 import { useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import RowActions from "@/components/RowActions";
+import { enumOptions, STATUSES, TAG_TYPES } from "@/constants/enums";
+import type { Tag as TagModel } from "@/types/admin";
+import { enumColor, statusColor } from "@/utils/statusColor";
+
 import { useAdminCrud } from "./useAdminCrud";
 
 function TagTypeTag({ type }: { type: TagModel["type"] }) {

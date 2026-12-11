@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+
 import { appPalette } from "@/theme";
 
 interface BrandLogoProps {

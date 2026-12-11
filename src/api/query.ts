@@ -1,8 +1,8 @@
-import { http } from "@/utils/request";
-import type { QueryRequest, QueryResult } from "@/types/query";
-import type { DataSource } from "@/types/admin";
 import type { DbType, JobType } from "@/constants/enums";
+import type { DataSource } from "@/types/admin";
+import type { QueryRequest, QueryResult } from "@/types/query";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { http } from "@/utils/request";
 
 interface LegacyReactiveResult {
   sync: boolean;

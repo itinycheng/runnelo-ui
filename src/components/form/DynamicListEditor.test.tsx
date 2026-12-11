@@ -1,7 +1,9 @@
-import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { Input } from "antd";
+import { describe, expect, it, vi } from "vitest";
+
+import { requireDefined } from "@/test/requireDefined";
+
 import DynamicListEditor from "./DynamicListEditor";
 
 describe("DynamicListEditor", () => {

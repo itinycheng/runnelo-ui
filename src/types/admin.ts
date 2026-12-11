@@ -1,4 +1,4 @@
-import type { DbType, WorkerStatus, CatalogType, TagType, Status, UserStatus, JobParamType } from "@/constants/enums";
+import type { CatalogType, DbType, JobParamType, Status, TagType, UserStatus, WorkerStatus } from "@/constants/enums";
 import type { DatasourceParam, EnvironmentSpec, UserRoles } from "@/types/entities";
 
 export type { CatalogType };

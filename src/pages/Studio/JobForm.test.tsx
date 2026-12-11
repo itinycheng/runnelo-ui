@@ -1,19 +1,21 @@
-import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient } from "@/app/queryClient";
-import { submitTaskRun } from "@/api/taskRun";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { getJobRunLog, getTaskRuns } from "@/api/run";
 import type * as taskRunApi from "@/api/taskRun";
+import { submitTaskRun } from "@/api/taskRun";
+import { queryClient } from "@/app/queryClient";
 import type * as authStore from "@/stores/authStore";
+import { useJobStore } from "@/stores/jobStore";
+import { useTaskDraftStore } from "@/stores/taskDraftStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { requireDefined } from "@/test/requireDefined";
+import type { JobInfo } from "@/types/entities";
+
 import JobForm from "./JobForm";
 import { typeChangeFields } from "./JobForm.typeChange";
-import { useJobStore } from "@/stores/jobStore";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useTaskDraftStore } from "@/stores/taskDraftStore";
 import { createTabChangeStore, StudioTabContext } from "./studioTabChanges";
-import type { JobInfo } from "@/types/entities";
 
 vi.mock("@/stores/authStore", async (importOriginal) => ({
   ...(await importOriginal<typeof authStore>()),

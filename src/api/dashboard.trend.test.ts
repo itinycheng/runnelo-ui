@@ -1,6 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { setupServer } from "msw/node";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
 import { dashboardHandlers } from "@/mocks/handlers/dashboard";
+
 import { getTrend } from "./dashboard";
 
 vi.mock("@/config", () => ({

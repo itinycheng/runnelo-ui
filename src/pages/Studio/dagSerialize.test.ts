@@ -1,7 +1,9 @@
+import type { Edge, Node } from "@xyflow/react";
+import { describe, expect, it } from "vitest";
+
 import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect } from "vitest";
-import type { Node, Edge } from "@xyflow/react";
-import { serializeFlow, deserializeFlow } from "./dagSerialize";
+
+import { deserializeFlow, serializeFlow } from "./dagSerialize";
 
 describe("serializeFlow (new-UI FlowGraph)", () => {
   const nodes: Node[] = [

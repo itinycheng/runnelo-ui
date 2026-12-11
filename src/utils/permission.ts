@@ -1,4 +1,4 @@
-import { ROLE_PERMISSIONS, type Permission, type Role } from "@/constants/enums";
+import { type Permission, type Role, ROLE_PERMISSIONS } from "@/constants/enums";
 import type { UserRoles } from "@/types/entities";
 
 /**

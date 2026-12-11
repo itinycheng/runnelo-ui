@@ -1,13 +1,10 @@
-import type { CSSProperties } from "react";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Button, Card, Drawer, Dropdown, Flex, Grid, Layout, Space, Tag, Tooltip, Typography } from "antd";
-import type { MenuProps } from "antd";
+import "./QueryConsole.css";
+
 import {
   CheckCircleFilled,
-  CodeOutlined,
-  CloseCircleFilled,
   ClearOutlined,
+  CloseCircleFilled,
+  CodeOutlined,
   DownloadOutlined,
   FormatPainterOutlined,
   HistoryOutlined,
@@ -15,6 +12,12 @@ import {
   MenuUnfoldOutlined,
   PlayCircleOutlined,
 } from "@ant-design/icons";
+import type { MenuProps } from "antd";
+import { Button, Card, Drawer, Dropdown, Flex, Grid, Layout, Space, Tag, Tooltip, Typography } from "antd";
+import type { CSSProperties } from "react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import CodeEditor from "@/components/CodeEditor";
 import {
   PAGE_PADDING,
@@ -26,12 +29,12 @@ import {
   SIDEBAR_WIDTH,
 } from "@/constants/layout";
 import type { QueryResult } from "@/types/query";
+import { enumColor } from "@/utils/statusColor";
+
 import ResultPanel from "./ResultPanel";
 import SchemaSidebar from "./SchemaSidebar";
 import { useQueryConsole } from "./useQueryConsole";
 import type { QueryHistoryEntry } from "./useQueryHistory";
-import { enumColor } from "@/utils/statusColor";
-import "./QueryConsole.css";
 
 function formatTime(ts: number): string {
   const d = new Date(ts);

@@ -1,9 +1,11 @@
-import { useRef, useState } from "react";
 import { Alert, Button, Modal } from "antd";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useJobStore, type OpenTab } from "@/stores/jobStore";
+
+import { type OpenTab, useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useTabChanges, type createTabChangeStore } from "./studioTabChanges";
+
+import { type createTabChangeStore, useTabChanges } from "./studioTabChanges";
 
 type ChangeStore = ReturnType<typeof createTabChangeStore>;
 

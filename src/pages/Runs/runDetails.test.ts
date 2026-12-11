@@ -1,8 +1,10 @@
-import { requireDefined } from "@/test/requireDefined";
 import { describe, expect, it } from "vitest";
+
+import { requireDefined } from "@/test/requireDefined";
 import type { FlowRunDetail, FlowRunGraphNode, JobRun } from "@/types/run";
-import { isSingleTaskRun } from "./runDetails";
+
 import { buildRunTimeline } from "./buildRunTimeline";
+import { isSingleTaskRun } from "./runDetails";
 
 const origin = "2026-12-06T10:00:00Z";
 const next = "2026-12-06T10:01:00Z";

@@ -1,10 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import UserAvatar from "./index";
-import { useAuthStore, useAuthPermissions } from "@/stores/authStore";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useAuthPermissions, useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+
+import UserAvatar from "./index";
 
 vi.mock("@/stores/authStore", () => ({
   useAuthStore: vi.fn(),

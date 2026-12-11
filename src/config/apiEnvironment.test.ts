@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { parseApiEnvironment } from "./apiEnvironment";
 
 describe("API build settings", () => {

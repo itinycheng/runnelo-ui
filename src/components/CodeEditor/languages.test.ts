@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { languageForTaskType, languageLabel } from "./languages";
 
 describe("CodeEditor language mapping", () => {

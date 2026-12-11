@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-import { Button, Flex, Space } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { Button, Flex, Space } from "antd";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 interface Props<T> {

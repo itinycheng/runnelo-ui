@@ -1,5 +1,5 @@
-import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import type { JobTreeNode } from "@/types/job";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 /**
  * Depth-agnostic, immutable helpers for the job tree.

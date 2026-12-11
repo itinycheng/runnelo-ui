@@ -1,8 +1,8 @@
-import { http } from "@/utils/request";
-import type { Workspace } from "@/types/workspace";
-import type { PaginatedResponse, PaginationParams, IPage } from "@/types/common";
-import { ipageToPaginated, toPageParams } from "@/types/common";
 import { adaptLegacyTimestamps, type LegacyTimestampFields } from "@/api/legacy/contracts";
+import type { IPage, PaginatedResponse, PaginationParams } from "@/types/common";
+import { ipageToPaginated, toPageParams } from "@/types/common";
+import type { Workspace } from "@/types/workspace";
+import { http } from "@/utils/request";
 
 /** Full list (unpaginated) for the header switcher. */
 export function getAllWorkspaces(token?: string, suppressErrorToast = false): Promise<Workspace[]> {

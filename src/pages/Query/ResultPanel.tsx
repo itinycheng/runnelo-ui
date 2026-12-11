@@ -1,5 +1,6 @@
-import { useTranslation } from "react-i18next";
 import { Empty, Table, Tabs, Typography } from "antd";
+import { useTranslation } from "react-i18next";
+
 import type { QueryResult } from "@/types/query";
 
 interface ResultPanelProps {

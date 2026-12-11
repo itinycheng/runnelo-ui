@@ -1,9 +1,11 @@
-import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
-import { adminHandlers } from "@/mocks/handlers/admin";
-import { getCatalogs } from "./admin";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import { CATALOG_TYPES } from "@/constants/enums";
+import { adminHandlers } from "@/mocks/handlers/admin";
+import { requireDefined } from "@/test/requireDefined";
+
+import { getCatalogs } from "./admin";
 
 const server = setupServer(...adminHandlers);
 beforeAll(() => {

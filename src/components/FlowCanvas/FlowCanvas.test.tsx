@@ -1,7 +1,9 @@
-import { requireDefined } from "@/test/requireDefined";
 import { render, screen } from "@testing-library/react";
 import type { Edge, Node } from "@xyflow/react";
 import { expect, it } from "vitest";
+
+import { requireDefined } from "@/test/requireDefined";
+
 import { FlowCanvas } from ".";
 import { appendStatusEdge } from "./routing";
 

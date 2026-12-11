@@ -1,14 +1,16 @@
-import { useState } from "react";
 import { Alert, Button, Drawer, Flex } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { JobTreeNode } from "@/types/job";
-import type { JobInfo } from "@/types/entities";
+
+import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import DAGEditor from "@/pages/Studio/DAGEditor";
 import JobForm from "@/pages/Studio/JobForm";
-import SchedulePanel from "./SchedulePanel";
-import ParamsPanel from "./ParamsPanel";
+import type { JobInfo } from "@/types/entities";
+import type { JobTreeNode } from "@/types/job";
+
 import AlertsPanel from "./AlertsPanel";
-import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
+import ParamsPanel from "./ParamsPanel";
+import SchedulePanel from "./SchedulePanel";
 import type { SettingsSection } from "./useSettingsDraft";
 
 type PanelKey = SettingsSection;

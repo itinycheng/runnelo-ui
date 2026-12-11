@@ -1,15 +1,16 @@
-import { readAllFormValues } from "@/components/form/readAllFormValues";
-import { useEffect, useRef, useState } from "react";
-import { Form, message } from "antd";
 import type { FormInstance } from "antd";
+import { Form, message } from "antd";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { JobFlow } from "@/types/entities";
+
+import { readAllFormValues } from "@/components/form/readAllFormValues";
+import { useTrackTabChange } from "@/pages/Studio/studioTabChanges";
+import { jsonFingerprint } from "@/pages/Studio/taskPayload";
+import { useAuthPermissions } from "@/stores/authStore";
 import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useAuthPermissions } from "@/stores/authStore";
+import type { JobFlow } from "@/types/entities";
 import { hasPermission } from "@/utils/permission";
-import { useTrackTabChange } from "../studioTabChanges";
-import { jsonFingerprint } from "../taskPayload";
 
 export type SettingsSection = "schedule" | "params" | "alerts";
 

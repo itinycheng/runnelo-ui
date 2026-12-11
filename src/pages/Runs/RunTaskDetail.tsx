@@ -1,18 +1,20 @@
-import { useEffect, useRef } from "react";
 import { ArrowLeftOutlined } from "@ant-design/icons";
-import { Alert, Button, Descriptions, Empty, Flex, Tabs, Tag } from "antd";
-import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { getJobRunLog } from "@/api/run";
+import { Alert, Button, Descriptions, Empty, Flex, Tabs, Tag } from "antd";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+
 import { queryKeys } from "@/api/queryKeys";
+import { getJobRunLog } from "@/api/run";
 import Loading from "@/components/Loading";
 import PageLoadError from "@/components/PageLoadError";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { JobRun } from "@/types/run";
-import { RunStatusTag } from "./RunStatusTag";
-import { formatDuration } from "./runStatus";
-import { formatRunTime, type RunTask } from "./runDetails";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+import { formatRunTime, type RunTask } from "./runDetails";
+import { formatDuration } from "./runStatus";
+import { RunStatusTag } from "./RunStatusTag";
 
 function TaskLog({ task }: { task: JobRun }) {
   const { t } = useTranslation();

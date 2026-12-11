@@ -1,8 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
-import MainLayout from "./MainLayout";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import { useAuthPermissions } from "@/stores/authStore";
+
+import MainLayout from "./MainLayout";
 
 vi.mock("@/stores/authStore", () => ({
   useAuthPermissions: vi.fn(),

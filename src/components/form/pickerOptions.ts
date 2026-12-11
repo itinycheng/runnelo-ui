@@ -1,4 +1,4 @@
-import type { WorkerOption, DatasourceOption, CatalogOption, ResourceOption } from "@/api/picker";
+import type { CatalogOption, DatasourceOption, ResourceOption, WorkerOption } from "@/api/picker";
 
 export interface NumOption {
   value: number;

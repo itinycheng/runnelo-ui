@@ -1,5 +1,6 @@
-import type { ShareCardSummary } from "@/types/shareCard";
 import { execIsRunning } from "@/pages/Runs/runStatus";
+import type { ShareCardSummary } from "@/types/shareCard";
+
 import { jobTreeStore, mockLatestExecutionStatus } from "./jobTree";
 import { mockWorkspaces } from "./workspace";
 

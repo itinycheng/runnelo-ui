@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
 import { print } from "sh-syntax";
+import { expect, it, vi } from "vitest";
+
 import { useTaskCodeFormatter } from "./useTaskCodeFormatter";
 
 vi.mock("sh-syntax", () => ({ print: vi.fn() }));

@@ -1,8 +1,9 @@
-import { http, delay, type RequestHandler } from "msw";
-import type { Workspace } from "@/types/workspace";
-import { ok } from "@/mocks/lib/response";
-import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { delay, http, type RequestHandler } from "msw";
+
 import { mockWorkspaces, nextWorkspaceId } from "@/mocks/data/workspace";
+import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { ok } from "@/mocks/lib/response";
+import type { Workspace } from "@/types/workspace";
 
 export const workspaceHandlers: RequestHandler[] = [
   http.get("/api/workspace/list", async () => {

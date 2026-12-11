@@ -1,4 +1,4 @@
-import type { ExecutionStatus, JobType, JobFlowType } from "@/constants/enums";
+import type { ExecutionStatus, JobFlowType, JobType } from "@/constants/enums";
 
 export interface RunLog {
   id: string;

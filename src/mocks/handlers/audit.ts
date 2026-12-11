@@ -1,9 +1,10 @@
-import { http, delay, type RequestHandler } from "msw";
 import { faker } from "@faker-js/faker";
+import { delay, http, type RequestHandler } from "msw";
+
+import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { ok } from "@/mocks/lib/response";
 import type { AuditLog } from "@/types/admin";
 import type { JobInfo } from "@/types/entities";
-import { ok } from "@/mocks/lib/response";
-import { ipage, parsePageSize } from "@/mocks/lib/page";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 function generateAuditLogs(count: number): AuditLog[] {

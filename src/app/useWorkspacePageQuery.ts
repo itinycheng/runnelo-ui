@@ -1,9 +1,11 @@
-import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { PaginatedResponse, PaginationParams } from "@/types/common";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { queryClient } from "./queryClient";
+import { useCallback, useState } from "react";
+
 import { queryKeys } from "@/api/queryKeys";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { PaginatedResponse, PaginationParams } from "@/types/common";
+
+import { queryClient } from "./queryClient";
 
 type PageLoader<T> = (params: PaginationParams) => Promise<PaginatedResponse<T>>;
 

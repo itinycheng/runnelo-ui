@@ -1,11 +1,13 @@
-import { useRef, useState, type ComponentRef } from "react";
 import { Empty, Select, Tabs } from "antd";
+import { type ComponentRef, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+
 import type { FlowRunDetail } from "@/types/run";
+
+import { getRunTasks } from "./runDetails";
+import { RunTimeline } from "./RunExecutionTimeline";
 import { RunFlowGraph } from "./RunFlowGraph";
 import { RunTaskDetail } from "./RunTaskDetail";
-import { RunTimeline } from "./RunExecutionTimeline";
-import { getRunTasks } from "./runDetails";
 
 export default function WorkflowRunDetail({ run }: { run: FlowRunDetail }) {
   const { t } = useTranslation();

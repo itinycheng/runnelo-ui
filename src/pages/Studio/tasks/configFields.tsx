@@ -1,4 +1,3 @@
-import { isRecord } from "@/utils/isRecord";
 // Per-JobType `config.*` field groups, rendered inside the real JobInfo Form
 // (see JobForm.tsx). Each component reads/writes Ant Form context directly
 // (no props) — the Form.Item `name` paths are what wire them to `config.*`.
@@ -6,25 +5,28 @@ import { isRecord } from "@/utils/isRecord";
 // `Row` grid (no custom CSS); wide editors use FULL_COL to span the row.
 import { Col, Form, Input, InputNumber, Select } from "antd";
 import { useTranslation } from "react-i18next";
-import {
-  DEPENDENT_RELATIONS,
-  DEPENDENT_STRATEGIES,
-  EXECUTION_CONDITIONS,
-  EXECUTION_STATUSES,
-  PARAM_TRANSFER_MODES,
-  enumOptions,
-} from "@/constants/enums";
+
 import {
   CatalogSelect,
   DatasourceSelect,
   DurationInput,
   DynamicListEditor,
+  isValidDuration,
   KeyValueEditor,
   ResourceSelect,
-  isValidDuration,
 } from "@/components/form";
+import {
+  DEPENDENT_RELATIONS,
+  DEPENDENT_STRATEGIES,
+  enumOptions,
+  EXECUTION_CONDITIONS,
+  EXECUTION_STATUSES,
+  PARAM_TRANSFER_MODES,
+} from "@/constants/enums";
 import type { JobInfo } from "@/types/entities";
 import type { DependentItem } from "@/types/task";
+import { isRecord } from "@/utils/isRecord";
+
 import { FIELD_COL, FULL_COL } from "./formLayout";
 
 export function JavaConfigFields() {

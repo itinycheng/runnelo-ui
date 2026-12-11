@@ -1,13 +1,16 @@
-import type { ReactNode } from "react";
-import { Alert, Button, Card, Col, Flex, Row, Skeleton, Statistic, Table, Tag, Typography } from "antd";
+import "./Overview.css";
+
 import { RightOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Alert, Button, Card, Col, Flex, Row, Skeleton, Statistic, Table, Tag, Typography } from "antd";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+
 import { getCatalogs, getDataSources, getResources, getSysConfigs, getUsers, getWorkers } from "@/api/admin";
 import { getAlertRules } from "@/api/alert";
-import { getWorkspaces } from "@/api/workspace";
 import { queryKeys } from "@/api/queryKeys";
+import { getWorkspaces } from "@/api/workspace";
 import { queryClient } from "@/app/queryClient";
 import { SECTION_GAP } from "@/constants/layout";
 import { adminPath, adminRoutes } from "@/router/routes";
@@ -17,7 +20,6 @@ import type { Worker } from "@/types/admin";
 import type { PaginatedResponse, PaginationParams } from "@/types/common";
 import { hasPermission } from "@/utils/permission";
 import { statusColor } from "@/utils/statusColor";
-import "./Overview.css";
 
 const countPage = { page: 1, pageSize: 1 };
 const workerPage = { page: 1, pageSize: 5 };

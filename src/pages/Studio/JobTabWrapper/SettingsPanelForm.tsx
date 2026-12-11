@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from "react";
 import { Alert, Button, Flex, Form, Spin } from "antd";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { useSettingsDraft, type SettingsSection } from "./useSettingsDraft";
+
+import { type SettingsSection, useSettingsDraft } from "./useSettingsDraft";
 
 export interface SettingsPanelProps {
   nodeId: string;

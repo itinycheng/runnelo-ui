@@ -1,6 +1,7 @@
-import { http, delay, type RequestHandler } from "msw";
-import { ok, fail } from "@/mocks/lib/response";
+import { delay, http, type RequestHandler } from "msw";
+
 import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { fail, ok } from "@/mocks/lib/response";
 import type { Resource } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 

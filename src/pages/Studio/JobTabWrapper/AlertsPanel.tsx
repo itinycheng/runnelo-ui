@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
-import { Button, Form, Select, Space } from "antd";
-import { PlusOutlined, MinusCircleOutlined } from "@ant-design/icons";
-import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
+import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import type { FormListFieldData } from "antd";
+import { Button, Form, Select, Space } from "antd";
+import type { TFunction } from "i18next";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import { getAllAlertRules } from "@/api/alert";
 import { enumOptions, EXECUTION_STATUSES } from "@/constants/enums";
+
 import SettingsPanelForm, { type SettingsPanelProps } from "./SettingsPanelForm";
 
 interface AlertRowProps {

@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
-import { queryHandlers } from "@/mocks/handlers/query";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import { execQuery, getDatabases, getTables } from "@/api/query";
+import { queryHandlers } from "@/mocks/handlers/query";
 
 const server = setupServer(...queryHandlers);
 beforeAll(() => {

@@ -1,7 +1,8 @@
-import { isRecord } from "@/utils/isRecord";
+import { getTaskTypeDef } from "@/pages/Studio/tasks/registry";
 import type { JobInfo } from "@/types/entities";
+import { isRecord } from "@/utils/isRecord";
+
 import { TASK_RETRY_DEFAULTS } from "./JobForm.typeChange";
-import { getTaskTypeDef } from "./tasks/registry";
 
 export function taskPayload(task: JobInfo): JobInfo {
   const {

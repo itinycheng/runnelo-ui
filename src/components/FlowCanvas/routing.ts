@@ -1,4 +1,5 @@
-import { addEdge, Position, type Connection, type Edge, type Node } from "@xyflow/react";
+import { addEdge, type Connection, type Edge, type Node, Position } from "@xyflow/react";
+
 import { TASK_NODE_HEIGHT, TASK_NODE_MAX_WIDTH, TASK_PORTS } from "./constants";
 
 function taskNodeSize(node: Node) {

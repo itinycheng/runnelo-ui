@@ -1,7 +1,11 @@
-import { lazy, Suspense, type ComponentType } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { type ComponentType, lazy, Suspense } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+
+import Loading from "@/components/Loading";
+import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
+import MainLayout from "@/layouts/MainLayout";
+
 import AuthGuard from "./AuthGuard";
-import { adminPath, adminRoutes, type AdminRouteSegment } from "./routes";
 import {
   ADMIN_PATH,
   AUDIT_LOGS_PATH,
@@ -14,9 +18,7 @@ import {
   RUNS_PATH,
   STUDIO_PATH,
 } from "./paths";
-import MainLayout from "../layouts/MainLayout";
-import Loading from "@/components/Loading";
-import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
+import { adminPath, adminRoutes, type AdminRouteSegment } from "./routes";
 
 const Forbidden = lazy(() => import("../pages/Forbidden"));
 const NotFound = lazy(() => import("../pages/NotFound"));

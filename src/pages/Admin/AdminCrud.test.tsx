@@ -1,12 +1,14 @@
-import type { ReactNode } from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import enUS from "antd/locale/en_US";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
+
 import { createTag, getParams, getTags, updateParam, updateTag } from "@/api/admin";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import TagList from "./TagList";
+
 import CustomParamList from "./CustomParamList";
+import TagList from "./TagList";
 
 vi.mock("@/api/admin");
 

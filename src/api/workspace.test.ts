@@ -1,8 +1,10 @@
-import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import { workspaceHandlers } from "@/mocks/handlers/workspace";
-import { getWorkspaces, getAllWorkspaces } from "./workspace";
+import { requireDefined } from "@/test/requireDefined";
+
+import { getAllWorkspaces, getWorkspaces } from "./workspace";
 
 const server = setupServer(...workspaceHandlers);
 beforeAll(() => {

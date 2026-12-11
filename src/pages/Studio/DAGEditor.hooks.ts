@@ -1,25 +1,27 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type React from "react";
-import type { MenuProps } from "antd";
-import type { MessageInstance } from "antd/es/message/interface";
 import {
-  type Node,
   type Edge,
+  type EdgeMouseHandler,
+  type Node,
+  type NodeMouseHandler,
   type ReactFlowInstance,
   type XYPosition,
-  type NodeMouseHandler,
-  type EdgeMouseHandler,
 } from "@xyflow/react";
+import type { MenuProps } from "antd";
+import type { MessageInstance } from "antd/es/message/interface";
 import type { TFunction } from "i18next";
-import type { EdgeStatus } from "@/components/FlowCanvas/constants";
-import { useJobStore } from "@/stores/jobStore";
+import type React from "react";
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
+
 import { getWorkflowCanvas } from "@/api/jobFlow";
+import type { EdgeStatus } from "@/components/FlowCanvas/constants";
+import { useAuthPermissions } from "@/stores/authStore";
+import { useJobStore } from "@/stores/jobStore";
 import type { JobFlow, JobInfo } from "@/types/entities";
 import type { FlowNode } from "@/types/flow";
-import { serializeFlow, deserializeFlow, graphFingerprint } from "./dagSerialize";
-import { useTrackTabChange } from "./studioTabChanges";
-import { useAuthPermissions } from "@/stores/authStore";
 import { hasPermission } from "@/utils/permission";
+
+import { deserializeFlow, graphFingerprint, serializeFlow } from "./dagSerialize";
+import { useTrackTabChange } from "./studioTabChanges";
 
 interface UseFlowPersistenceOpts {
   workflowId: string;

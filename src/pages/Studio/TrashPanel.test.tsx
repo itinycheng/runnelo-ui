@@ -1,9 +1,11 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
+
 import { getDeletedDefinitions, restoreTreeNode } from "@/api/job";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+
 import TrashPanel from "./TrashPanel";
 
 vi.mock("@/api/job", () => ({ getDeletedDefinitions: vi.fn(), restoreTreeNode: vi.fn() }));

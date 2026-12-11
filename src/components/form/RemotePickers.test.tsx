@@ -2,12 +2,14 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
+
 import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";
 import { ok } from "@/mocks/lib/response";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { CatalogSelect } from "./RemoteMultiSelect";
+
 import FlowSelect from "./FlowSelect";
+import { CatalogSelect } from "./RemoteMultiSelect";
 
 const server = setupServer();
 beforeAll(() => {

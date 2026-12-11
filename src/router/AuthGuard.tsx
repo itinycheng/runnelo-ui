@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
 import { Button, Result } from "antd";
-import { Navigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useAuthStore, useAuthPermissions } from "@/stores/authStore";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { Navigate, useLocation } from "react-router-dom";
+
 import Loading from "@/components/Loading";
-import { hasPermission } from "@/utils/permission";
 import type { Permission } from "@/constants/enums";
-import { getRoutePermission } from "./routes";
-import { DASHBOARD_PATH, FORBIDDEN_PATH, LOGIN_PATH, NO_WORKSPACE_PATH } from "./paths";
+import { useAuthPermissions, useAuthStore } from "@/stores/authStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { hasPermission } from "@/utils/permission";
+
+import { DASHBOARD_PATH, FORBIDDEN_PATH, LOGIN_PATH, NO_WORKSPACE_PATH } from "./paths";
+import { getRoutePermission } from "./routes";
 
 export interface AuthGuardProps {
   children: React.ReactNode;

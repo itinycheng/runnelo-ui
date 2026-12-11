@@ -1,8 +1,9 @@
-import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { getFlowRunDetail, getFlowRuns, getJobRunLog, killFlowRun } from "@/api/run";
 import { runHandlers } from "@/mocks/handlers/run";
-import { getFlowRuns, getFlowRunDetail, killFlowRun, getJobRunLog } from "@/api/run";
+import { requireDefined } from "@/test/requireDefined";
 
 const server = setupServer(...runHandlers);
 beforeAll(() => {

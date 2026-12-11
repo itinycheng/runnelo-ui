@@ -1,4 +1,4 @@
-import { clickhouse, formatDialect, hive, mysql, sql, type FormatOptionsWithDialect } from "sql-formatter";
+import { clickhouse, formatDialect, type FormatOptionsWithDialect, hive, mysql, sql } from "sql-formatter";
 
 const dialects = { clickhouse, hive, mysql, sql };
 

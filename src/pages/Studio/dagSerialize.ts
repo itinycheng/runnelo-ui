@@ -1,6 +1,7 @@
-import type { Node, Edge } from "@xyflow/react";
-import type { FlowGraph, FlowNode, FlowEdge } from "@/types/flow";
+import type { Edge, Node } from "@xyflow/react";
+
 import { EXECUTION_CONDITIONS, EXECUTION_STATUSES } from "@/constants/enums";
+import type { FlowEdge, FlowGraph, FlowNode } from "@/types/flow";
 import { isRecord } from "@/utils/isRecord";
 
 function str(value: unknown, fallback = ""): string {

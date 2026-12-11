@@ -4,8 +4,8 @@ import {
   EXECUTION_CONDITIONS,
   EXECUTION_STATUSES,
   JOB_TYPES,
-  PARAM_TRANSFER_MODES,
   type JobType,
+  PARAM_TRANSFER_MODES,
 } from "@/constants/enums";
 import { isOneOf } from "@/utils/isOneOf";
 import { isRecord } from "@/utils/isRecord";

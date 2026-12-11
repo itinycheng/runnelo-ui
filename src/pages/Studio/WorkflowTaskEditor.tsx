@@ -1,10 +1,12 @@
-import { useState } from "react";
 import { ArrowLeftOutlined } from "@ant-design/icons";
-import { Button, Flex, Typography } from "antd";
 import type { Node } from "@xyflow/react";
+import { Button, Flex, Typography } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+
 import type { JobType } from "@/constants/enums";
 import type { JobInfo } from "@/types/entities";
+
 import JobForm from "./JobForm";
 import { newTaskDraft } from "./newTaskDraft";
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+
 import { reportAppError, subscribeToAppErrors } from "./errorFeedback";
 
 describe("errorFeedback", () => {

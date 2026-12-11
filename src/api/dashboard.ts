@@ -1,7 +1,7 @@
-import { http } from "@/utils/request";
 import type { LegacyStatusCountDto } from "@/api/legacy/contracts";
 import { formatLegacyDateTime } from "@/api/legacy/date";
 import { ENABLE_MOCK } from "@/config";
+import { http } from "@/utils/request";
 
 const FAILED_STATUSES = ["FAILURE", "KILLED", "ABNORMAL", "ERROR", "NOT_EXIST", "EXPECTED_FAILURE"] as const;
 const RUNNING_STATUSES = ["SUBMITTED", "RUNNING", "CREATED", "KILLING", "WAITING"] as const;

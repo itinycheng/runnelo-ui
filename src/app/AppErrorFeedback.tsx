@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { App, Button, Descriptions, Drawer, Flex, Space, Typography, type NotificationArgsProps } from "antd";
 import { CopyOutlined } from "@ant-design/icons";
-import { useTranslation } from "react-i18next";
+import { App, Button, Descriptions, Drawer, Flex, type NotificationArgsProps, Space, Typography } from "antd";
 import type { TFunction } from "i18next";
-import { subscribeToAppErrors, type AppErrorNotice } from "./errorFeedback";
+import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+import { type AppErrorNotice, subscribeToAppErrors } from "./errorFeedback";
 
 type NormalizedNotice = Required<Pick<AppErrorNotice, "occurredAt">> & AppErrorNotice;
 

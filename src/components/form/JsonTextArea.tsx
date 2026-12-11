@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
 import { Input, Typography } from "antd";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isRecord } from "@/utils/isRecord";
+
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { isRecord } from "@/utils/isRecord";
 
 interface Props {
   value?: Record<string, unknown>;

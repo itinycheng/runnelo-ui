@@ -1,4 +1,5 @@
-import { Faker, en } from "@faker-js/faker";
+import { en, Faker } from "@faker-js/faker";
+
 import type { Workspace } from "@/types/workspace";
 
 let wsSeq = 1;

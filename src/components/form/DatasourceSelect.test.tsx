@@ -1,8 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import DatasourceSelect from "./DatasourceSelect";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as picker from "@/api/picker";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+
+import DatasourceSelect from "./DatasourceSelect";
 
 vi.mock("@/api/picker");
 

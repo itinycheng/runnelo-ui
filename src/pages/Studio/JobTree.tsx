@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ConfigProvider, Flex, Modal, Skeleton, Tree, message } from "antd";
+import "./JobTree.css";
+
 import {
   CheckCircleOutlined,
   DeleteOutlined,
@@ -9,31 +9,34 @@ import {
   ScheduleOutlined,
 } from "@ant-design/icons";
 import type { MenuProps, ThemeConfig, TreeDataNode } from "antd";
-import { compactMenuTheme } from "@/theme";
+import { ConfigProvider, Flex, message, Modal, Skeleton, Tree } from "antd";
 import type { MessageInstance } from "antd/es/message/interface";
 import type { TFunction } from "i18next";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useJobStore } from "@/stores/jobStore";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useAuthPermissions } from "@/stores/authStore";
-import { hasPermission } from "@/utils/permission";
-import { findNodeById } from "@/utils/tree";
-import type { JobTreeNode } from "@/types/job";
+
 import { TaskIcon } from "@/components/TaskIcon";
 import { SIDEBAR_PADDING } from "@/constants/layout";
 import { LIFECYCLE_STATUS_COLORS } from "@/constants/lifecycleStatusColors";
+import { useAuthPermissions } from "@/stores/authStore";
+import { useJobStore } from "@/stores/jobStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { compactMenuTheme } from "@/theme";
+import type { JobTreeNode } from "@/types/job";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { hasPermission } from "@/utils/permission";
+import { findNodeById } from "@/utils/tree";
+
+import { copyDetailLink } from "./copyDetailLink";
+import DefinitionCreateDialog, { type DefinitionCreateRequest } from "./DefinitionCreateDialog";
+import GroupCreateModal from "./GroupCreateModal";
+import { GroupEditModal } from "./GroupEditModal";
+import JobTreeContextMenu from "./JobTreeContextMenu";
 import { LIFECYCLE_LABEL_KEY } from "./lifecycle";
 import { buildNodeMenuItems, menuPosition } from "./nodeMenu";
 import { buildDeleteContent, performDelete } from "./performDelete";
-import { useDefinitionLifecycle } from "./useDefinitionLifecycle";
 import { TagEditModal } from "./TagEditModal";
-import { GroupEditModal } from "./GroupEditModal";
-import GroupCreateModal from "./GroupCreateModal";
-import JobTreeContextMenu from "./JobTreeContextMenu";
-import DefinitionCreateDialog, { type DefinitionCreateRequest } from "./DefinitionCreateDialog";
-import { copyDetailLink } from "./copyDetailLink";
-import "./JobTree.css";
-import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { useDefinitionLifecycle } from "./useDefinitionLifecycle";
 
 // ---------- constants & icons ----------
 

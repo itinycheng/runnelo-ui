@@ -1,8 +1,9 @@
 import { Button, Flex, Tooltip } from "antd";
-import { TaskIcon } from "@/components/TaskIcon";
-import { JOB_TYPES, type JobType } from "@/constants/enums";
 import React from "react";
 import { useTranslation } from "react-i18next";
+
+import { TaskIcon } from "@/components/TaskIcon";
+import { JOB_TYPES, type JobType } from "@/constants/enums";
 
 const SIDEBAR_ICON_SIZE = 24;
 

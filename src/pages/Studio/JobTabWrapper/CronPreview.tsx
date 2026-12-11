@@ -1,7 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
+import { Alert, List, Spin, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, List, Spin, Typography } from "antd";
-import { useQuery } from "@tanstack/react-query";
+
 import { previewCron } from "@/api/jobFlow";
 import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";

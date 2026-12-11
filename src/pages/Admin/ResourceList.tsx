@@ -1,16 +1,3 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  Breadcrumb,
-  Button,
-  Input,
-  Modal,
-  Progress,
-  Space,
-  TreeSelect,
-  Upload,
-  message,
-  type TreeSelectProps,
-} from "antd";
 import {
   DeleteOutlined,
   EditOutlined,
@@ -21,17 +8,32 @@ import {
   HomeOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
-import { ProTable, type ProColumns } from "@ant-design/pro-components";
-import { useTranslation } from "react-i18next";
-import type { Resource } from "@/types/entities";
-import { getFolderTree, getResources } from "@/api/admin";
-import RowActions from "@/components/RowActions";
-import { MAX_FILE_SIZE, validateFileSize } from "@/utils/file";
-import { formatFileSize, useResourceActions, useResourcePath } from "./ResourceList.hooks";
+import { type ProColumns, ProTable } from "@ant-design/pro-components";
 import { useQuery } from "@tanstack/react-query";
-import { queryClient } from "@/app/queryClient";
+import {
+  Breadcrumb,
+  Button,
+  Input,
+  message,
+  Modal,
+  Progress,
+  Space,
+  TreeSelect,
+  type TreeSelectProps,
+  Upload,
+} from "antd";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { getFolderTree, getResources } from "@/api/admin";
 import { queryKeys } from "@/api/queryKeys";
+import { queryClient } from "@/app/queryClient";
+import RowActions from "@/components/RowActions";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { Resource } from "@/types/entities";
+import { MAX_FILE_SIZE, validateFileSize } from "@/utils/file";
+
+import { formatFileSize, useResourceActions, useResourcePath } from "./ResourceList.hooks";
 
 interface ResourceBreadcrumbProps {
   path: Resource[];

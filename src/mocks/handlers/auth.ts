@@ -1,5 +1,6 @@
-import { http, delay } from "msw";
 import { faker } from "@faker-js/faker";
+import { delay, http } from "msw";
+
 import { fail, ok } from "@/mocks/lib/response";
 import type { UserRoles } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";

@@ -1,6 +1,6 @@
-import type { JobTreeNode } from "@/types/job";
 import { getJobInfo } from "@/api/job";
 import { getJobFlow } from "@/api/jobFlow";
+import type { JobTreeNode } from "@/types/job";
 
 export interface DefinitionLinkTarget {
   kind: "task" | "workflow";

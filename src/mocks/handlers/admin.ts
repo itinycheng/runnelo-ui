@@ -1,19 +1,20 @@
-import { http, delay, type RequestHandler } from "msw";
 import { faker } from "@faker-js/faker";
+import { delay, http, type RequestHandler } from "msw";
+
+import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { ok } from "@/mocks/lib/response";
 import type {
-  ManagedUser,
+  Catalog,
+  CatalogType,
   CustomParam,
   DataSource,
   DataSourceType,
-  Catalog,
-  CatalogType,
-  Worker,
-  Tag,
+  ManagedUser,
   SysConfig,
   SysConfigType,
+  Tag,
+  Worker,
 } from "@/types/admin";
-import { ok } from "@/mocks/lib/response";
-import { ipage, parsePageSize } from "@/mocks/lib/page";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 // ---- Seed data generated with faker ----

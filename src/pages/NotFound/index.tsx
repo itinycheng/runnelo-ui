@@ -1,6 +1,7 @@
 import { Button, Result } from "antd";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
+
 import { DASHBOARD_PATH } from "@/router/paths";
 
 export default function NotFound() {

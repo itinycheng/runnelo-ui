@@ -1,16 +1,18 @@
-import { useMemo } from "react";
-import { Button, Form, Input, InputNumber, Modal, Select, Tag, type FormInstance } from "antd";
 import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { ProTable, type ProColumns } from "@ant-design/pro-components";
+import { type ProColumns, ProTable } from "@ant-design/pro-components";
+import { Button, Form, type FormInstance, Input, InputNumber, Modal, Select, Tag } from "antd";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+
+import { createWorker, deleteWorker, getWorkers, updateWorker } from "@/api/admin";
+import { useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+import { DynamicListEditor } from "@/components/form";
+import RowActions from "@/components/RowActions";
+import { enumOptions, WORKER_STATUSES } from "@/constants/enums";
 import type { Worker } from "@/types/admin";
 import type { EnvironmentSpec } from "@/types/entities";
-import { createWorker, deleteWorker, getWorkers, updateWorker } from "@/api/admin";
-import RowActions from "@/components/RowActions";
-import { DynamicListEditor } from "@/components/form";
-import { WORKER_STATUSES, enumOptions } from "@/constants/enums";
 import { statusColor } from "@/utils/statusColor";
-import { useWorkspacePageQuery } from "@/app/useWorkspacePageQuery";
+
 import { useAdminCrud } from "./useAdminCrud";
 
 function WorkerStatusTag({ role }: { role: Worker["role"] }) {

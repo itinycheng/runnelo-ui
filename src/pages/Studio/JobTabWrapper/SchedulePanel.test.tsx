@@ -1,8 +1,10 @@
-import { it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import SchedulePanel from "./SchedulePanel";
-import { useJobStore } from "@/stores/jobStore";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+
 import { useAuthStore } from "@/stores/authStore";
+import { useJobStore } from "@/stores/jobStore";
+
+import SchedulePanel from "./SchedulePanel";
 
 it("loads the schedule and saves only schedule fields after an edit", async () => {
   const schedule = { cronExpr: "0 0 * * *", priority: 3, config: { parallelism: 3 }, timeout: { enable: false } };

@@ -1,8 +1,9 @@
-import { http as mswHttp, delay, type RequestHandler } from "msw";
 import { faker } from "@faker-js/faker";
+import { delay, http as mswHttp, type RequestHandler } from "msw";
+
+import { CATALOG_TYPES, DB_TYPES, type DbType } from "@/constants/enums";
 import { ok } from "@/mocks/lib/response";
-import type { Worker, Datasource, CatalogInfo } from "@/types/entities";
-import { DB_TYPES, CATALOG_TYPES, type DbType } from "@/constants/enums";
+import type { CatalogInfo, Datasource, Worker } from "@/types/entities";
 
 const workers: Worker[] = [
   ...Array.from({ length: 5 }, (_, i) => ({

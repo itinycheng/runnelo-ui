@@ -1,7 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import i18n from "@/i18n";
-import { buildNodeMenuItems } from "./nodeMenu";
 import type { JobTreeNode } from "@/types/job";
+
+import { buildNodeMenuItems } from "./nodeMenu";
 
 const t = i18n.getFixedT("en");
 const keys = (node: JobTreeNode) =>

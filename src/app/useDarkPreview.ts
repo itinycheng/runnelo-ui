@@ -1,6 +1,7 @@
 import { useMatch } from "react-router-dom";
-import { studioDarkThemes } from "@/theme";
+
 import { useThemeStore } from "@/stores/themeStore";
+import { studioDarkThemes } from "@/theme";
 
 export function useDarkPreviewRoute() {
   const section = useMatch("/:section/*")?.params.section?.toLowerCase();

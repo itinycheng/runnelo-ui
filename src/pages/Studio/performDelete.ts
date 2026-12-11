@@ -1,5 +1,6 @@
 import type { MessageInstance } from "antd/es/message/interface";
 import type { TFunction } from "i18next";
+
 import type { JobTreeNode } from "@/types/job";
 
 export function buildDeleteContent(node: JobTreeNode, t: TFunction): string {

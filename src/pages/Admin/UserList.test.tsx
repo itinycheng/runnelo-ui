@@ -1,12 +1,14 @@
-import { requireDefined } from "@/test/requireDefined";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ConfigProvider } from "antd";
 import enUS from "antd/locale/en_US";
-import UserList from "./UserList";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import * as adminApi from "@/api/admin";
 import * as wsApi from "@/api/workspace";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { requireDefined } from "@/test/requireDefined";
+
+import UserList from "./UserList";
 
 // UserList is normally rendered inside App.tsx's <ConfigProvider locale={...}>. Without an
 // ancestor ConfigProvider, antd's Modal falls back to its built-in default locale (zh_CN), so

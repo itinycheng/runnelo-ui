@@ -1,7 +1,7 @@
-import { isRecord } from "@/utils/isRecord";
 import type { ExecutionStatus, JobFlowType, JobType } from "@/constants/enums";
 import type { FlowRun, FlowRunDetail, FlowRunGraph, JobRun, RunLog } from "@/types/run";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { isRecord } from "@/utils/isRecord";
 
 /**
  * DTOs returned by the currently deployed (legacy) flink-platform-backend.

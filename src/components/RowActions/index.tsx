@@ -1,6 +1,7 @@
 import { Button, Popconfirm, Space, Tooltip } from "antd";
-import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export interface RowAction {

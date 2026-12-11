@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
 import { useQuery } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import i18n from "@/i18n";
+
 import Dashboard from "./index";
 
 vi.mock("@tanstack/react-query", () => ({ useQuery: vi.fn() }));

@@ -1,26 +1,29 @@
-import { useEffect, useId, useState } from "react";
-import { Button, Empty, Flex, Form, Input, Typography, message } from "antd";
-import type { FormInstance } from "antd";
+import "./TaskEditor.css";
+
 import { CloseOutlined } from "@ant-design/icons";
+import type { FormInstance } from "antd";
+import { Button, Empty, Flex, Form, Input, message, Typography } from "antd";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { SqlDialect } from "@/lib/sqlFormatter";
+
+import type { CanvasTaskRunContext } from "@/api/taskRun";
 import CodeEditor from "@/components/CodeEditor";
 import { KeyValueEditor } from "@/components/form";
 import { JOB_TYPE_DBTYPE, type JobType } from "@/constants/enums";
-import type { JobInfo } from "@/types/entities";
-import type { CanvasTaskRunContext } from "@/api/taskRun";
+import type { SqlDialect } from "@/lib/sqlFormatter";
 import { useThemeStore } from "@/stores/themeStore";
+import type { JobInfo } from "@/types/entities";
+import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
 import { TASK_RETRY_DEFAULTS } from "./JobForm.typeChange";
+import { nodeChangeId, useTrackTabChange } from "./studioTabChanges";
+import TaskChangeHistory from "./TaskChangeHistory";
 import { TaskProperties } from "./TaskEditorFields";
 import TaskEditorOutput from "./TaskEditorOutput";
-import TaskChangeHistory from "./TaskChangeHistory";
-import { TaskEditorToolbar, type TaskEditorPanel } from "./TaskEditorToolbar";
+import { type TaskEditorPanel, TaskEditorToolbar } from "./TaskEditorToolbar";
 import { useSharedTaskDraft } from "./useSharedTaskDraft";
-import { useTaskEditorActions } from "./useTaskEditorActions";
 import { useTaskCodeFormatter } from "./useTaskCodeFormatter";
-import { nodeChangeId, useTrackTabChange } from "./studioTabChanges";
-import "./TaskEditor.css";
-import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { useTaskEditorActions } from "./useTaskEditorActions";
 
 const sqlDialects: Partial<Record<JobType, SqlDialect>> = {
   MYSQL_SQL: "mysql",

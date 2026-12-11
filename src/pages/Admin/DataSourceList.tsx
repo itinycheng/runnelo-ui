@@ -1,28 +1,31 @@
-import { useState } from "react";
-import { Alert, Badge, Button, Flex, Typography, message } from "antd";
+import "./DataSourceList.css";
+
 import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons";
-import { ProTable, type ProColumns } from "@ant-design/pro-components";
+import { type ProColumns, ProTable } from "@ant-design/pro-components";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Alert, Badge, Button, Flex, message, Typography } from "antd";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { DataSource, DataSourceType } from "@/types/admin";
+
 import {
   createDataSource,
+  type DataSourcePageParams,
   deleteDataSource,
   getDataSources,
   testDataSourceConnection,
   updateDataSource,
-  type DataSourcePageParams,
 } from "@/api/admin";
 import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";
 import RowActions from "@/components/RowActions";
 import { DB_TYPES, enumOptions } from "@/constants/enums";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { SECTION_GAP } from "@/constants/layout";
-import { useAdminCrud } from "./useAdminCrud";
-import DataSourceFormDrawer from "./DataSourceFormDrawer";
-import "./DataSourceList.css";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { DataSource, DataSourceType } from "@/types/admin";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+import DataSourceFormDrawer from "./DataSourceFormDrawer";
+import { useAdminCrud } from "./useAdminCrud";
 
 const connectionOutcomes = {
   passed: { status: "success", label: "datasource.testPassed" },

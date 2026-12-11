@@ -1,6 +1,7 @@
 import { http, type RequestHandler } from "msw";
-import { fail, ok } from "@/mocks/lib/response";
+
 import { mockShareCard } from "@/mocks/data/shareCard";
+import { fail, ok } from "@/mocks/lib/response";
 
 export const shareCardHandlers: RequestHandler[] = [
   http.get("/api/share-preview/:kind/:id", ({ params, request }) => {

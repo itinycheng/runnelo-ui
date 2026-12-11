@@ -1,8 +1,9 @@
+import type { MessageInstance } from "antd/es/message/interface";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { MessageInstance } from "antd/es/message/interface";
-import type { JobTreeNode, WorkflowLifecycleStatus } from "@/types/job";
+
 import { useJobStore } from "@/stores/jobStore";
+import type { JobTreeNode, WorkflowLifecycleStatus } from "@/types/job";
 
 const STATUS_ACTION: Record<string, WorkflowLifecycleStatus> = {
   online: "ONLINE",

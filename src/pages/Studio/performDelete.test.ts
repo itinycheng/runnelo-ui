@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from "vitest";
-import i18n from "@/i18n";
-import { performDelete } from "./performDelete";
-import type { JobTreeNode } from "@/types/job";
 import type { MessageInstance } from "antd/es/message/interface";
+import { describe, expect, it, vi } from "vitest";
+
+import i18n from "@/i18n";
+import type { JobTreeNode } from "@/types/job";
+
+import { performDelete } from "./performDelete";
 
 const t = i18n.getFixedT("en");
 const node: JobTreeNode = { id: "n1", name: "n1", kind: "task", pid: "" };

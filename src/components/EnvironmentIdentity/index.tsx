@@ -1,7 +1,9 @@
-import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { getEnvironmentIdentity, type EnvironmentIdentity } from "@/api/environment";
 import "./styles.css";
+
+import { createContext, type CSSProperties, type ReactNode, useContext, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { type EnvironmentIdentity, getEnvironmentIdentity } from "@/api/environment";
 
 type IdentityState =
   | { status: "loading" }

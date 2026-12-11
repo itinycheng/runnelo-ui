@@ -1,15 +1,16 @@
 import { useMemo } from "react";
 import { create } from "zustand";
-import type { AuthState, AuthUser } from "@/types/auth";
-import { ROLE_PERMISSIONS, type Permission } from "@/constants/enums";
-import { login as apiLogin, logout as apiLogout, getUserInfo, type LoginRequest } from "@/api/auth";
-import { getAllWorkspaces } from "@/api/workspace";
+
+import { getUserInfo, login as apiLogin, type LoginRequest, logout as apiLogout } from "@/api/auth";
 import { queryKeys } from "@/api/queryKeys";
-import { computeEffectivePermissions } from "@/utils/permission";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { STORAGE_KEYS } from "@/constants/storage";
+import { getAllWorkspaces } from "@/api/workspace";
 import { queryClient } from "@/app/queryClient";
+import { type Permission, ROLE_PERMISSIONS } from "@/constants/enums";
+import { STORAGE_KEYS } from "@/constants/storage";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { AuthState, AuthUser } from "@/types/auth";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { computeEffectivePermissions } from "@/utils/permission";
 
 // Bump whenever the shape or vocabulary of the persisted auth changes (e.g. a
 // permission-key rename). On mismatch we drop the stale token+user so the user
@@ -108,11 +109,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
     logout: async () => {
       const token = get().token;
       try {
-        return isNonEmptyString(token)
-          ? isNonEmptyString((await apiLogout(token)).redirectUrl)
-            ? (await apiLogout(token)).redirectUrl
-            : undefined
-          : undefined;
+        if (!isNonEmptyString(token)) return undefined;
+        const { redirectUrl } = await apiLogout(token);
+        return isNonEmptyString(redirectUrl) ? redirectUrl : undefined;
       } finally {
         clearSession();
       }

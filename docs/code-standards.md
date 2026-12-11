@@ -19,6 +19,14 @@ tests for hypothetical requirements.
 - Read Vite variables in application code through `src/config/index.ts` and
   storage keys through `src/constants/storage.ts`.
 
+## Module layout
+
+Use `simple-import-sort` for imports. Use relative paths within a directory
+and `@/` across directories. Avoid `../` and nested-directory relative paths.
+Vite/Vitest configuration modules and dynamic route imports are exceptions
+because they rely on Node loading and route-level lazy loading. Group related
+declarations together and keep private types near their consumers.
+
 ## Language and UI copy
 
 - Write new or changed source comments, documentation, test descriptions, and

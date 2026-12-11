@@ -1,12 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import {
-  JOB_TYPES,
-  DEPLOY_MODES,
   DB_TYPES,
+  DEPLOY_MODES,
+  enumOptions,
   EXECUTION_STATUSES,
   JOB_TYPE_CLASSIFICATION,
   JOB_TYPE_DBTYPE,
-  enumOptions,
+  JOB_TYPES,
 } from "./enums";
 
 describe("backend enum constants", () => {

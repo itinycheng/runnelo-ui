@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
-import { setupServer } from "msw/node";
-import { authHandlers } from "@/mocks/handlers/auth";
-import { login, logout, getLoginConfig, getUserInfo } from "@/api/auth";
 import { http } from "msw";
+import { setupServer } from "msw/node";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import { getLoginConfig, getUserInfo, login, logout } from "@/api/auth";
+import { authHandlers } from "@/mocks/handlers/auth";
 import { ok } from "@/mocks/lib/response";
 
 const server = setupServer(...authHandlers);

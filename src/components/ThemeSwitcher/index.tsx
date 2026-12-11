@@ -1,9 +1,10 @@
-import { Button, ConfigProvider, Dropdown, Flex, Typography, type MenuProps } from "antd";
 import { BgColorsOutlined, CheckOutlined } from "@ant-design/icons";
+import { Button, ConfigProvider, Dropdown, Flex, type MenuProps, Typography } from "antd";
 import { useTranslation } from "react-i18next";
+
 import { useDarkPreviewRoute } from "@/app/useDarkPreview";
-import { appPalette, compactMenuTheme, isStudioDarkPreset, STUDIO_DARK_PRESETS, studioDarkThemes } from "@/theme";
 import { useThemeStore } from "@/stores/themeStore";
+import { appPalette, compactMenuTheme, isStudioDarkPreset, STUDIO_DARK_PRESETS, studioDarkThemes } from "@/theme";
 
 function ThemeOption({ color, title, selected }: { color: string; title: string; selected: boolean }) {
   return (

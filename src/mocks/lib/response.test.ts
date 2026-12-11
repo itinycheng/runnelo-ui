@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { ok, fail } from "./response";
+import { describe, expect, it } from "vitest";
+
+import { fail, ok } from "./response";
 
 describe("mock response helpers", () => {
   it("ok() wraps data in a success envelope", async () => {

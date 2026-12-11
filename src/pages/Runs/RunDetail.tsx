@@ -1,24 +1,27 @@
-import { formatRunTags } from "./runDetails";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import "./RunDetail.css";
+
 import { ArrowLeftOutlined } from "@ant-design/icons";
-import { Alert, Button, Descriptions, Flex, Tag } from "antd";
-import { Link, useLocation, useNavigate, type To } from "react-router-dom";
-import { useTranslation } from "react-i18next";
 import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getFlowRunDetail } from "@/api/run";
+import { Alert, Button, Descriptions, Flex, Tag } from "antd";
+import { lazy, Suspense, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, type To, useLocation, useNavigate } from "react-router-dom";
+
 import { queryKeys } from "@/api/queryKeys";
+import { getFlowRunDetail } from "@/api/run";
 import Loading from "@/components/Loading";
 import PageLoadError from "@/components/PageLoadError";
 import { SECTION_GAP } from "@/constants/layout";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { FlowRunDetail } from "@/types/run";
-import { RunStatusTag } from "./RunStatusTag";
-import { RunKillButton } from "./RunKillButton";
-import { useKillFlowRun } from "./useKillFlowRun";
-import { RunTaskDetail } from "./RunTaskDetail";
-import { formatDuration, isFlowType } from "./runStatus";
+
+import { formatRunTags } from "./runDetails";
 import { formatRunTime, isSingleTaskRun } from "./runDetails";
-import "./RunDetail.css";
+import { RunKillButton } from "./RunKillButton";
+import { formatDuration, isFlowType } from "./runStatus";
+import { RunStatusTag } from "./RunStatusTag";
+import { RunTaskDetail } from "./RunTaskDetail";
+import { useKillFlowRun } from "./useKillFlowRun";
 
 const WorkflowRunDetail = lazy(() => import("./WorkflowRunDetail"));
 

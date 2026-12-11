@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+
 import type { AuditLogQuery } from "@/api/admin";
+
 import { replaceAuditLogFilters } from "./auditLogQuery";
 
 describe("replaceAuditLogFilters", () => {

@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+
 import { ROLE_PERMISSIONS } from "@/constants/enums";
-import { roleHasPermission, computeEffectivePermissions } from "./permission";
+
+import { computeEffectivePermissions, roleHasPermission } from "./permission";
 
 describe("RBAC permission derivation", () => {
   it("ROLE_PERMISSIONS mirrors backend (spot checks)", () => {

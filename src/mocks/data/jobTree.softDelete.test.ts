@@ -1,7 +1,9 @@
-import { requireDefined } from "@/test/requireDefined";
 import { describe, expect, it } from "vitest";
-import { deleteLeaf, jobTreeStore, listChildren, listTrash, restoreLeaf, searchTree } from "./jobTree";
+
 import { STORAGE_KEYS } from "@/constants/storage";
+import { requireDefined } from "@/test/requireDefined";
+
+import { deleteLeaf, jobTreeStore, listChildren, listTrash, restoreLeaf, searchTree } from "./jobTree";
 
 describe("mock definition soft deletion", () => {
   it("keeps a deleted task only in trash until restored", () => {

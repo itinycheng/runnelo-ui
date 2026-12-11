@@ -1,7 +1,8 @@
-import { Faker, en } from "@faker-js/faker";
-import type { JobTreeNode, JobStatus, WorkflowLifecycleStatus } from "@/types/job";
+import { en, Faker } from "@faker-js/faker";
+
 import type { ExecutionStatus, JobType } from "@/constants/enums";
 import { STORAGE_KEYS } from "@/constants/storage";
+import type { JobStatus, JobTreeNode, WorkflowLifecycleStatus } from "@/types/job";
 
 /**
  * Shared in-memory mock store mirroring the backend's `job_group` (folders) and

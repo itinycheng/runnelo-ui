@@ -1,11 +1,13 @@
-import { requireDefined } from "@/test/requireDefined";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { type ChangeEvent, useEffect, useState } from "react";
 import { expect, it, vi } from "vitest";
+
 import { useJobStore } from "@/stores/jobStore";
+import { requireDefined } from "@/test/requireDefined";
 import type { JobTreeNode } from "@/types/job";
+
+import { type TabChange, useTrackTabChange } from "./studioTabChanges";
 import { StudioTabs } from "./StudioTabs";
-import { useTrackTabChange, type TabChange } from "./studioTabChanges";
 
 const { editorCleanup, saveTask, saveCanvas, saveSettings } = vi.hoisted(() => ({
   editorCleanup: vi.fn(),

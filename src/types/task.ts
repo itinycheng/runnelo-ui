@@ -1,10 +1,10 @@
 // Polymorphic job `config` (mirrors com.flink.platform ...dao.entity.task.*)
 import type {
-  JobType,
   DependentRelation,
   DependentStrategy,
   ExecutionCondition,
   ExecutionStatus,
+  JobType,
   ParamTransferMode,
 } from "@/constants/enums";
 

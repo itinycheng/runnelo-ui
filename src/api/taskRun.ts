@@ -1,6 +1,6 @@
-import { isRecord } from "@/utils/isRecord";
 import { getJobFlow } from "@/api/jobFlow";
 import type { JobFlow, JobInfo } from "@/types/entities";
+import { isRecord } from "@/utils/isRecord";
 import { http } from "@/utils/request";
 
 export interface CanvasTaskRunContext {

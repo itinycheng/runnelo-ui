@@ -1,10 +1,11 @@
-import { http } from "@/utils/request";
-import type { JobFlow, ExecutionConfig, JobFlowDag, JobInfo } from "@/types/entities";
-import type { FlowGraph } from "@/types/flow";
+import type { AxiosRequestConfig } from "axios";
+
 import { definitionRef, getJobInfosByIds, LEGACY_DEFINITIONS_ROOT_NAME } from "@/api/job";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
-import type { AxiosRequestConfig } from "axios";
+import type { ExecutionConfig, JobFlow, JobFlowDag, JobInfo } from "@/types/entities";
+import type { FlowGraph } from "@/types/flow";
 import { isRecord } from "@/utils/isRecord";
+import { http } from "@/utils/request";
 
 function isFlowGraph(flow: JobFlow["flow"]): flow is FlowGraph {
   return !!flow && "nodes" in flow;

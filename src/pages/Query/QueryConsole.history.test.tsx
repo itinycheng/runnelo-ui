@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Grid } from "antd";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
 import QueryConsole from "./QueryConsole";
 
 const { pickHistory } = vi.hoisted(() => ({ pickHistory: vi.fn() }));

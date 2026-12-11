@@ -1,8 +1,10 @@
-import { it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import AlertsPanel from "./AlertsPanel";
-import { useJobStore } from "@/stores/jobStore";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+
 import { useAuthStore } from "@/stores/authStore";
+import { useJobStore } from "@/stores/jobStore";
+
+import AlertsPanel from "./AlertsPanel";
 
 vi.mock("@/api/alert", () => ({
   getAllAlertRules: vi.fn().mockResolvedValue([{ id: 1, name: "a", type: "EMAIL", createdAt: "", updatedAt: "" }]),

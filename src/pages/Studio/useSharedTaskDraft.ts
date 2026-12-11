@@ -1,11 +1,13 @@
-import { readAllFormValues } from "@/components/form/readAllFormValues";
-import { useEffect, useState } from "react";
 import type { FormInstance } from "antd";
-import type { JobInfo } from "@/types/entities";
+import { useEffect, useState } from "react";
+
+import { readAllFormValues } from "@/components/form/readAllFormValues";
 import { taskDraftKey, updateTaskDraft, useTaskDraftStore } from "@/stores/taskDraftStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { taskFingerprint, taskPayload } from "./taskPayload";
+import type { JobInfo } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+import { taskFingerprint, taskPayload } from "./taskPayload";
 
 function resolveDraftKey(workspaceId: number | null, taskId: number | undefined, draftId: string | undefined) {
   if (taskId != null) return taskDraftKey(workspaceId, taskId);

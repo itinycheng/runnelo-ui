@@ -1,9 +1,11 @@
-import { useCallback } from "react";
 import { Select } from "antd";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+
 import { listCatalogs, listResourceFiles, listWorkers } from "@/api/picker";
+
 import PickerLoadError from "./PickerLoadError";
-import { catalogOptions, resourceOptions, workerOptions, type NumOption } from "./pickerOptions";
+import { catalogOptions, type NumOption, resourceOptions, workerOptions } from "./pickerOptions";
 import { useRemoteOptions } from "./useRemoteOptions";
 
 interface SelectionProps {

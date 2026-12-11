@@ -1,20 +1,23 @@
-import JobTree from "@/pages/Studio/JobTree";
+import "./Sider.css";
+
 import {
-  SearchOutlined,
   ApartmentOutlined,
-  WarningOutlined,
   DeleteOutlined,
   FilterOutlined,
   FolderAddOutlined,
+  SearchOutlined,
+  WarningOutlined,
 } from "@ant-design/icons";
 import { Badge, Button, Flex, Input, Popover, Tag, Tooltip, Typography } from "antd";
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import { SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDTH } from "@/constants/layout";
+import JobTree from "@/pages/Studio/JobTree";
+
 import GroupCreateModal from "./GroupCreateModal";
 import TrashPanel from "./TrashPanel";
-import "./Sider.css";
 
 const JOB_TYPE_FILTERS = [
   { label: "Flink SQL", value: "FLINK_SQL" },

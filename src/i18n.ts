@@ -1,8 +1,9 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import en from "./locales/en";
-import zh from "./locales/zh";
+
 import { STORAGE_KEYS } from "@/constants/storage";
+import en from "@/locales/en";
+import zh from "@/locales/zh";
 
 /** i18next is the single source of truth for the active language. */
 export type Lang = "en" | "zh";

@@ -1,5 +1,5 @@
-import type { UserRoles } from "@/types/entities";
 import type { UserStatus } from "@/constants/enums";
+import type { UserRoles } from "@/types/entities";
 
 /**
  * Current authenticated user, sourced from GET /user/info.

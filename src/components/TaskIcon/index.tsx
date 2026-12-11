@@ -1,15 +1,16 @@
 /* eslint-disable react-refresh/only-export-components --
    Icon registry + helper are colocated with the component on purpose; this file
    is a leaf module, so losing Fast Refresh for it (full reload on edit) is fine. */
-import flinkIcon from "@/assets/flink.svg";
-import sqlIcon from "@/assets/sql.svg";
-import shellIcon from "@/assets/command.svg";
-import hiveIcon from "@/assets/hive.svg";
-import flowIcon from "@/assets/flow.svg";
-import dependIcon from "@/assets/depend.svg";
-import joinIcon from "@/assets/join.svg";
-import { TASK_TYPE_ICON_COLORS, TASK_TYPE_ICON_FALLBACK_COLOR } from "@/constants/taskTypeIconColors";
 import React from "react";
+
+import shellIcon from "@/assets/command.svg";
+import dependIcon from "@/assets/depend.svg";
+import flinkIcon from "@/assets/flink.svg";
+import flowIcon from "@/assets/flow.svg";
+import hiveIcon from "@/assets/hive.svg";
+import joinIcon from "@/assets/join.svg";
+import sqlIcon from "@/assets/sql.svg";
+import { TASK_TYPE_ICON_COLORS, TASK_TYPE_ICON_FALLBACK_COLOR } from "@/constants/taskTypeIconColors";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 /**

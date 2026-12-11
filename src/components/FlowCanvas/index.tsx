@@ -1,27 +1,30 @@
-import type React from "react";
-import { useId, useMemo } from "react";
-import { ConfigProvider, Dropdown, type MenuProps } from "antd";
+import "./FlowCanvas.css";
+
 import {
-  ReactFlow,
   Background,
-  Controls,
-  ConnectionLineType,
-  MiniMap,
   type ColorMode,
   type Connection,
+  ConnectionLineType,
+  Controls,
   type Edge,
+  type EdgeMouseHandler,
+  MiniMap,
   type Node,
   type NodeMouseHandler,
-  type EdgeMouseHandler,
-  type ReactFlowInstance,
-  type OnNodesChange,
   type OnEdgesChange,
+  type OnNodesChange,
+  ReactFlow,
+  type ReactFlowInstance,
 } from "@xyflow/react";
+import { ConfigProvider, Dropdown, type MenuProps } from "antd";
+import type React from "react";
+import { useId, useMemo } from "react";
+
 import { compactMenuTheme } from "@/theme";
-import { StatusEdge, TaskNode } from "./nodes";
+
 import { DEFAULT_FLOW_EDGE } from "./constants";
+import { StatusEdge, TaskNode } from "./nodes";
 import { routeCanvasEdges } from "./routing";
-import "./FlowCanvas.css";
 
 /**
  * Shared DAG canvas used by both the Studio editor and the read-only run graph.

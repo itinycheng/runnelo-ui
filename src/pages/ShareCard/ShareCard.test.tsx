@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+
 import { getShareCardPreview } from "@/api/shareCard";
 import type { ShareCardSummary } from "@/types/shareCard";
+
 import ShareCardPage from "./index";
 
 vi.mock("@/api/shareCard", () => ({ getShareCardPreview: vi.fn() }));

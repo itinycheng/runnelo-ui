@@ -1,16 +1,18 @@
-import { isRecord } from "./isRecord";
 import axios, {
-  AxiosHeaders,
   type AxiosError,
+  AxiosHeaders,
   type AxiosRequestConfig,
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from "axios";
-import i18n from "@/i18n";
+
+import { reportAppError } from "@/app/errorFeedback";
 import { API } from "@/config";
 import { STORAGE_KEYS } from "@/constants/storage";
-import { reportAppError } from "@/app/errorFeedback";
+import i18n from "@/i18n";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+
+import { isRecord } from "./isRecord";
 
 export const AUTH_EXPIRED_EVENT = "flink-platform:auth-expired";
 const SESSION_EXPIRED_CODES = new Set([401, 50008, 50012, 50014]);

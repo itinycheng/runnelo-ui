@@ -1,20 +1,22 @@
-import { useEffect } from "react";
-import { ConfigProvider, App as AntApp } from "antd";
+import { enUSIntl, ProConfigProvider, zhCNIntl } from "@ant-design/pro-components";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { App as AntApp, ConfigProvider } from "antd";
 import enUS from "antd/locale/en_US";
 import zhCN from "antd/locale/zh_CN";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ProConfigProvider, enUSIntl, zhCNIntl } from "@ant-design/pro-components";
 import { HashRouter } from "react-router-dom";
-import AppRouter from "./router";
-import { AUTH_EXPIRED_EVENT } from "@/utils/request";
-import { useAuthStore } from "@/stores/authStore";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { queryClient } from "@/app/queryClient";
+
 import { AppErrorBoundary } from "@/app/AppErrorBoundary";
 import { AppErrorFeedbackHost } from "@/app/AppErrorFeedback";
+import { queryClient } from "@/app/queryClient";
 import { useDarkPreview } from "@/app/useDarkPreview";
-import { appTheme } from "@/theme";
 import { EnvironmentIdentityProvider } from "@/components/EnvironmentIdentity";
+import { useAuthStore } from "@/stores/authStore";
+import { appTheme } from "@/theme";
+import { AUTH_EXPIRED_EVENT } from "@/utils/request";
+
+import AppRouter from "./router";
 
 const antLocales = { en: enUS, zh: zhCN };
 const proIntls = { en: enUSIntl, zh: zhCNIntl };

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
 import SiderPanel, { DEFAULT_PANEL_WIDTH } from "./Sider";
 
 vi.mock("./JobTree", () => ({ default: () => <div>Job tree content</div> }));

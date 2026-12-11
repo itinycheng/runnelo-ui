@@ -1,6 +1,3 @@
-import { http } from "@/utils/request";
-import type { RunLog, FlowRun, FlowRunDetail, FlowRunListParams } from "@/types/run";
-import { ipageToPaginated, toPageParams, type IPage, type PaginatedResponse } from "@/types/common";
 import {
   adaptFlowRun,
   adaptFlowRunDetail,
@@ -10,7 +7,10 @@ import {
   type LegacyJobRunDto,
 } from "@/api/legacy/contracts";
 import { formatLegacyDateTime } from "@/api/legacy/date";
+import { type IPage, ipageToPaginated, type PaginatedResponse, toPageParams } from "@/types/common";
+import type { FlowRun, FlowRunDetail, FlowRunListParams, RunLog } from "@/types/run";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { http } from "@/utils/request";
 
 const LEGACY_CLIENT_FILTER_LIMIT = 1_000;
 

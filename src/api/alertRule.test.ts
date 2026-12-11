@@ -1,6 +1,8 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { setupServer } from "msw/node";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import { alertRuleHandlers } from "@/mocks/handlers/alert";
+
 import { getAlertRules } from "./alert";
 
 const server = setupServer(...alertRuleHandlers);

@@ -1,26 +1,27 @@
-import { http, delay, type RequestHandler } from "msw";
-import { ok, fail } from "@/mocks/lib/response";
+import { delay, http, type RequestHandler } from "msw";
+
+import type { JobType } from "@/constants/enums";
 import {
-  jobTreeStore,
-  jobGroupStore,
-  listRoots,
-  listChildren,
-  searchTree,
   createGroupRow,
-  renameGroupRow,
   deleteGroupSubtree,
-  recordPlacement,
-  renameLeaf,
   deleteLeaf,
+  jobGroupStore,
+  jobTreeStore,
+  listChildren,
+  listRoots,
   listTrash,
-  restoreLeaf,
   mockLatestExecutionStatus,
   nextDefinitionRef,
+  recordPlacement,
+  renameGroupRow,
+  renameLeaf,
+  restoreLeaf,
+  searchTree,
 } from "@/mocks/data/jobTree";
 import { recordMockTaskChange } from "@/mocks/handlers/audit";
-import type { JobInfo } from "@/types/entities";
-import type { JobType } from "@/constants/enums";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
+import { fail, ok } from "@/mocks/lib/response";
+import type { JobInfo } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 // ---- Seed data generated with faker ----

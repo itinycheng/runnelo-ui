@@ -1,7 +1,8 @@
 import { File as NodeFile } from "node:buffer";
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+
 import { setupServer } from "msw/node";
-import { resourceHandlers } from "@/mocks/handlers/resource";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
 import {
   createFolder,
   deleteResource,
@@ -13,6 +14,7 @@ import {
   uploadResource,
 } from "@/api/admin";
 import { listResourceFiles } from "@/api/picker";
+import { resourceHandlers } from "@/mocks/handlers/resource";
 
 const server = setupServer(...resourceHandlers);
 beforeAll(() => {

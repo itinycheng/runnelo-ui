@@ -1,13 +1,14 @@
-import { Button, ConfigProvider, Dropdown, Tag, Space, Typography, type MenuProps } from "antd";
-import { UserOutlined, LogoutOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
+import { LogoutOutlined, SafetyCertificateOutlined, UserOutlined } from "@ant-design/icons";
+import { Button, ConfigProvider, Dropdown, type MenuProps, Space, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { useAuthStore, useAuthPermissions } from "@/stores/authStore";
+
+import { LOGIN_PATH } from "@/router/paths";
+import { useAuthPermissions, useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { compactMenuTheme } from "@/theme";
-import { enumColor } from "@/utils/statusColor";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
-import { LOGIN_PATH } from "@/router/paths";
+import { enumColor } from "@/utils/statusColor";
 
 export default function UserAvatar() {
   const user = useAuthStore((s) => s.user);

@@ -1,17 +1,20 @@
-import { Alert, Flex, Spin, Typography } from "antd";
-import { InboxOutlined } from "@ant-design/icons";
-import { useTranslation } from "react-i18next";
-import { useJobStore } from "@/stores/jobStore";
-import SiderPanel from "@/pages/Studio/Sider";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useAuthStore } from "@/stores/authStore";
-import type { JobTreeNode } from "@/types/job";
-import { parseDefinitionLink, resolveDefinitionLink, type DefinitionLinkTarget } from "./definitionLink";
-import { useStudioTabUrl } from "./useStudioTabUrl";
-import { StudioTabs } from "./StudioTabs";
 import "./Studio.css";
+
+import { InboxOutlined } from "@ant-design/icons";
+import { Alert, Flex, Spin, Typography } from "antd";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
+
+import SiderPanel from "@/pages/Studio/Sider";
+import { useAuthStore } from "@/stores/authStore";
+import { useJobStore } from "@/stores/jobStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
+import type { JobTreeNode } from "@/types/job";
+
+import { type DefinitionLinkTarget, parseDefinitionLink, resolveDefinitionLink } from "./definitionLink";
+import { StudioTabs } from "./StudioTabs";
+import { useStudioTabUrl } from "./useStudioTabUrl";
 
 type LinkState = "idle" | "loading" | "invalid" | "workspace" | "failed";
 

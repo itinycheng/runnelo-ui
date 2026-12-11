@@ -1,22 +1,24 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import "./Dashboard.css";
 
-import { Card, Col, Empty, Flex, Row, Segmented, Statistic, Typography } from "antd";
 import { CalendarOutlined, CaretRightOutlined, CheckOutlined, SyncOutlined, WarningFilled } from "@ant-design/icons";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import { Card, Col, Empty, Flex, Row, Segmented, Statistic, Typography } from "antd";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
-import { getStats, getTrend, type DashboardStats, type TrendDataPoint } from "@/api/dashboard";
-import { StatusDonut, RunListCard } from "./panels";
-import { useQuery } from "@tanstack/react-query";
-import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { useAuthStore } from "@/stores/authStore";
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+import { type DashboardStats, getStats, getTrend, type TrendDataPoint } from "@/api/dashboard";
 import { queryKeys } from "@/api/queryKeys";
-import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
-import { SECTION_GAP } from "@/constants/layout";
 import type { ExecutionStatus } from "@/constants/enums";
-import { chartTooltip } from "./chartTooltip";
-import "./Dashboard.css";
+import { SECTION_GAP } from "@/constants/layout";
+import { useAuthStore } from "@/stores/authStore";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
+
+import { chartTooltip } from "./chartTooltip";
+import { RunListCard, StatusDonut } from "./panels";
 
 const TREND_SERIES = [
   { key: "success", status: "SUCCESS", color: STATUS_TOKEN_COLOR.success },
