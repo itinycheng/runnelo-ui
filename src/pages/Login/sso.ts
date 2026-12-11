@@ -5,6 +5,7 @@
  */
 import type { LoginRequest } from "@/api/auth";
 import { STORAGE_KEYS } from "@/constants/storage";
+import { DASHBOARD_PATH } from "@/router/paths";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export function readSsoCallback(search: string): LoginRequest | null {
@@ -20,7 +21,16 @@ export function readSsoCallback(search: string): LoginRequest | null {
 }
 
 export function safeReturnTo(value: string | null): string {
-  return value?.startsWith("/") === true && !value.startsWith("//") ? value : "/dashboard";
+  if (value === null || !value.startsWith("/")) {
+    return DASHBOARD_PATH;
+  }
+
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : DASHBOARD_PATH;
+  } catch {
+    return DASHBOARD_PATH;
+  }
 }
 
 export function rememberReturnTo(returnTo: string): void {
