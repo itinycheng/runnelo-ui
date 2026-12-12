@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+
 import { STORAGE_KEYS } from "@/constants/storage";
+
 import { addReauthentication, consumeReturnTo, readSsoCallback, rememberReturnTo, safeReturnTo } from "./sso";
 
 describe("SSO helpers", () => {

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
+
 import {
+  activeRouteMarkerStyle,
   activeRouteStyle,
   backgroundStyle,
   movingRouteStyle,
   routeMarkerStyle,
   routeSceneStyle,
   routeStyle,
-  activeRouteMarkerStyle,
 } from "./Login.styles";
 
 interface RoutePath {

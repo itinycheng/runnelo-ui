@@ -156,6 +156,7 @@ const en = {
     loginButton: "Login",
     loginSuccess: "Login successful",
     loginFailed: "Login failed, please retry",
+    configLoadFailed: "Could not load the login configuration",
     sessionRestoreFailed: "Could not verify your session",
     usernameRequired: "Please enter username",
     passwordRequired: "Please enter password",

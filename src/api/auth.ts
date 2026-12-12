@@ -1,9 +1,12 @@
-import { http } from "@/utils/request";
+import type { AxiosRequestConfig } from "axios";
+
+import type { UserStatus } from "@/constants/enums";
 import type { AuthUser } from "@/types/auth";
 import type { UserRoles } from "@/types/entities";
-import type { UserStatus } from "@/constants/enums";
+import { http } from "@/utils/request";
 
-const publicLoginRequest = { sessionToken: null, suppressErrorToast: true };
+export const AUTH_TYPES = ["LOCAL", "OIDC", "CAS"] as const;
+export type AuthType = (typeof AUTH_TYPES)[number];
 
 export interface LoginRequest {
   username?: string;
@@ -11,28 +14,35 @@ export interface LoginRequest {
   ticket?: string;
   code?: string;
   state?: string;
+  workspaceId?: number;
+}
+
+export interface LoginConfig {
+  authType: AuthType;
+  ssoLoginUrl: string;
 }
 
 export interface LoginResponse {
   token: string;
-  /** Server-resolved starting workspace (from the user's roles); null if none. */
   workspaceId: number | null;
 }
 
-/** POST /login. No user is returned — callers must follow up with getUserInfo(). */
+const loginRequestConfig = { sessionToken: null, suppressErrorToast: true } satisfies AxiosRequestConfig;
 export function login(data: LoginRequest): Promise<LoginResponse> {
-  return http.post<LoginResponse>("/login", data, publicLoginRequest);
+  return http.post<LoginResponse>("/login", data, loginRequestConfig);
 }
 
 export function logout(token: string): Promise<{ redirectUrl?: string }> {
   return http.post<{ redirectUrl?: string }>("/logout", { token });
 }
 
-export function getLoginConfig(): Promise<{ authType: string; ssoLoginUrl?: string }> {
-  return http.get<{ authType: string; ssoLoginUrl?: string }>("/login/config").then((config) => ({
-    ...config,
-    authType: config.authType.toUpperCase(),
-  }));
+export async function getLoginConfig(): Promise<LoginConfig> {
+  const config = await http.get<{ authType: string; ssoLoginUrl: string }>("/login/config");
+  const authType = config.authType.toUpperCase();
+  if (!AUTH_TYPES.includes(authType as AuthType)) {
+    throw new Error(`Invalid auth type: ${config.authType}`);
+  }
+  return { ...config, authType: authType as AuthType };
 }
 
 /** Backend shape for GET /user/info; `name` is mapped to `username` for AuthUser. */
