@@ -104,7 +104,6 @@ export default function QueryConsole() {
   return (
     <Flex style={{ height: "100%", background: "var(--ant-color-bg-layout)" }} data-testid="query-console">
       <Layout.Sider
-        theme="light"
         width={SIDEBAR_WIDTH}
         collapsedWidth={SIDEBAR_RAIL_WIDTH}
         collapsed={schemaCollapsed}

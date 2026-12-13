@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
-import { appPalette } from "@/theme";
+import { useThemeStore } from "@/stores/themeStore";
+import { appThemes } from "@/theme";
 
 interface BrandLogoProps {
   color?: string | undefined;
@@ -12,7 +13,9 @@ interface BrandLogoProps {
 const WORDMARK_PATH = "/runnelo-wordmark.svg?v=adaptive";
 const wordmarkMask = `url(${WORDMARK_PATH}) no-repeat center / contain`;
 
-export default function BrandLogo({ color = appPalette.brand, height = 28, className, style }: BrandLogoProps) {
+export default function BrandLogo({ color, height = 28, className, style }: BrandLogoProps) {
+  const brandColor = useThemeStore((state) => appThemes[state.appearance].palette.brand);
+
   return (
     <span
       className={className}
@@ -27,7 +30,7 @@ export default function BrandLogo({ color = appPalette.brand, height = 28, class
           flexShrink: 0,
           width: Math.round(height * 3.75),
           height,
-          backgroundColor: color,
+          backgroundColor: color ?? brandColor,
           mask: wordmarkMask,
           WebkitMask: wordmarkMask,
         }}

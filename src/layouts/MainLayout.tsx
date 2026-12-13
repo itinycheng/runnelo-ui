@@ -13,7 +13,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation, useMatch } from "react-router-dom";
 
-import { useDarkPreview } from "@/app/useDarkPreview";
 import BrandLogo from "@/components/BrandLogo";
 import { EnvironmentHeader, EnvironmentWatermark } from "@/components/EnvironmentIdentity";
 import LangSwitcher from "@/components/LangSwitcher";
@@ -33,15 +32,16 @@ import {
 import { ADMIN_PATH, DASHBOARD_PATH, QUERY_PATH, ROOT_PATH, RUNS_PATH, STUDIO_PATH } from "@/router/paths";
 import { adminPath, adminRoutes, getRoutePermission } from "@/router/routes";
 import { useAuthPermissions } from "@/stores/authStore";
+import { useThemeStore } from "@/stores/themeStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { APP_HEADER_HEIGHT, appLayoutTokens, appPalette } from "@/theme";
+import { APP_HEADER_HEIGHT, appThemes } from "@/theme";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { hasPermission } from "@/utils/permission";
 
 type TFunc = (key: string) => string;
 
 type LayoutRoute = NonNullable<ProLayoutProps["route"]>;
-type LayoutRouteItem = NonNullable<LayoutRoute["routes"]>[number];
+type LayoutRouteItem = NonNullable<LayoutRoute["children"]>[number];
 const adminGroups = ["access", "resources", "operations"] as const;
 
 const headerActionTheme: ThemeConfig = {
@@ -83,10 +83,10 @@ function filterMenuByPermission(
   if (!items) return items;
   const filtered = items
     .map((item): LayoutRouteItem | null => {
-      if (item.routes && item.routes.length > 0) {
-        const children = filterMenuByPermission(item.routes, effective);
+      if (item.children && item.children.length > 0) {
+        const children = filterMenuByPermission(item.children, effective);
         if (!children || children.length === 0) return null;
-        return { ...item, routes: children };
+        return { ...item, children };
       }
       const path: unknown = item["path"];
       const permission = typeof path === "string" && path.length > 0 ? getRoutePermission(path) : undefined;
@@ -104,7 +104,7 @@ function buildAdminMenuItem({ segment, labelKey, Icon }: (typeof adminRoutes)[nu
 function buildLayoutRoutes(t: TFunc): LayoutRoute {
   return {
     path: ROOT_PATH,
-    routes: [
+    children: [
       { path: DASHBOARD_PATH, name: t("menu.dashboard"), icon: <DashboardOutlined /> },
       { path: STUDIO_PATH, name: t("menu.studio"), icon: <PartitionOutlined /> },
       { path: RUNS_PATH, name: t("menu.runs"), icon: <HistoryOutlined /> },
@@ -112,12 +112,12 @@ function buildLayoutRoutes(t: TFunc): LayoutRoute {
         path: ADMIN_PATH,
         name: t("menu.admin"),
         icon: <SettingOutlined />,
-        routes: [
+        children: [
           ...adminRoutes.filter(({ group }) => group === null).map((route) => buildAdminMenuItem(route, t)),
           ...adminGroups.map((group) => ({
             path: `${ADMIN_PATH}/menu-group/${group}`,
             name: t(`adminNavigation.${group}`),
-            routes: adminRoutes.filter((route) => route.group === group).map((route) => buildAdminMenuItem(route, t)),
+            children: adminRoutes.filter((route) => route.group === group).map((route) => buildAdminMenuItem(route, t)),
           })),
         ],
       },
@@ -134,7 +134,7 @@ function getSiderMenuData(items: MenuDataItem[], isAdminPage: boolean): MenuData
 }
 
 function currentTopLevelMenuName(route: ProLayoutProps["route"], pathname: string): string | undefined {
-  const item = route?.routes?.find((candidate) => {
+  const item = route?.children?.find((candidate) => {
     const path: unknown = candidate["path"];
     return typeof path === "string" && path.length > 0 && (pathname === path || pathname.startsWith(`${path}/`));
   });
@@ -230,7 +230,7 @@ function layoutContentStyle(isDashboard: boolean): React.CSSProperties {
 
 export default function MainLayout() {
   const location = useLocation();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const isAdminPage = useMatch(`${ADMIN_PATH}/*`) != null;
   // The workbench surfaces manage padding and scrolling inside their own regions.
   const isFullBleed = [STUDIO_PATH, QUERY_PATH].some((path) => location.pathname.toLowerCase().startsWith(path));
@@ -239,28 +239,27 @@ export default function MainLayout() {
 
   const effectivePermissions = useAuthPermissions();
   const currentWorkspaceId = useWorkspaceStore((state) => state.currentId);
-  const darkPreview = useDarkPreview();
-  const palette = darkPreview?.palette ?? appPalette;
+  const appearance = useThemeStore((state) => state.appearance);
+  const { palette, layoutTokens } = appThemes[appearance];
 
   const layoutRoutes = buildLayoutRoutes(t);
   const filteredRoutes = {
     ...layoutRoutes,
-    routes: filterMenuByPermission(layoutRoutes.routes, effectivePermissions) ?? [],
+    children: filterMenuByPermission(layoutRoutes.children, effectivePermissions) ?? [],
   };
   const currentPageName = currentTopLevelMenuName(filteredRoutes, location.pathname);
 
   return (
     <div id="pro-layout-wrapper" data-admin-layout={isAdminPage} style={layoutWrapperStyle(palette.selectionIndicator)}>
       <ProLayout
-        key={i18n.language}
         title={title}
         logo={false}
-        headerTitleRender={() => renderHeaderTitle(darkPreview?.palette.ink)}
+        headerTitleRender={() => renderHeaderTitle(appearance === "light" ? undefined : palette.ink)}
         headerContentRender={(props, defaultDom) => responsiveHeaderContent(props, defaultDom, t, currentPageName)}
         layout="mix"
         splitMenus
         fixedHeader
-        token={darkPreview?.layoutTokens ?? appLayoutTokens}
+        token={layoutTokens}
         location={{ pathname: location.pathname }}
         route={filteredRoutes}
         siderMenuType="group"

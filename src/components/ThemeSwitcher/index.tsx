@@ -1,66 +1,44 @@
-import { BgColorsOutlined, CheckOutlined } from "@ant-design/icons";
-import { Button, ConfigProvider, Dropdown, Flex, type MenuProps, Typography } from "antd";
+import { MoonOutlined, SunOutlined } from "@ant-design/icons";
+import { Button } from "antd";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 
-import { useDarkPreviewRoute } from "@/app/useDarkPreview";
 import { useThemeStore } from "@/stores/themeStore";
-import { appPalette, compactMenuTheme, isStudioDarkPreset, STUDIO_DARK_PRESETS, studioDarkThemes } from "@/theme";
 
-function ThemeOption({ color, title, selected }: { color: string; title: string; selected: boolean }) {
-  return (
-    <Flex align="center" gap={8} style={{ minWidth: 180 }}>
-      <span aria-hidden style={{ width: 10, height: 10, borderRadius: 3, background: color, flexShrink: 0 }} />
-      <Typography.Text style={{ flex: 1 }}>{title}</Typography.Text>
-      {selected && <CheckOutlined aria-hidden />}
-    </Flex>
-  );
+function toggleAppearance() {
+  const { appearance, setAppearance } = useThemeStore.getState();
+  setAppearance(appearance === "dark" ? "light" : "dark");
+}
+
+function handleThemeClick() {
+  if (
+    typeof document.startViewTransition !== "function" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    toggleAppearance();
+    return;
+  }
+
+  document.startViewTransition(() => {
+    flushSync(toggleAppearance);
+  });
 }
 
 export default function ThemeSwitcher() {
   const { t } = useTranslation();
-  const previewRoute = useDarkPreviewRoute();
-  const { studioAppearance, setStudioAppearance } = useThemeStore();
-  if (!previewRoute) return null;
+  const appearance = useThemeStore((state) => state.appearance);
 
-  const items: MenuProps["items"] = [
-    {
-      key: "light",
-      label: <ThemeOption color={appPalette.brand} title={t("theme.light")} selected={studioAppearance === "light"} />,
-    },
-    {
-      type: "group",
-      label: t("theme.darkPreviews"),
-      children: STUDIO_DARK_PRESETS.map((key) => ({
-        key,
-        label: (
-          <ThemeOption
-            title={t(`theme.studio.${key}`)}
-            color={studioDarkThemes[key].palette.brand}
-            selected={studioAppearance === key}
-          />
-        ),
-      })),
-    },
-  ];
-  const handleClick: MenuProps["onClick"] = ({ key }) => {
-    if (key === "light" || isStudioDarkPreset(key)) setStudioAppearance(key);
-  };
+  const nextAppearance = appearance === "dark" ? "light" : "dark";
+  const label = t(nextAppearance === "light" ? "theme.switchToLight" : "theme.switchToDark");
 
   return (
-    <ConfigProvider theme={compactMenuTheme}>
-      <Dropdown
-        menu={{ items, onClick: handleClick, selectedKeys: [studioAppearance] }}
-        trigger={["click"]}
-        placement="bottomRight"
-      >
-        <Button
-          type="text"
-          shape="circle"
-          icon={<BgColorsOutlined />}
-          title={t("theme.switchTheme")}
-          aria-label={t("theme.switchTheme")}
-        />
-      </Dropdown>
-    </ConfigProvider>
+    <Button
+      type="text"
+      shape="circle"
+      icon={nextAppearance === "light" ? <SunOutlined aria-hidden /> : <MoonOutlined aria-hidden />}
+      title={label}
+      aria-label={label}
+      onClick={handleThemeClick}
+    />
   );
 }

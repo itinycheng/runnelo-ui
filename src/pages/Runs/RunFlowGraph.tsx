@@ -20,7 +20,7 @@ interface RunFlowGraphProps {
  *  each node colored by its run status. A fullscreen toggle helps view large DAGs. */
 export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
   const { t } = useTranslation();
-  const dark = useThemeStore((state) => state.studioAppearance !== "light");
+  const dark = useThemeStore((state) => state.appearance !== "light");
   const [full, setFull] = useState(false);
   const fullscreenLabel = t(full ? "runs.exitFullscreen" : "runs.fullscreen");
 

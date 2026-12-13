@@ -24,7 +24,7 @@ function readStoredId(): number | null {
   const raw = localStorage.getItem(STORAGE_KEYS.workspaceId);
   if (!isNonEmptyString(raw)) return null;
   const n = Number(raw);
-  return Number.isNaN(n) ? null : n;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -51,7 +51,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   applyWorkspaces: (list, preferredId) => {
-    const currentId = list.some((workspace) => workspace.id === preferredId) ? preferredId : (list[0]?.id ?? null);
+    const currentId = list.some((workspace) => workspace.id === preferredId) ? preferredId : null;
     get().setCurrent(currentId);
     set({ workspaces: list, loaded: true });
   },

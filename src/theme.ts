@@ -3,12 +3,12 @@ import { theme as antTheme, type ThemeConfig } from "antd";
 
 import { SIDEBAR_PADDING } from "@/constants/layout";
 
-export type StudioDarkPreset = "soft-cyan" | "ice-blue";
-export type StudioAppearance = "light" | StudioDarkPreset;
+export const APP_HEADER_HEIGHT = 46;
 
 interface AppPalette {
   brand: string;
   accent: string;
+  primaryButtonText: string;
   selectionIndicator: string;
   accentHover: string;
   accentActive: string;
@@ -27,9 +27,10 @@ interface AppPalette {
   hover: string;
 }
 
-export const appPalette: AppPalette = {
+const appPalette: AppPalette = {
   brand: "#1765A9",
   accent: "#1765A9",
+  primaryButtonText: "#FFFFFF",
   selectionIndicator: "#1765A9",
   accentHover: "#12548E",
   accentActive: "#104576",
@@ -48,10 +49,11 @@ export const appPalette: AppPalette = {
   hover: "#F4F4F5",
 };
 
-const studioDarkPalettes: Record<StudioDarkPreset, AppPalette> = {
+const darkPalettes = {
   "soft-cyan": {
     brand: "#76C7D3",
     accent: "#76C7D3",
+    primaryButtonText: "#0E1D2C",
     selectionIndicator: "#76C7D3",
     accentHover: "#91D4DE",
     accentActive: "#A9DEE6",
@@ -72,6 +74,7 @@ const studioDarkPalettes: Record<StudioDarkPreset, AppPalette> = {
   "ice-blue": {
     brand: "#56C8FF",
     accent: "#56C8FF",
+    primaryButtonText: "#16283C",
     selectionIndicator: "#4C96FF",
     accentHover: "#7AD6FF",
     accentActive: "#9CE1FF",
@@ -89,23 +92,23 @@ const studioDarkPalettes: Record<StudioDarkPreset, AppPalette> = {
     surfaceSubtle: "#141923",
     hover: "#242D3A",
   },
+} satisfies Record<string, AppPalette>;
+
+export const appThemes = {
+  light: createAppearance("light", appPalette),
+  dark: createAppearance("dark", darkPalettes["soft-cyan"]),
 };
 
-export const STUDIO_DARK_PRESETS = Object.keys(studioDarkPalettes) as StudioDarkPreset[];
-export const APP_HEADER_HEIGHT = 46;
+export type AppAppearance = keyof typeof appThemes;
 
-export function isStudioDarkPreset(value: string | null): value is StudioDarkPreset {
-  return value != null && Object.hasOwn(studioDarkPalettes, value);
-}
-
-function createControlComponents(palette: AppPalette, dark: boolean): NonNullable<ThemeConfig["components"]> {
+function createControlComponents(palette: AppPalette): NonNullable<ThemeConfig["components"]> {
   return {
     Button: {
       defaultShadow: "none",
       primaryShadow: "none",
       dangerShadow: "none",
       fontWeight: 500,
-      ...(dark ? { primaryColor: "#0E1D2C" } : {}),
+      primaryColor: palette.primaryButtonText,
       defaultHoverBg: palette.surfaceSubtle,
       defaultHoverColor: palette.ink,
       defaultHoverBorderColor: palette.inkQuaternary,
@@ -216,10 +219,11 @@ function createDataComponents(palette: AppPalette): NonNullable<ThemeConfig["com
   };
 }
 
-function createAppTheme(palette: AppPalette, dark = false): ThemeConfig {
+function createAppTheme(palette: AppPalette, dark = false) {
   return {
-    ...(dark ? { algorithm: antTheme.darkAlgorithm } : {}),
-    cssVar: { prefix: "ant" },
+    algorithm: dark ? antTheme.darkAlgorithm : antTheme.defaultAlgorithm,
+    // Ant Design reuses a CSS variable scope by key, so each appearance needs its own scope.
+    cssVar: { prefix: "ant", key: dark ? "runnelo-dark" : "runnelo-light" },
     token: {
       colorPrimary: palette.accent,
       colorPrimaryHover: palette.accentHover,
@@ -276,11 +280,11 @@ function createAppTheme(palette: AppPalette, dark = false): ThemeConfig {
       motionDurationMid: "0.16s",
     },
     components: {
-      ...createControlComponents(palette, dark),
+      ...createControlComponents(palette),
       ...createNavigationComponents(palette),
       ...createDataComponents(palette),
     },
-  };
+  } satisfies ThemeConfig;
 }
 
 function createLayoutToken(palette: AppPalette): ProLayoutProps["token"] {
@@ -294,6 +298,7 @@ function createLayoutToken(palette: AppPalette): ProLayoutProps["token"] {
       colorTextMenuSelected: palette.accentActive,
       colorBgMenuItemHover: "transparent",
       colorBgMenuItemSelected: "transparent",
+      colorBgRightActionsItemHover: "transparent",
       heightLayoutHeader: APP_HEADER_HEIGHT,
     },
     sider: {
@@ -312,15 +317,9 @@ function createLayoutToken(palette: AppPalette): ProLayoutProps["token"] {
   };
 }
 
-export const appTheme = createAppTheme(appPalette);
-export const appLayoutTokens = createLayoutToken(appPalette);
-
-export const studioDarkThemes = Object.fromEntries(
-  STUDIO_DARK_PRESETS.map((key) => {
-    const palette = studioDarkPalettes[key];
-    return [key, { palette, config: createAppTheme(palette, true), layoutTokens: createLayoutToken(palette) }];
-  }),
-) as Record<StudioDarkPreset, { palette: AppPalette; config: ThemeConfig; layoutTokens: ProLayoutProps["token"] }>;
+function createAppearance(mode: "light" | "dark", palette: AppPalette) {
+  return { palette, config: createAppTheme(palette, mode === "dark"), layoutTokens: createLayoutToken(palette) };
+}
 
 /** Compact popup menu rows — for dropdown / context menus (keeps nav/sidebar menus at default). */
 export const compactMenuTheme: ThemeConfig = {

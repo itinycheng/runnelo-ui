@@ -12,14 +12,13 @@ import {
   useState,
 } from "react";
 
+import { useThemeStore } from "@/stores/themeStore";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 type Monaco = typeof MonacoModule;
 import "@/lib/monaco/setup";
 import "./CodeEditor.css";
 
 import type { editor, IRange, languages } from "monaco-editor";
-
-import type { StudioDarkPreset } from "@/theme";
 
 import {
   basicCompletionsFor,
@@ -38,7 +37,6 @@ export interface CodeEditorProps {
   onChange: (value: string) => void;
   /** Explicit language wins over automatic task-type detection. */
   language?: CodeEditorLanguage;
-  theme?: "vs" | "vs-dark" | StudioDarkPreset;
   /** Backend task type, e.g. MYSQL_SQL, SHELL, PYTHON, or FLINK_JAR. */
   taskType?: string;
   /** Minimum editor height in px. Default 120. */
@@ -63,7 +61,7 @@ export interface CodeEditorProps {
   /** Show the compact language/shortcut bar below the editor. Default true. */
   showStatusBar?: boolean;
   /** Per-use overrides layered on top of the shared editor defaults. */
-  options?: editor.IStandaloneEditorConstructionOptions;
+  options?: Omit<editor.IStandaloneEditorConstructionOptions, "theme">;
   ariaLabel?: string;
 }
 
@@ -342,7 +340,6 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
     value,
     onChange,
     language,
-    theme = "vs",
     taskType,
     minHeight = 120,
     maxHeight,
@@ -358,6 +355,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
   },
   ref,
 ) {
+  const theme = useThemeStore(({ appearance }) => (appearance === "light" ? "vs" : appearance));
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
   const completionProviderRef = useLatestRef(completionProvider);

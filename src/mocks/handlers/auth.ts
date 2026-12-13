@@ -1,6 +1,8 @@
 import { faker } from "@faker-js/faker";
 import { delay, http } from "msw";
 
+import type { LoginRequest } from "@/api/auth";
+import { mockWorkspaces } from "@/mocks/data/workspace";
 import { fail, ok } from "@/mocks/lib/response";
 import type { UserRoles } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
@@ -20,11 +22,14 @@ export const authHandlers = [
   // POST /api/login
   http.post("/api/login", async ({ request }) => {
     await delay(300);
-    const body = (await request.json()) as { username?: string; password?: string; ticket?: string; code?: string };
+    const body = (await request.json()) as LoginRequest;
+    const available = mockWorkspaces.filter((workspace) => workspace.status === "ENABLE");
+    const workspaceId =
+      available.find((workspace) => workspace.id === body.workspaceId)?.id ?? available[0]?.id ?? null;
 
     if (isNonEmptyString(body.ticket) || isNonEmptyString(body.code)) {
       lastLoggedInUsername = "sso-user";
-      return ok({ token: faker.string.uuid(), workspaceId: 1 });
+      return ok({ token: faker.string.uuid(), workspaceId });
     }
 
     if (body.username !== "admin" || body.password !== "111111") {
@@ -32,7 +37,7 @@ export const authHandlers = [
     }
 
     lastLoggedInUsername = body.username;
-    return ok({ token: faker.string.uuid(), workspaceId: 1 });
+    return ok({ token: faker.string.uuid(), workspaceId });
   }),
 
   // POST /api/logout

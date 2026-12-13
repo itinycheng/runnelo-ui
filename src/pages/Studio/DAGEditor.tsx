@@ -64,7 +64,7 @@ function CanvasNotice({ loadFailed, retry }: { loadFailed: boolean; retry: () =>
 // would obscure their shared canvas state without reducing component complexity.
 // eslint-disable-next-line max-lines-per-function
 export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditorProps) {
-  const dark = useThemeStore((s) => s.studioAppearance !== "light");
+  const dark = useThemeStore((s) => s.appearance !== "light");
   const [messageApi, contextHolder] = message.useMessage();
   const { t } = useTranslation();
 

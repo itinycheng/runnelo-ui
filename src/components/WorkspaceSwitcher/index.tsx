@@ -27,6 +27,8 @@ export default function WorkspaceSwitcher({ breadcrumb = false }: WorkspaceSwitc
         size="small"
         variant="borderless"
         style={{ width: 180 }}
+        aria-label={t("workspace.selectWorkspace")}
+        placeholder={t("workspace.selectWorkspace")}
         value={currentId ?? undefined}
         onChange={(id) => {
           if (id === undefined) return;

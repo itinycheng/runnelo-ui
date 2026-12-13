@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import i18n from "@/i18n";
 
 import MainLayout from "./MainLayout";
 
@@ -31,14 +33,14 @@ vi.mock("@ant-design/pro-components", () => ({
       dom: ReactNode,
       menuProps: { isMobile: boolean },
     ) => ReactNode;
-    route?: { routes?: { path: string; name: string }[] };
+    route?: { children?: { path: string; name: string }[] };
     children: ReactNode;
   }) => (
     <div>
       <header>{logo}</header>
       {headerContentRender?.({ isMobile: viewport.isMobile, collapsed: true, onCollapse })}
       <nav>
-        {route?.routes?.map((item) => (
+        {route?.children?.map((item) => (
           <div key={item.path}>
             {menuItemRender?.({ ...item, onClick: onMenuItemClick }, <span>{item.name}</span>, viewport)}
           </div>
@@ -107,5 +109,25 @@ describe("layout navigation", () => {
     await user.keyboard("{Enter}");
     expect(screen.getByText("Runs Content")).toBeInTheDocument();
     expect(onMenuItemClick).toHaveBeenCalledTimes(clicks);
+  });
+
+  it("translates navigation in place when the language changes", async () => {
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <MainLayout />
+      </MemoryRouter>,
+    );
+    const runsLink = screen.getByRole("link", { name: "Runs" });
+
+    try {
+      await act(async () => {
+        await i18n.changeLanguage("zh");
+      });
+      expect(screen.getByRole("link", { name: "运行记录" })).toBe(runsLink);
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+    }
   });
 });

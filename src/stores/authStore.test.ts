@@ -47,6 +47,23 @@ describe("authStore", () => {
     expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBe("2");
   });
 
+  it("leaves the default to the server when a different user signs in", async () => {
+    vi.mocked(authApi.login)
+      .mockResolvedValueOnce({ token: "tok-1", workspaceId: 1 })
+      .mockResolvedValueOnce({ token: "tok-2", workspaceId: null });
+    vi.mocked(authApi.getUserInfo)
+      .mockResolvedValueOnce(user)
+      .mockResolvedValueOnce({ ...user, username: "other" });
+    const { login } = useAuthStore.getState();
+
+    await login("user", "password");
+    useWorkspaceStore.getState().setCurrent(2);
+    await login("other", "password");
+
+    expect(authApi.login).toHaveBeenLastCalledWith({ username: "other", password: "password" });
+    expect(useWorkspaceStore.getState().currentId).toBeNull();
+  });
+
   it("clears a previous workspace and stays signed in when the new account has no workspaces", async () => {
     useWorkspaceStore.getState().setCurrent(3);
     vi.mocked(authApi.login).mockResolvedValue({ token: "tok-1", workspaceId: null });
@@ -83,7 +100,7 @@ describe("authStore", () => {
     expect(localStorage.getItem(STORAGE_KEYS.token)).toBeNull();
   });
 
-  it("restores a saved session once and replaces a workspace the account can no longer access", async () => {
+  it("restores a saved session once and leaves an inaccessible workspace unselected", async () => {
     useAuthStore.setState({ token: "saved-token" });
     useWorkspaceStore.getState().setCurrent(99);
     const { restoreSession } = useAuthStore.getState();
@@ -93,8 +110,17 @@ describe("authStore", () => {
     expect(authApi.getUserInfo).toHaveBeenCalledTimes(1);
     expect(getAllWorkspaces).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState()).toMatchObject({ token: "saved-token", user, isAuthenticated: true });
-    expect(useWorkspaceStore.getState().currentId).toBe(1);
-    expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBe("1");
+    expect(useWorkspaceStore.getState().currentId).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBeNull();
+  });
+
+  it("restores the active workspace for a saved session", async () => {
+    useAuthStore.setState({ token: "saved-token" });
+    useWorkspaceStore.getState().setCurrent(2);
+
+    await useAuthStore.getState().restoreSession();
+
+    expect(useWorkspaceStore.getState().currentId).toBe(2);
   });
 
   it("derives only view permissions from verified membership for legacy profiles", async () => {

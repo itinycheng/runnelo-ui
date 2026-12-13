@@ -11,7 +11,6 @@ import CodeEditor from "@/components/CodeEditor";
 import { KeyValueEditor } from "@/components/form";
 import { JOB_TYPE_DBTYPE, type JobType } from "@/constants/enums";
 import type { SqlDialect } from "@/lib/sqlFormatter";
-import { useThemeStore } from "@/stores/themeStore";
 import type { JobInfo } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
@@ -44,13 +43,11 @@ function CodeField({
   taskType: JobType;
   ariaLabel: string;
 }) {
-  const appearance = useThemeStore((state) => state.studioAppearance);
   return (
     <CodeEditor
       value={value ?? ""}
       onChange={onChange ?? (() => {})}
       taskType={taskType}
-      theme={appearance === "light" ? "vs" : appearance}
       options={{ fontSize: 14, lineHeight: 20 }}
       ariaLabel={ariaLabel}
       showStatusBar={false}

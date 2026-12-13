@@ -8,11 +8,11 @@ export const STORAGE_KEYS = {
   token: "token",
   /** Serialized current user. */
   user: "user",
-  /** Active workspace id — sent as X-Workspace-Id on every request. */
+  /** Active workspace id sent as X-Workspace-Id on workspace-scoped requests. */
   workspaceId: "workspaceId",
   /** Active UI language (en | zh). */
   lang: "lang",
-  studioAppearance: "runnelo.studio.appearance",
+  theme: "runnelo.theme",
   /** Recent query-console statements. */
   queryHistory: "runnelo.query.history",
   /** Schema version of the persisted auth (token+user). Bump to invalidate stale sessions. */

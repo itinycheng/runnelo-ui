@@ -23,7 +23,7 @@ import { loader } from "@monaco-editor/react";
 import * as monaco from "monaco-editor/editor/editor.api";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 
-import { STUDIO_DARK_PRESETS, studioDarkThemes } from "@/theme";
+import { appThemes } from "@/theme";
 
 self.MonacoEnvironment = {
   getWorker() {
@@ -31,17 +31,15 @@ self.MonacoEnvironment = {
   },
 };
 
-for (const preset of STUDIO_DARK_PRESETS) {
-  const { palette } = studioDarkThemes[preset];
-  monaco.editor.defineTheme(preset, {
-    base: "vs-dark",
-    inherit: true,
-    rules: [],
-    colors: {
-      "editor.background": palette.canvas,
-      "editor.lineHighlightBackground": palette.surfaceSubtle,
-    },
-  });
-}
+const { palette } = appThemes.dark;
+monaco.editor.defineTheme("dark", {
+  base: "vs-dark",
+  inherit: true,
+  rules: [],
+  colors: {
+    "editor.background": palette.canvas,
+    "editor.lineHighlightBackground": palette.surfaceSubtle,
+  },
+});
 
 loader.config({ monaco });

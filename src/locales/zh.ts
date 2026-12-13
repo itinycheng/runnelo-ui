@@ -412,10 +412,8 @@ const zh = {
   },
 
   theme: {
-    switchTheme: "切换主题",
-    light: "浅色",
-    darkPreviews: "暗色预览",
-    studio: { "soft-cyan": "石墨灰 · 柔青", "ice-blue": "蓝黑 · 亮冰蓝" },
+    switchToLight: "切换到浅色主题",
+    switchToDark: "切换到深色主题",
   },
 
   param: {
@@ -680,6 +678,7 @@ const zh = {
   },
 
   workspace: {
+    selectWorkspace: "选择工作空间",
     noWorkspaceTitle: "尚未分配工作区",
     noWorkspaceDescription: "当前账号尚未分配工作区，请联系管理员开通访问权限。",
     title: "工作空间",

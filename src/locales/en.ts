@@ -415,10 +415,8 @@ const en = {
   },
 
   theme: {
-    switchTheme: "Switch Theme",
-    light: "Light",
-    darkPreviews: "Dark previews",
-    studio: { "soft-cyan": "Graphite · Soft Cyan", "ice-blue": "Blue-Black · Ice Blue" },
+    switchToLight: "Switch to light theme",
+    switchToDark: "Switch to dark theme",
   },
 
   param: {
@@ -685,6 +683,7 @@ const en = {
   },
 
   workspace: {
+    selectWorkspace: "Select a workspace",
     noWorkspaceTitle: "No workspace assigned",
     noWorkspaceDescription: "Your account is not assigned to a workspace. Contact an administrator for access.",
     title: "Workspaces",
