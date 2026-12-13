@@ -5,6 +5,13 @@ import { SIDEBAR_PADDING } from "@/constants/layout";
 
 export const APP_HEADER_HEIGHT = 46;
 
+export const APP_APPEARANCE = {
+  LIGHT: "light",
+  DARK: "dark",
+} as const;
+
+export type AppAppearance = (typeof APP_APPEARANCE)[keyof typeof APP_APPEARANCE];
+
 interface AppPalette {
   brand: string;
   accent: string;
@@ -27,7 +34,7 @@ interface AppPalette {
   hover: string;
 }
 
-const appPalette: AppPalette = {
+const lightPalette: AppPalette = {
   brand: "#1765A9",
   accent: "#1765A9",
   primaryButtonText: "#FFFFFF",
@@ -95,11 +102,9 @@ const darkPalettes = {
 } satisfies Record<string, AppPalette>;
 
 export const appThemes = {
-  light: createAppearance("light", appPalette),
-  dark: createAppearance("dark", darkPalettes["soft-cyan"]),
-};
-
-export type AppAppearance = keyof typeof appThemes;
+  [APP_APPEARANCE.LIGHT]: createAppearance(APP_APPEARANCE.LIGHT, lightPalette),
+  [APP_APPEARANCE.DARK]: createAppearance(APP_APPEARANCE.DARK, darkPalettes["soft-cyan"]),
+} satisfies Record<AppAppearance, ReturnType<typeof createAppearance>>;
 
 function createControlComponents(palette: AppPalette): NonNullable<ThemeConfig["components"]> {
   return {
@@ -109,6 +114,10 @@ function createControlComponents(palette: AppPalette): NonNullable<ThemeConfig["
       dangerShadow: "none",
       fontWeight: 500,
       primaryColor: palette.primaryButtonText,
+      defaultColor: palette.inkSecondary,
+      defaultBorderColor: palette.borderSubtle,
+      textTextColor: palette.inkSecondary,
+      textTextHoverColor: palette.ink,
       defaultHoverBg: palette.surfaceSubtle,
       defaultHoverColor: palette.ink,
       defaultHoverBorderColor: palette.inkQuaternary,
@@ -317,8 +326,12 @@ function createLayoutToken(palette: AppPalette): ProLayoutProps["token"] {
   };
 }
 
-function createAppearance(mode: "light" | "dark", palette: AppPalette) {
-  return { palette, config: createAppTheme(palette, mode === "dark"), layoutTokens: createLayoutToken(palette) };
+function createAppearance(mode: AppAppearance, palette: AppPalette) {
+  return {
+    palette,
+    config: createAppTheme(palette, mode === APP_APPEARANCE.DARK),
+    layoutTokens: createLayoutToken(palette),
+  };
 }
 
 /** Compact popup menu rows — for dropdown / context menus (keeps nav/sidebar menus at default). */

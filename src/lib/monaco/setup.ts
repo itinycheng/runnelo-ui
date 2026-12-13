@@ -23,7 +23,7 @@ import { loader } from "@monaco-editor/react";
 import * as monaco from "monaco-editor/editor/editor.api";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 
-import { appThemes } from "@/theme";
+import { APP_APPEARANCE, appThemes } from "@/theme";
 
 self.MonacoEnvironment = {
   getWorker() {
@@ -31,8 +31,8 @@ self.MonacoEnvironment = {
   },
 };
 
-const { palette } = appThemes.dark;
-monaco.editor.defineTheme("dark", {
+const { palette } = appThemes[APP_APPEARANCE.DARK];
+monaco.editor.defineTheme(APP_APPEARANCE.DARK, {
   base: "vs-dark",
   inherit: true,
   rules: [],

@@ -18,6 +18,7 @@ import { appendStatusEdge } from "@/components/FlowCanvas/routing";
 import { taskDraftKey, useTaskDraftStore } from "@/stores/taskDraftStore";
 import { useThemeStore } from "@/stores/themeStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
+import { APP_APPEARANCE } from "@/theme";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 import { useContextMenu, useFlowPersistence, useNodePlacement, withTaskDefinition } from "./DAGEditor.hooks";
@@ -64,7 +65,7 @@ function CanvasNotice({ loadFailed, retry }: { loadFailed: boolean; retry: () =>
 // would obscure their shared canvas state without reducing component complexity.
 // eslint-disable-next-line max-lines-per-function
 export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditorProps) {
-  const dark = useThemeStore((s) => s.appearance !== "light");
+  const dark = useThemeStore((s) => s.appearance !== APP_APPEARANCE.LIGHT);
   const [messageApi, contextHolder] = message.useMessage();
   const { t } = useTranslation();
 
@@ -176,7 +177,7 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
             <FlowCanvas
               key={`${workflowId}-${isLoading ? "loading" : "loaded"}`}
               flowRef={flowRef}
-              colorMode={dark ? "dark" : "light"}
+              colorMode={dark ? APP_APPEARANCE.DARK : APP_APPEARANCE.LIGHT}
               style={{ backgroundColor: "var(--xy-background-color, var(--ant-color-bg-container))" }}
               nodes={nodes}
               edges={edges}

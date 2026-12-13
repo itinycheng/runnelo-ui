@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { useThemeStore } from "@/stores/themeStore";
+import { APP_APPEARANCE } from "@/theme";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 type Monaco = typeof MonacoModule;
 import "@/lib/monaco/setup";
@@ -355,7 +356,7 @@ const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEd
   },
   ref,
 ) {
-  const theme = useThemeStore(({ appearance }) => (appearance === "light" ? "vs" : appearance));
+  const theme = useThemeStore(({ appearance }) => (appearance === APP_APPEARANCE.LIGHT ? "vs" : appearance));
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
   const completionProviderRef = useLatestRef(completionProvider);

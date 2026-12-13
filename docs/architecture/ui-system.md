@@ -4,12 +4,11 @@ This page records Runnelo's UI direction and shared visual sources of truth.
 
 ## Workspace selection
 
-Login uses the workspace returned by the server. The header picker saves
-the active workspace ID in this browser, and workspace-scoped requests send
-that ID in `X-Workspace-Id`. Reopening a saved session restores the active
-workspace if the account still has access. Signing out or losing the session
-clears the saved ID. If there is no active workspace and the server reports
-accessible workspaces, the user can select one on the workspace screen.
+After login, the app restores the server-selected workspace if the account
+still has access. The header picker saves the active workspace ID in browser
+storage, and workspace-scoped requests send it in `X-Workspace-Id`. Signing
+out or session expiry clears the saved ID. Users with workspace access can
+choose one on the No Workspace screen when no workspace is active.
 
 ## Product direction
 
@@ -51,25 +50,19 @@ outcome and time on the corresponding row for the current page session.
 
 ## Theme and component tokens
 
-`src/theme.ts` defines the Runnelo light palette with `#1765A9` as its
-accent, plus the Ant Design and ProLayout tokens. `src/App.tsx` applies the
-theme, and `MainLayout.tsx` applies ProLayout tokens. `compactMenuTheme`
-sets popup menu density.
+`src/theme.ts` defines the Light and Dark palettes with Ant Design and
+ProLayout tokens. `src/App.tsx` applies the Ant Design theme, and
+`MainLayout.tsx` applies ProLayout tokens. `compactMenuTheme` sets popup menu
+density. Dark uses Graphite with Soft Cyan. The Ice Blue palette remains
+available in `darkPalettes` for `appThemes.dark`.
 
-The header theme button uses a moon icon to switch to Dark and a sun icon to
-switch to Light. Dark uses the Graphite with Soft Cyan palette.
-The page crossfades on browsers with View Transitions support and switches
-immediately when the user prefers reduced motion.
-`src/stores/themeStore.ts` stores `light` or `dark` in `runnelo.theme`.
-The selected theme applies across routes, including Login
-and share cards. ProLayout, the Studio canvas controls, and Monaco follow
-the same selection. In Dark, Monaco uses the Studio canvas background and
-inherits syntax highlighting from Monaco's dark theme. Light uses Monaco's
-light editor theme.
-
-The Ice Blue palette remains in `darkPalettes` in `src/theme.ts`. Passing it
-to `createAppearance` for `appThemes.dark` switches the Dark palette
-throughout the app.
+The header theme button switches between Light and Dark. The page crossfades
+where View Transitions are supported and switches immediately when reduced
+motion is preferred. `src/stores/themeStore.ts` persists `light` or `dark` in
+`runnelo.theme`. The selected appearance applies across routes, including
+Login, share cards, ProLayout, the Studio canvas, and Monaco. Dark Monaco
+uses the Studio canvas background with Monaco's dark syntax highlighting.
+Light uses Monaco's light editor theme.
 
 The Runnelo wordmark uses the palette's brand color on Login and share cards.
 The dark Header uses the theme's text color for the wordmark.

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { STORAGE_KEYS } from "@/constants/storage";
 import { useThemeStore } from "@/stores/themeStore";
-import { type AppAppearance, appThemes } from "@/theme";
+import { APP_APPEARANCE, type AppAppearance, appThemes } from "@/theme";
 
 import ThemeSwitcher from "./index";
 
@@ -18,7 +18,7 @@ function mockViewTransition() {
 }
 
 beforeEach(() => {
-  useThemeStore.getState().setAppearance("light");
+  useThemeStore.getState().setAppearance(APP_APPEARANCE.LIGHT);
 });
 
 afterEach(() => {
@@ -35,13 +35,13 @@ it("stores the new theme inside the browser's view transition update", async () 
   await userEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
 
   expect(startViewTransition).toHaveBeenCalledOnce();
-  expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe("light");
+  expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe(APP_APPEARANCE.LIGHT);
   const [update] = startViewTransition.mock.calls[0] ?? [];
   await act(async () => {
     await update?.();
   });
 
-  expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe("dark");
+  expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe(APP_APPEARANCE.DARK);
   expect(screen.getByRole("button", { name: "Switch to light theme" })).toBeInTheDocument();
 });
 
@@ -57,7 +57,7 @@ it("switches immediately when the user prefers reduced motion", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
 
-  expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe("dark");
+  expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe(APP_APPEARANCE.DARK);
   expect(startViewTransition).not.toHaveBeenCalled();
 });
 
@@ -67,7 +67,7 @@ it("switches immediately without the View Transitions API", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "Switch to dark theme" }));
 
-  expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe("dark");
+  expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe(APP_APPEARANCE.DARK);
 });
 
 it("applies separate Ant Design CSS variable scopes when switching from dark back to light", () => {
@@ -78,12 +78,12 @@ it("applies separate Ant Design CSS variable scopes when switching from dark bac
       </AntApp>
     </ConfigProvider>
   );
-  const { container, rerender } = render(renderAppearance("light"));
+  const { container, rerender } = render(renderAppearance(APP_APPEARANCE.LIGHT));
   expect(container.firstElementChild).toHaveClass("runnelo-light");
 
-  rerender(renderAppearance("dark"));
+  rerender(renderAppearance(APP_APPEARANCE.DARK));
   expect(container.firstElementChild).toHaveClass("runnelo-dark");
 
-  rerender(renderAppearance("light"));
+  rerender(renderAppearance(APP_APPEARANCE.LIGHT));
   expect(container.firstElementChild).toHaveClass("runnelo-light");
 });

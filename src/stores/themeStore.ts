@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { STORAGE_KEYS } from "@/constants/storage";
-import type { AppAppearance } from "@/theme";
+import { APP_APPEARANCE, type AppAppearance } from "@/theme";
 
 interface ThemeState {
   appearance: AppAppearance;
@@ -9,7 +9,8 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  appearance: localStorage.getItem(STORAGE_KEYS.theme) === "dark" ? "dark" : "light",
+  appearance:
+    localStorage.getItem(STORAGE_KEYS.theme) === APP_APPEARANCE.DARK ? APP_APPEARANCE.DARK : APP_APPEARANCE.LIGHT,
   setAppearance: (appearance) => {
     localStorage.setItem(STORAGE_KEYS.theme, appearance);
     set({ appearance });

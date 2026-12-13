@@ -34,7 +34,7 @@ import { adminPath, adminRoutes, getRoutePermission } from "@/router/routes";
 import { useAuthPermissions } from "@/stores/authStore";
 import { useThemeStore } from "@/stores/themeStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { APP_HEADER_HEIGHT, appThemes } from "@/theme";
+import { APP_APPEARANCE, APP_HEADER_HEIGHT, appThemes } from "@/theme";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { hasPermission } from "@/utils/permission";
 
@@ -254,7 +254,7 @@ export default function MainLayout() {
       <ProLayout
         title={title}
         logo={false}
-        headerTitleRender={() => renderHeaderTitle(appearance === "light" ? undefined : palette.ink)}
+        headerTitleRender={() => renderHeaderTitle(appearance === APP_APPEARANCE.LIGHT ? undefined : palette.ink)}
         headerContentRender={(props, defaultDom) => responsiveHeaderContent(props, defaultDom, t, currentPageName)}
         layout="mix"
         splitMenus

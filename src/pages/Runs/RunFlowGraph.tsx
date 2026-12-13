@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { EnvironmentWatermark } from "@/components/EnvironmentIdentity";
 import { FlowCanvas } from "@/components/FlowCanvas";
 import { useThemeStore } from "@/stores/themeStore";
+import { APP_APPEARANCE } from "@/theme";
 import type { FlowRunGraph } from "@/types/run";
 
 interface RunFlowGraphProps {
@@ -20,7 +21,7 @@ interface RunFlowGraphProps {
  *  each node colored by its run status. A fullscreen toggle helps view large DAGs. */
 export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
   const { t } = useTranslation();
-  const dark = useThemeStore((state) => state.appearance !== "light");
+  const dark = useThemeStore((state) => state.appearance !== APP_APPEARANCE.LIGHT);
   const [full, setFull] = useState(false);
   const fullscreenLabel = t(full ? "runs.exitFullscreen" : "runs.fullscreen");
 
@@ -55,7 +56,7 @@ export function RunFlowGraph({ graph, onNodeClick }: RunFlowGraphProps) {
       <FlowCanvas
         nodes={nodes}
         edges={edges}
-        colorMode={dark ? "dark" : "light"}
+        colorMode={dark ? APP_APPEARANCE.DARK : APP_APPEARANCE.LIGHT}
         readOnly
         onNodeClick={(_, node) => onNodeClick?.(node.id)}
       />
