@@ -214,8 +214,8 @@ export function StudioTabs({
   const panelTabs = [...openTabs].sort((left, right) => left.key.localeCompare(right.key));
 
   return (
-    <ConfigProvider theme={tabTheme}>
-      <div className="job-tabs-wrapper">
+    <div className="job-tabs-wrapper">
+      <ConfigProvider theme={tabTheme}>
         <Tabs
           type="line"
           tabBarGutter={4}
@@ -239,21 +239,21 @@ export function StudioTabs({
             indicator: { display: "none" },
           }}
         />
-        {panelTabs.length === 0 && emptyState}
-        {panelTabs.map((tab) => (
-          <StudioTabPanel key={tab.key} tab={tab} active={tab.key === activeTabKey} id={id} store={store} />
-        ))}
-        {closingTab && (
-          <CloseStudioTabDialog
-            key={closingTab.key}
-            store={store}
-            tab={closingTab}
-            onCancel={() => {
-              setClosingKey(undefined);
-            }}
-          />
-        )}
-      </div>
-    </ConfigProvider>
+      </ConfigProvider>
+      {panelTabs.length === 0 && emptyState}
+      {panelTabs.map((tab) => (
+        <StudioTabPanel key={tab.key} tab={tab} active={tab.key === activeTabKey} id={id} store={store} />
+      ))}
+      {closingTab && (
+        <CloseStudioTabDialog
+          key={closingTab.key}
+          store={store}
+          tab={closingTab}
+          onCancel={() => {
+            setClosingKey(undefined);
+          }}
+        />
+      )}
+    </div>
   );
 }

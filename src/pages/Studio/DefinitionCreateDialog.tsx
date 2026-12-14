@@ -85,11 +85,7 @@ export default function DefinitionCreateDialog({
       {contextHolder}
       <Form name={formId} form={form} layout="vertical" initialValues={request}>
         <Form.Item name="type" label={t("common.type")} hidden={Boolean(request.type)} rules={[{ required: true }]}>
-          <Select
-            options={definitionTypeOptions(t)}
-            showSearch={{ optionFilterProp: "label" }}
-            styles={{ popup: { listItem: { fontWeight: 400 } } }}
-          />
+          <Select options={definitionTypeOptions(t)} showSearch={{ optionFilterProp: "label" }} />
         </Form.Item>
         <Form.Item name="name" label={t("common.name")} rules={[{ required: true, whitespace: true }]}>
           <Input autoFocus maxLength={64} onPressEnter={() => void create()} />

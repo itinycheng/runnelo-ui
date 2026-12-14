@@ -1,10 +1,11 @@
-import { Alert, Button, Drawer, Flex } from "antd";
+import { Alert, Button, Flex } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import DAGEditor from "@/pages/Studio/DAGEditor";
 import JobForm from "@/pages/Studio/JobForm";
+import StudioSideDrawer from "@/pages/Studio/StudioSideDrawer";
 import type { JobInfo } from "@/types/entities";
 import type { JobTreeNode } from "@/types/job";
 
@@ -31,16 +32,17 @@ const BAR_WIDTH = 24;
 interface PanelBarItemProps {
   label: string;
   isActive: boolean;
+  disabled: boolean;
   onClick: () => void;
 }
 
-function PanelBarItem({ label, isActive, onClick, disabled }: PanelBarItemProps & { disabled?: boolean }) {
+function PanelBarItem({ label, isActive, disabled, onClick }: PanelBarItemProps) {
   return (
     <Button
       type="text"
       className="studio-panel-toggle"
       aria-pressed={isActive}
-      {...(disabled === undefined ? {} : { disabled: disabled })}
+      disabled={disabled}
       onClick={onClick}
       style={{
         writingMode: "vertical-rl",
@@ -62,6 +64,44 @@ function PanelBarItem({ label, isActive, onClick, disabled }: PanelBarItemProps 
 
 const panelComponents = { schedule: SchedulePanel, params: ParamsPanel, alerts: AlertsPanel };
 
+function PanelRail({
+  refId,
+  activePanel,
+  onToggle,
+}: {
+  refId: JobTreeNode["refId"];
+  activePanel: PanelKey | null;
+  onToggle: (key: PanelKey) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Flex
+      vertical
+      align="center"
+      style={{
+        width: BAR_WIDTH,
+        flexShrink: 0,
+        borderLeft: "1px solid var(--ant-color-border-secondary)",
+        background: "var(--ant-color-bg-layout)",
+        paddingTop: 8,
+        gap: 0,
+      }}
+    >
+      {PANELS.map((panel) => (
+        <PanelBarItem
+          key={panel.key}
+          label={t(panel.titleKey)}
+          isActive={activePanel === panel.key}
+          disabled={refId == null && panel.key !== "params"}
+          onClick={() => {
+            onToggle(panel.key);
+          }}
+        />
+      ))}
+    </Flex>
+  );
+}
+
 function SettingsDrawer({
   node,
   panel,
@@ -76,24 +116,11 @@ function SettingsDrawer({
   const canEditSettings = node.kind === "workflow" || USE_MOCK_DEFINITION_GROUPS;
   if (canEditSettings && panel && !visited.includes(panel)) setVisited([...visited, panel]);
   return (
-    <Drawer
-      title={panel ? t(`sidePanel.${panel}`) : ""}
-      placement="right"
+    <StudioSideDrawer
       open={panel !== null}
+      title={panel ? t(`sidePanel.${panel}`) : ""}
       onClose={() => {
         onSelect(null);
-      }}
-      getContainer={false}
-      closable={false}
-      mask={false}
-      size={320}
-      styles={{
-        body: { padding: "12px 16px" },
-        header: { padding: "12px 16px" },
-        wrapper: {
-          boxShadow: "var(--ant-box-shadow-secondary)",
-          borderLeft: "1px solid var(--ant-color-border-secondary)",
-        },
       }}
     >
       {canEditSettings
@@ -111,7 +138,7 @@ function SettingsDrawer({
             );
           })
         : panel && <Alert type="info" showIcon title={t("sidePanel.taskSettingsUnavailable")} />}
-    </Drawer>
+    </StudioSideDrawer>
   );
 }
 
@@ -124,11 +151,11 @@ export default function JobTabWrapper({
   tabKey?: string;
   initialTask?: JobInfo | undefined;
 }) {
-  const { t } = useTranslation();
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
   const isWorkflow = node.kind === "workflow";
   const hasDefinitionSettings = node.kind !== "group";
   const taskParameters = node.kind === "task" && activePanel === "params";
+  const settingsPanelOpen = activePanel !== null && !taskParameters;
 
   const toggle = (key: PanelKey) => {
     setActivePanel((prev) => (prev === key ? null : key));
@@ -154,6 +181,10 @@ export default function JobTabWrapper({
             onCloseParameters={() => {
               setActivePanel((panel) => (panel === "params" ? null : panel));
             }}
+            settingsPanelOpen={settingsPanelOpen}
+            onTaskPanelOpen={() => {
+              setActivePanel(null);
+            }}
           />
         )}
         {hasDefinitionSettings && node.refId != null && (
@@ -166,32 +197,7 @@ export default function JobTabWrapper({
         )}
       </div>
 
-      {hasDefinitionSettings && (
-        <Flex
-          vertical
-          align="center"
-          style={{
-            width: BAR_WIDTH,
-            flexShrink: 0,
-            borderLeft: "1px solid var(--ant-color-border-secondary)",
-            background: "var(--ant-color-bg-layout)",
-            paddingTop: 8,
-            gap: 0,
-          }}
-        >
-          {PANELS.map((panel) => (
-            <PanelBarItem
-              key={panel.key}
-              label={t(panel.titleKey)}
-              isActive={activePanel === panel.key}
-              disabled={node.refId == null && panel.key !== "params"}
-              onClick={() => {
-                toggle(panel.key);
-              }}
-            />
-          ))}
-        </Flex>
-      )}
+      {hasDefinitionSettings && <PanelRail refId={node.refId} activePanel={activePanel} onToggle={toggle} />}
     </Flex>
   );
 }

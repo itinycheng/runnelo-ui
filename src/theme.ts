@@ -150,6 +150,7 @@ function createControlComponents(palette: AppPalette): NonNullable<ThemeConfig["
       activeOutlineColor: palette.focusShadow,
       optionSelectedBg: palette.accentSoft,
       optionActiveBg: palette.hover,
+      optionSelectedFontWeight: 400,
     },
     Segmented: {
       itemColor: palette.inkSecondary,

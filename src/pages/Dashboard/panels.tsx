@@ -130,7 +130,9 @@ export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
           align="center"
           style={{ position: "absolute", inset: 0, justifyContent: "center", pointerEvents: "none" }}
         >
-          <Typography.Text style={{ fontSize: 30, fontWeight: 650, lineHeight: 1 }}>{rate}%</Typography.Text>
+          <Typography.Text style={{ fontSize: 30, fontWeight: "var(--ant-font-weight-strong, 600)", lineHeight: 1 }}>
+            {rate}%
+          </Typography.Text>
           <Typography.Text type="secondary" className="app-meta-text">
             {t("dashboard.successRate")}
           </Typography.Text>

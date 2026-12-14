@@ -916,6 +916,7 @@ const zh = {
     resultsUnavailable: "当前执行服务未返回查询结果。",
     expandOutput: "展开输出",
     collapseOutput: "收起输出",
+    resizeOutput: "调整输出面板高度",
     codeRequired: "请输入任务代码",
     output: {
       logs: "运行日志",

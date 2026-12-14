@@ -60,7 +60,12 @@ function StatCard({ title, scope, value, icon, color, to, trend, trendKey }: Sta
                 title={title}
                 value={value}
                 styles={{
-                  content: { fontSize: 26, fontWeight: 650, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" },
+                  content: {
+                    fontSize: 26,
+                    fontWeight: "var(--ant-font-weight-strong, 600)",
+                    lineHeight: 1.1,
+                    fontVariantNumeric: "tabular-nums",
+                  },
                 }}
               />
               <Typography.Text type="secondary">{scope}</Typography.Text>

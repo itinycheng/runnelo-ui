@@ -58,20 +58,14 @@
   display: none;
 }
 
-.task-editor-stage {
-  position: relative;
-  display: flex;
-  flex: 1;
-  min-height: 170px;
-}
-
 .task-editor-main {
   display: flex;
   flex: 1;
   min-width: 0;
+  min-height: 170px;
   flex-direction: column;
   overflow: auto;
-  padding: 12px 16px;
+  padding: var(--ant-padding-sm) var(--ant-padding);
 }
 
 .task-editor-main:has(.task-editor-code) {
@@ -106,54 +100,42 @@
 }
 
 .task-editor-code .ant-form-item-explain {
-  padding-inline: 12px;
-}
-
-.task-editor-side {
-  display: flex;
-  width: min(360px, 100%);
-  flex: none;
-  flex-direction: column;
-  border-inline-start: 1px solid var(--ant-color-border-secondary);
-  background: var(--ant-color-bg-container);
-}
-
-.task-editor-side[hidden] {
-  display: none;
-}
-
-.task-editor-side-header {
-  flex: none;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--ant-color-border-secondary);
-}
-
-.task-editor-side-body {
-  min-height: 0;
-  overflow: auto;
-  padding: 12px;
+  padding-inline: var(--ant-padding-sm);
 }
 
 .task-editor-output {
+  position: relative;
   flex: none;
   max-height: 36%;
-  overflow: auto;
-  padding-inline: 12px;
   border-top: 1px solid var(--ant-color-border-secondary);
-  background: var(--ant-color-bg-container);
 }
 
-.task-editor-output > .ant-tabs-nav {
+.task-editor-output-tabs {
+  height: 100%;
+  overflow: auto;
+  padding-inline: var(--ant-padding-sm);
+}
+
+.task-editor-output-tabs > .ant-tabs-nav {
   margin-bottom: 0;
 }
 
-.task-editor-output .ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: var(--ant-color-text);
-  font-weight: 400;
+.task-editor-output-collapsed > .task-editor-output-tabs > .ant-tabs-content-holder {
+  display: none;
 }
 
-.task-editor-output-collapsed > .ant-tabs-content-holder {
-  display: none;
+/* Overlay the resize hit-area on the panel's top border. */
+.task-editor-output-resizer {
+  position: absolute;
+  inset-inline: 0;
+  top: -4px;
+  height: 8px;
+  cursor: row-resize;
+  outline: none;
+}
+
+.task-editor-output:has(.task-editor-output-resizer:is(:hover, :active, :focus-visible)) {
+  border-top-color: var(--app-selection-indicator, var(--ant-color-primary));
 }
 
 .task-editor-run-summary,
@@ -170,16 +152,6 @@
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-@container (max-width: 960px) {
-  .task-editor-side {
-    position: absolute;
-    z-index: 4;
-    inset-block: 0;
-    inset-inline-end: 0;
-    box-shadow: var(--ant-box-shadow-secondary);
-  }
 }
 
 @container (max-width: 920px) {
@@ -205,6 +177,7 @@
   .task-editor-panel-controls .ant-btn-icon {
     display: inline-flex;
   }
+
   .task-editor-panel-controls {
     align-self: flex-end;
   }

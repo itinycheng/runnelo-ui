@@ -19,6 +19,8 @@ interface JobFormProps {
   onSaved?: (task: JobInfo) => void;
   parametersOpen?: boolean;
   onCloseParameters?: () => void;
+  settingsPanelOpen?: boolean;
+  onTaskPanelOpen?: () => void;
   onCloseSaveFailed?: () => void;
 }
 
@@ -30,6 +32,8 @@ export default function JobForm({
   onSaved,
   parametersOpen,
   onCloseParameters,
+  settingsPanelOpen,
+  onTaskPanelOpen,
   onCloseSaveFailed,
 }: JobFormProps) {
   const { t } = useTranslation();
@@ -95,6 +99,8 @@ export default function JobForm({
       }}
       parametersOpen={parametersOpen}
       onCloseParameters={onCloseParameters}
+      settingsPanelOpen={settingsPanelOpen}
+      onTaskPanelOpen={onTaskPanelOpen}
       onCloseSaveFailed={onCloseSaveFailed}
     />
   );

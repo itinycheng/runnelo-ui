@@ -49,7 +49,7 @@
   padding-right: 10px;
   border-right: 1px solid var(--ant-color-border-secondary);
   font-size: var(--app-font-meta);
-  font-weight: 600;
+  font-weight: var(--ant-font-weight-strong, 600);
   letter-spacing: 0.04em;
   line-height: 1.2;
   text-transform: uppercase;
@@ -61,7 +61,7 @@
   margin: 0;
   overflow: hidden;
   font-size: 22px;
-  font-weight: 600;
+  font-weight: var(--ant-font-weight-strong, 600);
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;

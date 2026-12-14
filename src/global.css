@@ -30,14 +30,14 @@
 .app-page-title,
 .ant-pro-table .ant-pro-table-list-toolbar-title {
   font-size: var(--app-font-page);
-  font-weight: 650;
+  font-weight: var(--ant-font-weight-strong, 600);
   letter-spacing: -0.025em;
   line-height: 28px;
 }
 
 .app-section-title {
   font-size: var(--app-font-section);
-  font-weight: 650;
+  font-weight: var(--ant-font-weight-strong, 600);
   line-height: 24px;
 }
 
@@ -47,7 +47,7 @@
 }
 
 .ant-table .ant-table-thead > tr > th {
-  font-weight: 600;
+  font-weight: var(--ant-font-weight-strong, 600);
   letter-spacing: 0.01em;
 }
 

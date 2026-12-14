@@ -921,6 +921,7 @@ const en = {
     resultsUnavailable: "This execution service does not return query results.",
     expandOutput: "Expand output",
     collapseOutput: "Collapse output",
+    resizeOutput: "Resize output panel",
     codeRequired: "Enter task code",
     output: {
       logs: "Run Logs",

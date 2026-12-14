@@ -139,12 +139,19 @@ toolbar, the field shows an error border, a tooltip, and a retry icon in the
 same row. Required-field errors in the toolbar also use the field border and
 a tooltip, keeping the toolbar height stable. SQL and Shell use 14 px code
 text with a 20 px line height and fill the available editor height without a
-separate status bar.
+separate status bar. Run Logs, Query Results, and Run History share a bottom
+panel whose height can be dragged from its top edge or adjusted with the
+arrow, Home, and End keys on the separator. The panel keeps its height when
+collapsed and reopened.
 Jar tasks show a path field and a compact form. Basic Properties and task
 Parameters share the task form and its save action. Schedule, Alerts,
 and workflow-level Parameters keep their own save actions, enabled when
 their fields change. Task and workflow tabs show these settings in the
-right rail. The editor side panel loads Change History for a saved task
+right rail. The rail and the task editor's Basic, Changes, and AI Review
+panels open in the same shared right-side drawer over the editor, one at a
+time. Escape closes the open panel, and the drawer keeps its form content
+mounted while closed so required fields inside it still validate on save.
+The editor side panel loads Change History for a saved task
 with the current workspace's viewing permissions. The legacy adapter
 requests audit records for that task ID
 and verifies the workspace in each saved snapshot. The panel lists creation
@@ -205,7 +212,11 @@ which sit below these panels.
 `src/constants/layout.ts` owns `PAGE_PADDING` and `SECTION_GAP`. MainLayout
 applies page spacing; Studio and Query manage their full-bleed workspaces.
 `src/global.css` holds shared typography, table, focus, motion, and scrollbar
-rules.
+rules. Text weights stay on three steps: 400 for body copy and options, 500
+for interactive emphasis, and 600 for headings, table headers, and metric
+numbers. CSS and inline styles read 600 from the `fontWeightStrong` token
+(`var(--ant-font-weight-strong)`). Select options keep 400 when selected,
+set by the Select token `optionSelectedFontWeight`.
 
 Use component props first. Colocate CSS needed for layout, responsive behavior,
 Monaco, XYFlow, or another third-party surface. Keep one-screen rules out of

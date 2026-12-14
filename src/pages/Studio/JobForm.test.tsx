@@ -217,6 +217,18 @@ it("shares a task draft between Explorer and workflow hosts", async () => {
 });
 
 describe("JobForm errors and validation", () => {
+  it("validates required fields that live in the closed task drawer", async () => {
+    // The backend may return a task without workers; it must not save until the drawer field is filled.
+    vi.mocked(useJobStore.getState().loadJobInfo).mockResolvedValue({ ...savedTask, routeUrl: [] });
+    render(<JobForm nodeId="10" />);
+
+    fireEvent.change(await screen.findByRole("textbox", { name: "code-editor" }), { target: { value: "SELECT 2" } });
+    fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
+
+    expect(await screen.findByText("Please select at least one worker")).toBeInTheDocument();
+    expect(useJobStore.getState().saveJobInfo).not.toHaveBeenCalled();
+  });
+
   it("offers a retry when an existing task fails to load", async () => {
     const loadJobInfo = vi.mocked(useJobStore.getState().loadJobInfo);
     loadJobInfo.mockRejectedValueOnce(new Error("Load failed"));
