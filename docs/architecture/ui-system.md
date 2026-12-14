@@ -100,10 +100,12 @@ retains the dot grid, and the palette uses a single vertical divider against
 the canvas. The workflow header sits below the tabs with a single bottom
 divider. It shows the workflow's folder path and name with the canvas status
 beside Add Existing Task, Save Canvas, and the palette toggle. Mock mode uses
-the definition groups. The legacy adapter shows its Definitions root. Close
-buttons reserve space for stable tab widths. Dragging changes the tab strip
-order while opened editor panels stay mounted in their existing order,
-preserving drafts and editor state.
+the definition groups. The legacy adapter shows its Definitions root, which
+holds the backend folders and the workflows placed at the root; tasks stay
+flat because the legacy job table has no folder column. Close buttons reserve
+space for stable tab widths. Dragging changes the tab strip order while
+opened editor panels stay mounted in their existing order, preserving drafts
+and editor state.
 
 Studio and the read-only Runs graph share fixed-height nodes and orthogonal
 edges. Long labels use ellipsis with the full name available on hover.
@@ -163,11 +165,12 @@ offer searchable standalone task types from the registry and a workflow
 option. Condition, Dependent, and Sub-flow are available for creation in
 the workflow canvas. The creation dialog requires a directory and starts
 from the current Explorer selection when available. Mock uses the Explorer
-group hierarchy. The legacy definitions adapter uses its virtual
-Definitions root. A task opens as a local draft and appears in Explorer
-after the first save. Its tab key stays stable as the draft gains a
-persisted ID. Workflow creation uses the existing workflow API and opens
-the new canvas.
+group hierarchy. The legacy definitions adapter uses its virtual Definitions
+root and the backend folder endpoints, falling back to the flat listing when
+a deployment has no `/job-folders` API. A task opens as a local draft and
+appears in Explorer after the first save. Its tab key stays stable as the
+draft gains a persisted ID. Workflow creation uses the existing workflow API,
+including the selected folder, and opens the new canvas.
 
 Double-clicking a workflow node or choosing its Edit Node action opens the
 same task editor inside the workflow tab. The canvas stays mounted so Back

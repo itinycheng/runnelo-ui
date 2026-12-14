@@ -7,6 +7,7 @@ import {
   EditOutlined,
   EyeOutlined,
   FolderAddOutlined,
+  FolderOpenOutlined,
   LinkOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
@@ -34,7 +35,8 @@ function groupMenu(node: JobTreeNode, t: TFunction, canCreate: boolean): MenuIte
     ? [{ key: "createDefinition", icon: <PlusOutlined />, label: t("studioCreate.byType") }]
     : [];
   if (node.id === LEGACY_DEFINITIONS_ROOT_ID) return items;
-  if (node.pid === "")
+  // Legacy mode nests folders under the virtual Definitions root, so both shapes can add a subgroup.
+  if (node.pid === "" || node.pid === LEGACY_DEFINITIONS_ROOT_ID)
     items.push({ key: "addSubgroup", icon: <FolderAddOutlined />, label: t("workflow.addSubgroup") });
   items.push(
     { type: "divider" },
@@ -89,6 +91,7 @@ function definitionMenu(node: JobTreeNode, t: TFunction): MenuItem[] {
     { type: "divider" },
     { key: "editTags", icon: <TagsOutlined />, label: t("definitions.editTags") },
     { key: "copy", icon: <CopyOutlined />, label: t("definitions.copy") },
+    { key: "move", icon: <FolderOpenOutlined />, label: t("definitions.move") },
   );
   // A scheduling definition must be stopped before it can be deleted.
   if (s !== "SCHEDULING") {

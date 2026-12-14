@@ -3,7 +3,7 @@ import { Button, Flex, TreeSelect } from "antd";
 import { type AriaAttributes, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getJobGroups, getJobsByGroup, LEGACY_DEFINITIONS_ROOT_ID } from "@/api/job";
+import { getJobGroups, getJobsByGroup } from "@/api/job";
 import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -29,7 +29,7 @@ function folderTree(groups: JobTreeNode[], loaded: Record<string, JobTreeNode[]>
       return {
         title: node.name,
         value: node.id,
-        isLeaf: node.id === LEGACY_DEFINITIONS_ROOT_ID || children?.length === 0,
+        isLeaf: children?.length === 0,
         ...(children === undefined ? {} : { children: folderTree(children, loaded) }),
       };
     });

@@ -1,10 +1,12 @@
 import type { MessageInstance } from "antd/es/message/interface";
 import type { TFunction } from "i18next";
 
+import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import type { JobTreeNode } from "@/types/job";
 
 export function buildDeleteContent(node: JobTreeNode, t: TFunction): string {
   if (node.kind === "group") {
+    if (!USE_MOCK_DEFINITION_GROUPS) return t("workflow.confirmDeleteFolder", { name: node.name });
     const count = node.children?.length ?? 0;
     return count > 0
       ? t("workflow.confirmDeleteGroup", { name: node.name, count })
@@ -13,6 +15,13 @@ export function buildDeleteContent(node: JobTreeNode, t: TFunction): string {
   return node.kind === "task"
     ? t("workflow.confirmDeleteTask", { name: node.name })
     : t("workflow.confirmDeleteWorkflow", { name: node.name });
+}
+
+/** The backend refuses to delete a folder that still holds folders or workflows. */
+export function groupNotEmpty(node: JobTreeNode): boolean {
+  return (
+    node.kind === "group" && !USE_MOCK_DEFINITION_GROUPS && node.children !== undefined && node.children.length > 0
+  );
 }
 
 /**

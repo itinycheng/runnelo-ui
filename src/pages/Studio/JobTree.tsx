@@ -30,11 +30,12 @@ import { findNodeById } from "@/utils/tree";
 import { copyDetailLink } from "./copyDetailLink";
 import DefinitionCreateDialog, { type DefinitionCreateRequest } from "./DefinitionCreateDialog";
 import GroupCreateModal from "./GroupCreateModal";
-import { GroupEditModal } from "./GroupEditModal";
+import GroupRenameModal from "./GroupRenameModal";
 import JobTreeContextMenu from "./JobTreeContextMenu";
 import { LIFECYCLE_LABEL_KEY } from "./lifecycle";
+import MoveNodeModal from "./MoveNodeModal";
 import { buildNodeMenuItems, menuPosition } from "./nodeMenu";
-import { buildDeleteContent, performDelete } from "./performDelete";
+import { buildDeleteContent, groupNotEmpty, performDelete } from "./performDelete";
 import { TagEditModal } from "./TagEditModal";
 import { useDefinitionLifecycle } from "./useDefinitionLifecycle";
 
@@ -263,6 +264,13 @@ function useJobTreeData({
   useTreeFetching(searchKeyword, typeFilter, statusFilter);
   const { expandedKeys, setExpandedKeys, loadedGroups, fetchGroupChildren, handleExpand } = useTreeExpansion();
   const { contextMenu, setContextMenu, handleRightClick } = useContextMenu(treeData);
+  const onMore = useCallback(
+    (event: React.MouseEvent, node: JobTreeNode) => {
+      event.stopPropagation();
+      setContextMenu({ visible: true, ...menuPosition(event), node });
+    },
+    [setContextMenu],
+  );
 
   const handleSelect = useCallback(
     (_selectedKeys: React.Key[], info: { node: { key: React.Key } }) => {
@@ -278,7 +286,7 @@ function useJobTreeData({
     [treeData, expandedKeys, setExpandedKeys, loadedGroups, fetchGroupChildren, selectNode],
   );
 
-  return { expandedKeys, contextMenu, setContextMenu, handleSelect, handleRightClick, handleExpand };
+  return { expandedKeys, contextMenu, setContextMenu, handleSelect, handleRightClick, handleExpand, onMore };
 }
 
 // ---------- hooks: actions ----------
@@ -288,6 +296,7 @@ function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
   const deleteNode = useJobStore((s) => s.deleteNode);
   const [createRequest, setCreateRequest] = useState<DefinitionCreateRequest>();
   const [groupParentId, setGroupParentId] = useState<string | null>(null);
+  const [moveNode, setMoveNode] = useState<JobTreeNode | null>(null);
 
   const handleCreate = useCallback((group: JobTreeNode) => {
     setCreateRequest({ folder: { value: group.id, label: group.name } });
@@ -295,9 +304,19 @@ function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
   const handleAddSubgroup = useCallback((parentId: string) => {
     setGroupParentId(parentId);
   }, []);
+  const handleMove = useCallback((node: JobTreeNode) => {
+    setMoveNode(node);
+  }, []);
 
   const handleDelete = useCallback(
     (node: JobTreeNode) => {
+      if (groupNotEmpty(node)) {
+        void Modal.warning({
+          title: t("workflow.folderNotEmptyTitle"),
+          content: t("workflow.folderNotEmpty", { name: node.name }),
+        });
+        return;
+      }
       Modal.confirm({
         title: t("workflow.confirmDelete"),
         content: buildDeleteContent(node, t),
@@ -314,11 +333,16 @@ function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
     handleCreate,
     handleAddSubgroup,
     handleDelete,
+    handleMove,
     createRequest,
     closeCreate: () => {
       setCreateRequest(undefined);
     },
     groupParentId,
+    moveNode,
+    closeMove: () => {
+      setMoveNode(null);
+    },
     closeGroupCreate: () => {
       setGroupParentId(null);
     },
@@ -335,11 +359,14 @@ function useMenuActions({
 }: {
   t: TFunction;
   messageApi: MessageInstance;
-  actions: Pick<ReturnType<typeof useJobTreeActions>, "handleCreate" | "handleAddSubgroup" | "handleDelete">;
+  actions: Pick<
+    ReturnType<typeof useJobTreeActions>,
+    "handleCreate" | "handleAddSubgroup" | "handleDelete" | "handleMove"
+  >;
   handleLifecycle: (key: string, node: JobTreeNode) => Promise<void> | void;
   setRenameNode: (node: JobTreeNode) => void;
 }) {
-  const { handleCreate, handleAddSubgroup, handleDelete } = actions;
+  const { handleCreate, handleAddSubgroup, handleDelete, handleMove } = actions;
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const canCreate = hasPermission(useAuthPermissions(), "TASK_EDIT");
   const getMenuItems = useCallback(
@@ -351,13 +378,24 @@ function useMenuActions({
       if (key === "createDefinition") handleCreate(node);
       else if (key === "addSubgroup") handleAddSubgroup(node.id);
       else if (key === "rename") setRenameNode(node);
+      else if (key === "move") handleMove(node);
       else if (key === "delete") handleDelete(node);
       else if (key === "copyDetailLink") void copyDetailLink(node, workspaceId, messageApi, t);
       else if (key === "previewShareCard" && node.kind !== "group" && node.refId != null && workspaceId != null)
         window.location.hash = `#/share-preview/${node.kind}/${String(node.refId)}?workspace=${String(workspaceId)}`;
       else void handleLifecycle(key, node);
     },
-    [handleCreate, handleAddSubgroup, handleDelete, handleLifecycle, setRenameNode, workspaceId, messageApi, t],
+    [
+      handleCreate,
+      handleAddSubgroup,
+      handleDelete,
+      handleMove,
+      handleLifecycle,
+      setRenameNode,
+      workspaceId,
+      messageApi,
+      t,
+    ],
   );
   return { getMenuItems, handleMenuAction };
 }
@@ -435,11 +473,8 @@ export default function JobTree({
 
   const [messageApi, contextHolder] = message.useMessage();
 
-  const { expandedKeys, contextMenu, setContextMenu, handleSelect, handleRightClick, handleExpand } = useJobTreeData({
-    searchKeyword,
-    typeFilter,
-    statusFilter,
-  });
+  const { expandedKeys, contextMenu, setContextMenu, handleSelect, handleRightClick, handleExpand, onMore } =
+    useJobTreeData({ searchKeyword, typeFilter, statusFilter });
   const actions = useJobTreeActions({ messageApi });
   const lifecycle = useDefinitionLifecycle(messageApi);
   const [renameNode, setRenameNode] = useState<JobTreeNode | null>(null);
@@ -452,17 +487,6 @@ export default function JobTree({
     setRenameNode,
   });
 
-  const onMore = useCallback(
-    (event: React.MouseEvent, node: JobTreeNode) => {
-      event.stopPropagation();
-      setContextMenu({ visible: true, ...menuPosition(event), node });
-    },
-    [setContextMenu],
-  );
-
-  const closeRename = () => {
-    setRenameNode(null);
-  };
   const builtTreeData = useBuiltTreeData(onMore);
   const { ref: containerRef, height } = useContainerHeight();
 
@@ -497,7 +521,13 @@ export default function JobTree({
         }}
       />
       <LifecycleModals lifecycle={lifecycle} />
-      <GroupRenameModal node={renameNode} onClose={closeRename} />
+      <GroupRenameModal
+        node={renameNode}
+        onClose={() => {
+          setRenameNode(null);
+        }}
+      />
+      <MoveNodeModal node={actions.moveNode} messageApi={messageApi} onClose={actions.closeMove} />
       <GroupCreateModal
         open={isNonEmptyString(actions.groupParentId)}
         parentId={actions.groupParentId ?? ""}
@@ -507,31 +537,6 @@ export default function JobTree({
         <DefinitionCreateDialog request={actions.createRequest} onClose={actions.closeCreate} />
       )}
     </ConfigProvider>
-  );
-}
-
-/** Names of a node's same-level groups (excluding itself), for duplicate checks. */
-function groupSiblingNames(treeData: JobTreeNode[], node: JobTreeNode): string[] {
-  const siblings = node.pid ? (findNodeById(treeData, node.pid)?.children ?? []) : treeData;
-  return siblings.filter((n) => n.kind === "group" && n.id !== node.id).map((n) => n.name);
-}
-
-/** Rename modal for a group node; reads the store so JobTree only holds the target. */
-function GroupRenameModal({ node, onClose }: { node: JobTreeNode | null; onClose: () => void }) {
-  const treeData = useJobStore((s) => s.treeData);
-  const renameNode = useJobStore((s) => s.renameNode);
-  return (
-    <GroupEditModal
-      open={!!node}
-      mode="rename"
-      initialName={node?.name}
-      siblingNames={node ? groupSiblingNames(treeData, node) : undefined}
-      onOk={(name) => {
-        if (node) void renameNode(node, name);
-        onClose();
-      }}
-      onCancel={onClose}
-    />
   );
 }
 

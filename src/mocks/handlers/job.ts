@@ -11,6 +11,7 @@ import {
   listRoots,
   listTrash,
   mockLatestExecutionStatus,
+  moveLeaf,
   nextDefinitionRef,
   recordPlacement,
   renameGroupRow,
@@ -237,6 +238,13 @@ export const workflowHandlers: RequestHandler[] = [
     if (!n) return fail(1003, "节点不存在");
     n.tags = tags;
     return ok(n);
+  }),
+
+  // POST /api/jobTree/move
+  http.post("/api/jobTree/move", async ({ request }) => {
+    await delay(150);
+    const { id, pid } = (await request.json()) as { id: string; pid: string };
+    return ok(moveLeaf(id, pid));
   }),
 
   // ---- JobInfo (backend-shaped task entity) ----

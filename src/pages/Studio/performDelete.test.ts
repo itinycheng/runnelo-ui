@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import type { JobTreeNode } from "@/types/job";
 
-import { performDelete } from "./performDelete";
+import { buildDeleteContent, groupNotEmpty, performDelete } from "./performDelete";
 
 const t = i18n.getFixedT("en");
 const node: JobTreeNode = { id: "n1", name: "n1", kind: "task", pid: "" };
@@ -14,6 +14,21 @@ function makeMessageApi() {
 }
 
 describe("performDelete", () => {
+  it("asks before deleting a folder without promising a cascade", () => {
+    const folder: JobTreeNode = { id: "group:1", name: "etl", kind: "group", pid: "", children: [] };
+
+    expect(buildDeleteContent(folder, t)).toBe(t("workflow.confirmDeleteFolder", { name: "etl" }));
+  });
+
+  it("blocks deleting a loaded folder that still holds items", () => {
+    const child: JobTreeNode = { id: "flow:9", name: "wf", kind: "workflow", pid: "group:1" };
+    const folder: JobTreeNode = { id: "group:1", name: "etl", kind: "group", pid: "", children: [child] };
+
+    expect(groupNotEmpty(folder)).toBe(true);
+    expect(groupNotEmpty({ ...folder, children: [] })).toBe(false);
+    expect(groupNotEmpty({ ...folder, children: undefined })).toBe(false);
+  });
+
   it("shows the success toast (and not the error toast) when deleteNode resolves", async () => {
     const deleteNode = vi.fn().mockResolvedValue(undefined);
     const messageApi = makeMessageApi();

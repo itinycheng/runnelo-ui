@@ -85,6 +85,8 @@ export interface JobFlow {
   name: string;
   description?: string;
   type: JobFlowType;
+  /** Explorer folder that holds this workflow; 0 is the root folder. */
+  folderId?: number | undefined;
   cronExpr?: string | undefined;
   /** Legacy vertex/jobId DAG, or the new-UI FlowGraph; backend accepts both. */
   flow?: JobFlowDag | FlowGraph;

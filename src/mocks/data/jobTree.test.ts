@@ -1,3 +1,4 @@
+import { http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -14,9 +15,11 @@ import {
 } from "@/api/job";
 import { workflowHandlers } from "@/mocks/handlers/job";
 import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
+import { jobFolderHandlers } from "@/mocks/handlers/jobFolders";
+import { ok } from "@/mocks/lib/response";
 import { requireDefined } from "@/test/requireDefined";
 
-const server = setupServer(...workflowHandlers, ...jobFlowHandlers);
+const server = setupServer(...workflowHandlers, ...jobFolderHandlers, ...jobFlowHandlers);
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });
 });
@@ -31,9 +34,21 @@ describe("legacy definition tree adapter", () => {
     ]);
   });
 
-  it("combines jobFlow/page and jobInfo/page beneath the virtual root", async () => {
+  it("combines root folders, root workflows, and jobInfo/page beneath the virtual root", async () => {
+    server.use(
+      http.get("/api/job-folders/children", () =>
+        ok({
+          folders: [{ id: 3, name: "etl", parentId: 0 }],
+          flows: [{ id: 21, name: "wf-a", type: "JOB_FLOW", status: "ONLINE" }],
+        }),
+      ),
+    );
+
     const children = await getJobsByGroup(LEGACY_DEFINITIONS_ROOT_ID);
-    expect(children.some((node) => node.kind === "workflow" && node.id.startsWith("flow:"))).toBe(true);
+    expect(children).toContainEqual(expect.objectContaining({ id: "group:3", kind: "group" }));
+    expect(children).toContainEqual(
+      expect.objectContaining({ id: "flow:21", kind: "workflow", pid: LEGACY_DEFINITIONS_ROOT_ID }),
+    );
     expect(children.some((node) => node.kind === "task" && node.id.startsWith("job:"))).toBe(true);
   });
 
@@ -47,8 +62,8 @@ describe("legacy definition tree adapter", () => {
     expect(flows.every((node) => node.kind === "workflow")).toBe(true);
   });
 
-  it("rejects grouping because the deployed backend has no group resource", async () => {
-    await expect(createJobGroup({ name: "unsupported" })).rejects.toThrow("does not support definition groups");
+  it("creates a folder through /job-folders", async () => {
+    await expect(createJobGroup({ name: "etl" })).resolves.toBe("group:31");
   });
 
   it("creates, renames and deletes a task through legacy jobInfo endpoints", async () => {
@@ -66,6 +81,12 @@ describe("legacy definition tree adapter", () => {
   });
 
   it("updates workflow tags through get + update", async () => {
+    server.use(
+      http.get("/api/job-folders/children", () =>
+        ok({ folders: [], flows: [{ id: 21, name: "wf-a", type: "JOB_FLOW", status: "ONLINE" }] }),
+      ),
+    );
+
     const flow = requireDefined(
       (await getJobsByGroup(LEGACY_DEFINITIONS_ROOT_ID)).find((node) => node.kind === "workflow"),
     );

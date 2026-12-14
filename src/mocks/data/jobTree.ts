@@ -262,6 +262,14 @@ export function renameLeaf(id: string, name: string): boolean {
   return true;
 }
 
+/** Re-place a leaf under another group (or the root when `pid` is empty). */
+export function moveLeaf(id: string, pid: string): boolean {
+  const node = jobTreeStore.get(id);
+  if (!node) return false;
+  node.pid = pid;
+  return true;
+}
+
 export function deleteLeaf(id: string): boolean {
   const node = jobTreeStore.get(id);
   if (!node) return false;

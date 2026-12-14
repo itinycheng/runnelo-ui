@@ -4,11 +4,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { jobTreeStore } from "@/mocks/data/jobTree";
 import { workflowHandlers } from "@/mocks/handlers/job";
 import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
+import { jobFolderHandlers } from "@/mocks/handlers/jobFolders";
 import { requireDefined } from "@/test/requireDefined";
 
 import { deleteTreeNode, getDeletedDefinitions, getJobsByGroup, restoreTreeNode, searchJobs } from "./job";
 
-const server = setupServer(...workflowHandlers, ...jobFlowHandlers);
+const server = setupServer(...workflowHandlers, ...jobFolderHandlers, ...jobFlowHandlers);
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });
 });

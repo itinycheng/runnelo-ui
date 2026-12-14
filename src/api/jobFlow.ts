@@ -1,6 +1,12 @@
 import type { AxiosRequestConfig } from "axios";
 
-import { definitionRef, getJobInfosByIds, LEGACY_DEFINITIONS_ROOT_NAME } from "@/api/job";
+import {
+  definitionRef,
+  folderIdFromNodeId,
+  getFolderPath,
+  getJobInfosByIds,
+  LEGACY_DEFINITIONS_ROOT_NAME,
+} from "@/api/job";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import type { ExecutionConfig, JobFlow, JobFlowDag, JobInfo } from "@/types/entities";
 import type { FlowGraph } from "@/types/flow";
@@ -106,7 +112,9 @@ export async function getWorkflowCanvas(
   id: string | number,
 ): Promise<{ type: JobFlow["type"]; graph: FlowGraph; folderPath: string[] }> {
   const jobFlow: JobFlow & { mockFolderPath?: string[] } = await getJobFlow(id);
-  const folderPath = USE_MOCK_DEFINITION_GROUPS ? (jobFlow.mockFolderPath ?? []) : [LEGACY_DEFINITIONS_ROOT_NAME];
+  const folderPath = USE_MOCK_DEFINITION_GROUPS
+    ? (jobFlow.mockFolderPath ?? [])
+    : [LEGACY_DEFINITIONS_ROOT_NAME, ...(await getFolderPath(jobFlow.folderId))];
   if (isFlowGraph(jobFlow.flow)) return { type: jobFlow.type, graph: jobFlow.flow, folderPath };
   const jobIds = jobFlow.flow?.vertices.map((vertex) => vertex.jobId) ?? [];
   const graph = legacyToFlowGraph(jobFlow.flow, await getJobInfosByIds(jobIds));
@@ -115,7 +123,9 @@ export async function getWorkflowCanvas(
 
 /** Create a workflow; the backend returns the new id (not the entity). */
 export function createJobFlow(data: JobFlow, groupId?: string): Promise<number> {
-  return http.post<number>("/jobFlow/create", USE_MOCK_DEFINITION_GROUPS ? { ...data, groupId } : data);
+  if (USE_MOCK_DEFINITION_GROUPS) return http.post<number>("/jobFlow/create", { ...data, groupId });
+  const folderId = folderIdFromNodeId(groupId);
+  return http.post<number>("/jobFlow/create", folderId == null ? data : { ...data, folderId });
 }
 
 /** Update a workflow's settings; returns its id. */
