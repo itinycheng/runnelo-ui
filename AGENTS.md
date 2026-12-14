@@ -23,19 +23,26 @@ Proceed on routine implementation decisions without waiting for approval.
   own client/session state. For workspace-sensitive data, check
   `src/stores/workspaceStore.ts` and request headers in `src/utils/request.ts`.
 - `src/api/` exposes UI operations. `src/api/legacy/` and some API functions
-  reflect an older backend, not the future contract. Keep pages and stores
-  independent of transport DTOs.
+  reflect the legacy backend adapter. Keep pages and stores independent of
+  transport DTOs.
 - `src/config/index.ts` reads Vite environment values. `src/theme.ts` owns
   Ant Design and ProLayout themes; `src/constants/layout.ts` owns shared
   page spacing. Translations live in `src/locales/`.
 - `src/mocks/handlers/` and `src/mocks/data/` supply development behavior.
-  The new backend contract is unavailable; do not assume existing endpoints
-  or shapes are its contract.
+  Verify them against the backend before treating any endpoint or shape as
+  the contract.
 
 ## Development workflow
 
 `npm run dev` uses MSW with `.env.development`. No backend is required in mock
 mode. `npm run proxy` uses `.env.proxy` for local backend integration.
+
+Integration targets the
+[backend](https://github.com/itinycheng/flink-platform-backend). The
+[legacy UI](https://github.com/itinycheng/flink-platform-frontend) stays in
+service for now, so backend changes must remain backward compatible: add
+endpoints, fields, or optional parameters rather than renaming, removing, or
+changing existing ones.
 
 1. Define the user-visible outcome and trace the relevant UI, state, API,
    and tests. Keep the change focused.

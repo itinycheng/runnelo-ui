@@ -81,16 +81,23 @@ requires an HTTP or HTTPS backend URL.
 
 The React app uses Ant Design, hash routing, TanStack Query for server state,
 and Zustand for client state. `src/api/` exposes UI operations; `src/mocks/`
-provides development responses. Some API code still reflects an older backend
-and will be replaced when the new contract is known.
+provides development responses. Some API code still reflects the legacy
+adapter and will be replaced as integration proceeds.
 
 For styling rules, read the [UI system](docs/architecture/ui-system.md).
 
-### Future backend integration
+### Backend integration
+
+Integration targets the
+[backend](https://github.com/itinycheng/flink-platform-backend). The
+[legacy UI](https://github.com/itinycheng/flink-platform-frontend) stays in
+service during the transition, so both UIs call the same backend. Backend
+changes must stay backward compatible: add endpoints, fields, or optional
+parameters instead of renaming, removing, or changing existing ones.
 
 `VITE_API_BASE_URL` sets the request base URL; it does not change endpoint
-paths, headers, payloads, or response parsing. If the new backend differs,
-update `src/api/`, `src/utils/request.ts`, and the mocks.
+paths, headers, payloads, or response parsing. If the backend differs from
+the mocks, update `src/api/`, `src/utils/request.ts`, and the mocks together.
 Staging and production request settings remain provisional until integration.
 
 ## Development checks
