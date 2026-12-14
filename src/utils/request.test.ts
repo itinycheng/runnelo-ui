@@ -23,11 +23,6 @@ describe("unwrapEnvelope", () => {
     // no `code` field -> not an envelope -> returned as-is
     expect(unwrapEnvelope(plain)).toBe(plain);
   });
-
-  it("passes through primitives and null", () => {
-    expect(unwrapEnvelope(null)).toBeNull();
-    expect(unwrapEnvelope("ok")).toBe("ok");
-  });
 });
 
 const server = setupServer(

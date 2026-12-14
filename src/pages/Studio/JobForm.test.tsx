@@ -262,30 +262,26 @@ describe("JobForm errors and validation", () => {
 });
 
 describe("typeChangeFields", () => {
-  it("drops the old type's config entirely and resets retry defaults", () => {
-    const fields = typeChangeFields("SHELL");
-    expect(fields.find((f) => f.name === "config")?.value).toEqual({
+  it("drops the old type's config and resets execution defaults", () => {
+    const shell = typeChangeFields("SHELL");
+    expect(shell.find((f) => f.name === "config")?.value).toEqual({
       type: "SHELL",
       retryTimes: 0,
       retryInterval: "5s",
       timeout: "60s",
     });
-  });
+    expect(shell.find((f) => f.name === "execMode")?.value).toBe("BATCH");
+    expect(shell.find((f) => f.name === "deployMode")?.value).toBe("RUN_LOCAL");
 
-  it("clears execMode to BATCH for non-Flink types, preserves it for Flink types", () => {
-    expect(typeChangeFields("SHELL", "STREAMING").find((f) => f.name === "execMode")?.value).toBe("BATCH");
-    expect(typeChangeFields("FLINK_SQL", "STREAMING").find((f) => f.name === "execMode")?.value).toBe("STREAMING");
-  });
-
-  it("uses a valid deployment default for local and Flink task types", () => {
-    expect(typeChangeFields("SHELL").find((f) => f.name === "deployMode")?.value).toBe("RUN_LOCAL");
-    expect(typeChangeFields("FLINK_SQL").find((f) => f.name === "deployMode")?.value).toBe("FLINK_YARN_PER");
+    const flink = typeChangeFields("FLINK_SQL", "STREAMING");
+    expect(flink.find((f) => f.name === "execMode")?.value).toBe("STREAMING");
+    expect(flink.find((f) => f.name === "deployMode")?.value).toBe("FLINK_YARN_PER");
     expect(
       typeChangeFields("FLINK_JAR", "BATCH", "FLINK_YARN_SESSION").find((f) => f.name === "deployMode")?.value,
     ).toBe("FLINK_YARN_SESSION");
   });
 
-  it("always clears subject on a type change, even between two subject-bearing types", () => {
+  it("always clears the subject on a type change", () => {
     expect(typeChangeFields("CONDITION").find((f) => f.name === "subject")?.value).toBeUndefined();
     expect(typeChangeFields("SHELL").find((f) => f.name === "subject")?.value).toBeUndefined();
     expect(typeChangeFields("MYSQL_SQL").find((f) => f.name === "subject")?.value).toBeUndefined();

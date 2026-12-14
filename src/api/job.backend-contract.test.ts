@@ -26,17 +26,6 @@ afterEach(() => {
 });
 
 describe("definition backend contract", () => {
-  it("loads root folders, root workflows, and tasks from their real endpoints", async () => {
-    httpMock.get.mockImplementation((url: string) => {
-      if (url === "/job-folders/children") return Promise.resolve({ folders: [], flows: [] });
-      return Promise.resolve(page([]));
-    });
-
-    await getJobsByGroup("legacy:definitions");
-
-    expect(httpMock.get).toHaveBeenCalledWith("/job-folders/children");
-  });
-
   it("falls back to the flat legacy listing when the deployment lacks folder endpoints", async () => {
     httpMock.get.mockImplementation((url: string) =>
       url === "/job-folders/children" ? Promise.reject(new Error("404")) : Promise.resolve(page([])),

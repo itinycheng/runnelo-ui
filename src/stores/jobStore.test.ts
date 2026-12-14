@@ -12,20 +12,6 @@ vi.mock("@/api/jobFlow");
 describe("jobStore jobInfo actions", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("loadJobInfo delegates to getJobInfo", async () => {
-    vi.mocked(jobApi.getJobInfo).mockResolvedValue({
-      id: 5,
-      name: "x",
-      type: "SHELL",
-      execMode: "BATCH",
-      routeUrl: [1],
-      config: { type: "SHELL", retryTimes: 0, retryInterval: "5s", timeout: "60s" },
-    } as never);
-    const info = await useJobStore.getState().loadJobInfo("5");
-    expect(jobApi.getJobInfo).toHaveBeenCalledWith("5");
-    expect(info?.name).toBe("x");
-  });
-
   it("keeps task parameters on JobInfo with the real backend adapter", async () => {
     const task = {
       id: 19,

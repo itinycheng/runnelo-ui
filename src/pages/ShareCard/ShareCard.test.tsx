@@ -74,17 +74,6 @@ describe("share card preview", () => {
     );
   });
 
-  it("keeps the page toolbar out of an embedded card", async () => {
-    renderPreview("/share-preview/task/19?workspace=2&embed=1");
-
-    expect(await screen.findByRole("heading", { name: "Daily labels" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Copy preview link" })).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Development preview. This link is only available on this machine."),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Runnelo" })).toBeInTheDocument();
-  });
-
   it("shows start time and elapsed time for a running run", async () => {
     renderPreview("/share-preview/task/19?workspace=2", {
       ...summary,

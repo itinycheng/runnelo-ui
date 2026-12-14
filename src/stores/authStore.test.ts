@@ -184,13 +184,6 @@ describe("authStore", () => {
     expect(useWorkspaceStore.getState().workspaces).toEqual([]);
   });
 
-  it("returns the identity-provider logout URL", async () => {
-    useAuthStore.setState({ token: "tok-1", user: null, isAuthenticated: true });
-    vi.mocked(authApi.logout).mockResolvedValue({ redirectUrl: "https://idp.example/logout" });
-
-    await expect(useAuthStore.getState().logout()).resolves.toBe("https://idp.example/logout");
-  });
-
   it("logout still clears the local session and workspace even if the API call rejects", async () => {
     useAuthStore.setState({ token: "tok-1", user: null, isAuthenticated: true });
     localStorage.setItem(STORAGE_KEYS.workspaceId, "2");

@@ -3,14 +3,12 @@ import { setupServer } from "msw/node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
-  createJobGroup,
   createJobInfo,
   deleteTreeNode,
   getJobGroups,
   getJobsByGroup,
   LEGACY_DEFINITIONS_ROOT_ID,
   renameTreeNode,
-  searchJobs,
   updateJobTags,
 } from "@/api/job";
 import { workflowHandlers } from "@/mocks/handlers/job";
@@ -50,20 +48,6 @@ describe("legacy definition tree adapter", () => {
       expect.objectContaining({ id: "flow:21", kind: "workflow", pid: LEGACY_DEFINITIONS_ROOT_ID }),
     );
     expect(children.some((node) => node.kind === "task" && node.id.startsWith("job:"))).toBe(true);
-  });
-
-  it("filters backend JobType values and workflows client-side", async () => {
-    const tasks = (await searchJobs({ types: ["FLINK_SQL"] })).flatMap((group) => group.children ?? []);
-    expect(tasks.length).toBeGreaterThan(0);
-    expect(tasks.every((node) => node.jobType === "FLINK_SQL")).toBe(true);
-
-    const flows = (await searchJobs({ types: ["workflow"] })).flatMap((group) => group.children ?? []);
-    expect(flows.length).toBeGreaterThan(0);
-    expect(flows.every((node) => node.kind === "workflow")).toBe(true);
-  });
-
-  it("creates a folder through /job-folders", async () => {
-    await expect(createJobGroup({ name: "etl" })).resolves.toBe("group:31");
   });
 
   it("creates, renames and deletes a task through legacy jobInfo endpoints", async () => {

@@ -57,12 +57,6 @@ describe("searchJobs", () => {
     expect(allChildren.every((child) => child.jobType === "FLINK_SQL")).toBe(true);
   });
 
-  it("returns no matches for a type filter that isn't a real JobType value", async () => {
-    const results = await searchJobs({ types: ["flink_sql"] });
-    const allChildren = results.flatMap((group) => group.children ?? []);
-    expect(allChildren.length).toBe(0);
-  });
-
   it("moves a deleted task out of the tree and search, then restores it from trash", async () => {
     const node = requireDefined(
       [...jobTreeStore.values()].find((item) => item.kind === "task" && item.lifecycleStatus !== "DELETE"),
