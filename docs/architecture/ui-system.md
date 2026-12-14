@@ -2,6 +2,9 @@
 
 This page records Runnelo's UI direction and shared visual sources of truth.
 
+Keep cross-screen rules here. A single screen's behavior stays short and moves
+to the code or git history once the section reads like a changelog.
+
 ## Workspace selection
 
 After login, the app restores the server-selected workspace if the account

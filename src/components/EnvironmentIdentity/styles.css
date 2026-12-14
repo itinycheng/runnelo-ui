@@ -32,7 +32,7 @@
 }
 
 .environment-watermark {
-  --environment-color: #475569;
+  --environment-color: var(--ant-color-text-secondary);
   position: fixed;
   z-index: 10;
   inset: 0;

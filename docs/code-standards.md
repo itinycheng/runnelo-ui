@@ -44,6 +44,15 @@ declarations together and keep private types near their consumers.
 - Use manual verification for straightforward rendering, copy, layout, and
   interactions. Give the owner a short path through the affected screens and
   states. Add UI automation only for critical behavior or at the owner's request.
+- Test rules, not branches or wiring: one `it` per behavior (`it.each` for
+  input matrices), assert observable outcomes, and do not assert that a
+  function forwards to another or that Ant Design renders its own markup.
+- Do not assert seeded mock data under `src/mocks/`. Check the adapter's
+  validation, mapping, or fallback, not which names, ids, or counts the seed
+  contains; a test that fails only when the seed changes tests the mock.
+- Delete a test that duplicates another, repeats a framework guarantee, or
+  covers an interaction UI review will exercise. Name removed tests in the
+  handoff.
 - Run affected checks, then the [local gate](../AGENTS.md#development-workflow)
   on the final tree. Report results and any relevant check not run.
 
@@ -62,4 +71,15 @@ Use the first level that expresses the needed behavior clearly:
 
 Avoid repeated Ant Design overrides and hardcoded shared colors or spacing.
 Use inline styles for state-dependent values; move repeated visual rules to
-shared tokens or components.
+shared tokens or components. Review enforces the remaining limits; there is
+no style linter:
+
+- Reuse before restyling: check whether an existing prop, size, or status
+  already expresses the difference.
+- Colors come from `var(--ant-*)` tokens or a named module under
+  `src/constants/`, not literals in component code or colocated CSS.
+- Overriding an Ant Design component's internals is the last resort; add a
+  comment naming the prop or token that could not express it.
+- Use spacing tokens (`var(--ant-padding-*)`, `PAGE_PADDING`, `SECTION_GAP`)
+  instead of literals. Keep colocated CSS for layout, responsive behavior,
+  and third-party surfaces.

@@ -90,7 +90,7 @@ function ResourceNameCell({ record, onOpen }: ResourceNameCellProps) {
           if (record.id != null) onOpen(record.id);
         }}
       >
-        <FolderFilled style={{ marginRight: 8, color: "#e8b339" }} />
+        <FolderFilled style={{ marginRight: 8, color: "var(--ant-color-warning)" }} />
         {record.name}
       </a>
     );
