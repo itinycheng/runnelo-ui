@@ -48,7 +48,8 @@ export async function getLoginConfig(): Promise<LoginConfig> {
 /** Backend shape for GET /user/info; `name` is mapped to `username` for AuthUser. */
 interface UserInfoResponse {
   name: string;
-  roles?: UserRoles | string[];
+  /** Global and per-workspace roles from the backend. */
+  roles?: UserRoles;
   status?: UserStatus;
   avatar?: string;
 }
@@ -57,8 +58,7 @@ interface UserInfoResponse {
 export function getUserInfo(token?: string, suppressErrorToast = false): Promise<AuthUser> {
   return http.get<UserInfoResponse>("/user/info", { sessionToken: token, suppressErrorToast }).then((u) => ({
     username: u.name,
-    roles: Array.isArray(u.roles) ? {} : (u.roles ?? {}),
-    legacyWorkspaceAccess: Array.isArray(u.roles) || undefined,
+    roles: u.roles ?? {},
     status: u.status,
     avatar: u.avatar,
   }));

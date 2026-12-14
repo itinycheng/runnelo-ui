@@ -50,19 +50,18 @@ describe("auth handlers", () => {
     expect(user.roles.global).toBe("SUPER_ADMIN");
   });
 
-  it("ignores fixed legacy role labels and accepts an explicit unscoped token", async () => {
+  it("accepts an explicit unscoped token and returns the real roles", async () => {
     server.use(
       http.get("/api/user/info", ({ request }) => {
         expect(request.headers.get("X-Token")).toBe("pending-token");
         expect(request.headers.has("X-Workspace-Id")).toBe(false);
-        return ok({ name: "legacy-user", roles: ["admin", "common"] });
+        return ok({ name: "legacy-user", roles: { workspaces: { 1: "VIEWER" } } });
       }),
     );
 
     await expect(getUserInfo("pending-token")).resolves.toMatchObject({
       username: "legacy-user",
-      roles: {},
-      legacyWorkspaceAccess: true,
+      roles: { workspaces: { 1: "VIEWER" } },
     });
   });
 

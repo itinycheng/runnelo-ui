@@ -1,11 +1,10 @@
-import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as authApi from "@/api/auth";
 import { getAllWorkspaces } from "@/api/workspace";
 import { STORAGE_KEYS } from "@/constants/storage";
 
-import { useAuthPermissions, useAuthStore } from "./authStore";
+import { useAuthStore } from "./authStore";
 import { useWorkspaceStore } from "./workspaceStore";
 
 vi.mock("@/api/auth");
@@ -121,15 +120,6 @@ describe("authStore", () => {
     await useAuthStore.getState().restoreSession();
 
     expect(useWorkspaceStore.getState().currentId).toBe(2);
-  });
-
-  it("derives only view permissions from verified membership for legacy profiles", async () => {
-    vi.mocked(authApi.login).mockResolvedValue({ token: "legacy-token", workspaceId: 2 });
-    vi.mocked(authApi.getUserInfo).mockResolvedValue({ ...user, legacyWorkspaceAccess: true });
-
-    await useAuthStore.getState().login("user", "123456");
-
-    expect(renderHook(useAuthPermissions).result.current).toEqual(["WORKSPACE_VIEW", "TASK_VIEW"]);
   });
 
   it("completes an SSO callback through the same local session setup", async () => {

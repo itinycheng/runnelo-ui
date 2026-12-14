@@ -5,7 +5,7 @@ import { getUserInfo, login as apiLogin, type LoginRequest, logout as apiLogout 
 import { queryKeys } from "@/api/queryKeys";
 import { getAllWorkspaces } from "@/api/workspace";
 import { queryClient } from "@/app/queryClient";
-import { type Permission, ROLE_PERMISSIONS } from "@/constants/enums";
+import type { Permission } from "@/constants/enums";
 import { STORAGE_KEYS } from "@/constants/storage";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { AuthState, AuthUser } from "@/types/auth";
@@ -129,12 +129,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
 export function useAuthPermissions(): Permission[] {
   const user = useAuthStore((s) => s.user);
   const currentWorkspaceId = useWorkspaceStore((s) => s.currentId);
-  const hasWorkspace = useWorkspaceStore((s) => s.workspaces.some((workspace) => workspace.id === currentWorkspaceId));
   return useMemo(() => {
     if (!user) return [];
-    // Every persisted workspace role includes the two VIEW permissions.
-    // Membership from /workspace/list establishes that baseline.
-    if (user.legacyWorkspaceAccess === true && hasWorkspace) return ROLE_PERMISSIONS.VIEWER;
     return computeEffectivePermissions(user.roles, currentWorkspaceId);
-  }, [user, currentWorkspaceId, hasWorkspace]);
+  }, [user, currentWorkspaceId]);
 }

@@ -10,8 +10,6 @@ import type { UserRoles } from "@/types/entities";
 export interface AuthUser {
   username: string;
   roles: UserRoles;
-  /** The backend supplied fixed legacy labels; only accessible workspace membership is known. */
-  legacyWorkspaceAccess?: boolean | undefined;
   status?: UserStatus | undefined;
   avatar?: string | undefined;
 }
