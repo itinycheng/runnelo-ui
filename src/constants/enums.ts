@@ -99,6 +99,9 @@ export type Role = (typeof ROLES)[number];
 export const USER_STATUSES = ["NORMAL", "LOCKED"] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
+export const AUTH_TYPES = ["LOCAL", "OIDC", "CAS"] as const;
+export type AuthType = (typeof AUTH_TYPES)[number];
+
 export const PERMISSIONS = [
   "SYSTEM_MANAGE",
   "WORKSPACE_MANAGE",

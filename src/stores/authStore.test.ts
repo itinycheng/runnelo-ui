@@ -16,7 +16,7 @@ const workspace = (id: number) => ({
   status: "ENABLE" as const,
   createdAt: "2026-01-01",
 });
-const user = { username: "user", roles: {} };
+const user = { username: "user", roles: {}, avatar: null };
 
 describe("authStore", () => {
   beforeEach(() => {
@@ -32,18 +32,19 @@ describe("authStore", () => {
     vi.mocked(authApi.getUserInfo).mockResolvedValue({
       username: "admin",
       roles: { global: "SUPER_ADMIN", workspaces: {} },
-      status: "NORMAL",
+      avatar: null,
     });
 
-    await useAuthStore.getState().login("admin", "123456");
+    await useAuthStore.getState().login({ username: "admin", password: "123456" });
 
     expect(authApi.login).toHaveBeenCalledWith({ username: "admin", password: "123456" });
     expect(useAuthStore.getState().token).toBe("tok-1");
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
     expect(useAuthStore.getState().user?.username).toBe("admin");
     expect(useWorkspaceStore.getState().currentId).toBe(2);
-    expect(localStorage.getItem(STORAGE_KEYS.token)).toBe("tok-1");
-    expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBe("2");
+    expect(localStorage.getItem("runnelo.auth.token")).toBe("tok-1");
+    expect(localStorage.getItem("runnelo.auth.user")).toBeNull();
+    expect(localStorage.getItem("runnelo.workspaceId")).toBe("2");
   });
 
   it("leaves the default to the server when a different user signs in", async () => {
@@ -55,9 +56,9 @@ describe("authStore", () => {
       .mockResolvedValueOnce({ ...user, username: "other" });
     const { login } = useAuthStore.getState();
 
-    await login("user", "password");
+    await login({ username: "user", password: "password" });
     useWorkspaceStore.getState().setCurrent(2);
-    await login("other", "password");
+    await login({ username: "other", password: "password" });
 
     expect(authApi.login).toHaveBeenLastCalledWith({ username: "other", password: "password" });
     expect(useWorkspaceStore.getState().currentId).toBeNull();
@@ -68,7 +69,7 @@ describe("authStore", () => {
     vi.mocked(authApi.login).mockResolvedValue({ token: "tok-1", workspaceId: null });
     vi.mocked(getAllWorkspaces).mockResolvedValue([]);
 
-    await useAuthStore.getState().login("admin", "123456");
+    await useAuthStore.getState().login({ username: "admin", password: "123456" });
 
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
     expect(useWorkspaceStore.getState().loaded).toBe(true);
@@ -80,7 +81,9 @@ describe("authStore", () => {
     vi.mocked(authApi.login).mockResolvedValue({ token: "pending-token", workspaceId: 2 });
     vi.mocked(authApi.getUserInfo).mockRejectedValue(Object.assign(new Error("User is locked"), { code: 10031 }));
 
-    await expect(useAuthStore.getState().login("user", "123456")).rejects.toMatchObject({ code: 10031 });
+    await expect(useAuthStore.getState().login({ username: "user", password: "123456" })).rejects.toMatchObject({
+      code: 10031,
+    });
 
     expect(authApi.getUserInfo).toHaveBeenCalledWith("pending-token", true);
     expect(getAllWorkspaces).not.toHaveBeenCalled();
@@ -93,7 +96,9 @@ describe("authStore", () => {
     vi.mocked(authApi.login).mockResolvedValue({ token: "pending-token", workspaceId: 2 });
     vi.mocked(getAllWorkspaces).mockRejectedValue(new Error("Workspace request failed"));
 
-    await expect(useAuthStore.getState().login("user", "123456")).rejects.toThrow("Workspace request failed");
+    await expect(useAuthStore.getState().login({ username: "user", password: "123456" })).rejects.toThrow(
+      "Workspace request failed",
+    );
 
     expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, isAuthenticated: false });
     expect(localStorage.getItem(STORAGE_KEYS.token)).toBeNull();
@@ -127,40 +132,33 @@ describe("authStore", () => {
     vi.mocked(authApi.getUserInfo).mockResolvedValue({
       username: "sso-user",
       roles: { workspaces: { 3: "VIEWER" } },
+      avatar: null,
     });
 
-    await useAuthStore.getState().loginSso({ code: "code-1", state: "state-1" });
+    await useAuthStore.getState().login({ code: "code-1", state: "state-1" });
 
     expect(authApi.login).toHaveBeenCalledWith({ code: "code-1", state: "state-1" });
     expect(useAuthStore.getState().token).toBe("sso-token");
     expect(useWorkspaceStore.getState().currentId).toBe(3);
   });
 
-  it("loadUserInfo fetches and persists the current user", async () => {
-    vi.mocked(authApi.getUserInfo).mockResolvedValue({
-      username: "user",
-      roles: { workspaces: { 1: "VIEWER" } },
-      status: "NORMAL",
-    });
+  it("refreshes the current user and workspace grants", async () => {
+    const refreshedUser = { ...user, roles: { workspaces: { 1: "VIEWER" as const } } };
+    vi.mocked(authApi.getUserInfo).mockResolvedValue(refreshedUser);
+    useAuthStore.setState({ user });
 
     await useAuthStore.getState().loadUserInfo();
 
-    expect(useAuthStore.getState().user?.username).toBe("user");
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.user) ?? "null")).toEqual({
-      username: "user",
-      roles: { workspaces: { 1: "VIEWER" } },
-      status: "NORMAL",
-    });
+    expect(useAuthStore.getState().user).toEqual(refreshedUser);
   });
 
   it("logout calls the API with the current token, then clears the session and workspace", async () => {
     useAuthStore.setState({
       token: "tok-1",
-      user: { username: "admin", roles: { global: "SUPER_ADMIN" } },
+      user: { username: "admin", roles: { global: "SUPER_ADMIN" }, avatar: null },
       isAuthenticated: true,
     });
     localStorage.setItem(STORAGE_KEYS.token, "tok-1");
-    localStorage.setItem(STORAGE_KEYS.user, "{}");
     localStorage.setItem(STORAGE_KEYS.workspaceId, "2");
     useWorkspaceStore.setState({
       currentId: 2,
@@ -176,7 +174,6 @@ describe("authStore", () => {
     expect(useAuthStore.getState().user).toBeNull();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(localStorage.getItem(STORAGE_KEYS.token)).toBeNull();
-    expect(localStorage.getItem(STORAGE_KEYS.user)).toBeNull();
     // Fix 1: logout must also clear the workspace, otherwise the next user on
     // a shared browser inherits the previous user's stale workspaceId.
     expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBeNull();
@@ -199,5 +196,24 @@ describe("authStore", () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBeNull();
     expect(useWorkspaceStore.getState().currentId).toBeNull();
+  });
+
+  it("starts signed out and preserves session keys outside the Runnelo namespace", async () => {
+    const oldSession = {
+      token: "unprefixed-token",
+      user: '{"username":"previous-user"}',
+      workspaceId: "3",
+      platform_token: "legacy-token",
+      platform_workspace_id: "5",
+    };
+    for (const [key, value] of Object.entries(oldSession)) localStorage.setItem(key, value);
+
+    vi.resetModules();
+    const { useAuthStore: freshAuthStore } = await import("./authStore");
+    const { useWorkspaceStore: freshWorkspaceStore } = await import("./workspaceStore");
+
+    expect(freshAuthStore.getState().token).toBeNull();
+    expect(freshWorkspaceStore.getState().currentId).toBeNull();
+    for (const [key, value] of Object.entries(oldSession)) expect(localStorage.getItem(key)).toBe(value);
   });
 });

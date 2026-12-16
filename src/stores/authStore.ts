@@ -1,125 +1,100 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 
-import { getUserInfo, login as apiLogin, type LoginRequest, logout as apiLogout } from "@/api/auth";
+import { getUserInfo, login as apiLogin, logout as apiLogout } from "@/api/auth";
 import { queryKeys } from "@/api/queryKeys";
 import { getAllWorkspaces } from "@/api/workspace";
 import { queryClient } from "@/app/queryClient";
 import type { Permission } from "@/constants/enums";
 import { STORAGE_KEYS } from "@/constants/storage";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import type { AuthState, AuthUser } from "@/types/auth";
+import type { AuthState, LoginRequest } from "@/types/auth";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { computeEffectivePermissions } from "@/utils/permission";
 
-// Bump whenever the shape or vocabulary of the persisted auth changes (e.g. a
-// permission-key rename). On mismatch we drop the stale token+user so the user
-// is sent to login and re-authenticates cleanly instead of dead-ending on 403.
-// v3: `user.roles` moved from string[] to the backend's UserRoles shape.
-const AUTH_SCHEMA_VERSION = "4";
+let sessionVersion = 0;
+let restoring: Promise<void> | undefined;
 
-function migrateAuthSchema(): void {
-  if (localStorage.getItem(STORAGE_KEYS.authVersion) === AUTH_SCHEMA_VERSION) return;
+export const useAuthStore = create<AuthState>(() => ({
+  token: localStorage.getItem(STORAGE_KEYS.token),
+  user: null,
+  isAuthenticated: false,
+
+  login,
+  clearSession,
+  restoreSession,
+  loadUserInfo,
+  logout,
+}));
+
+function clearSession(): void {
+  sessionVersion++;
+  restoring = undefined;
   localStorage.removeItem(STORAGE_KEYS.token);
-  localStorage.removeItem(STORAGE_KEYS.user);
-  localStorage.setItem(STORAGE_KEYS.authVersion, AUTH_SCHEMA_VERSION);
+  useAuthStore.setState({ token: null, user: null, isAuthenticated: false });
+  useWorkspaceStore.getState().reset();
+  queryClient.clear();
 }
 
-function storeUser(user: AuthUser): void {
-  localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+async function bootstrapSession(token: string, preferredId: number | null, version: number, interactive: boolean) {
+  // Both endpoints accept an unscoped token. Validate the profile first so a
+  // locked account fails before fetching workspace data.
+  const user = await getUserInfo(token, interactive);
+  const workspaces = await getAllWorkspaces(token, interactive);
+  if (version !== sessionVersion) throw new Error("Session changed during authentication");
+
+  localStorage.setItem(STORAGE_KEYS.token, token);
+  queryClient.setQueryData(queryKeys.workspaces, workspaces);
+  useWorkspaceStore.getState().applyWorkspaces(workspaces, preferredId);
+  useAuthStore.setState({ token, user, isAuthenticated: true });
 }
 
-// Runs once at module load, before the store reads the saved session.
-migrateAuthSchema();
+async function login(credentials: LoginRequest): Promise<void> {
+  clearSession();
+  const version = sessionVersion;
+  const { token, workspaceId } = await apiLogin(credentials);
+  if (!token || version !== sessionVersion) throw new Error("Session could not be established");
+  await bootstrapSession(token, workspaceId, version, true);
+}
 
-export const useAuthStore = create<AuthState>((set, get) => {
-  let sessionVersion = 0;
-  let restoring: Promise<void> | undefined;
+function restoreSession(): Promise<void> {
+  const { token, isAuthenticated } = useAuthStore.getState();
+  if (!isNonEmptyString(token) || isAuthenticated) return Promise.resolve();
+  if (restoring) return restoring;
 
-  function clearSession(): void {
-    sessionVersion++;
-    restoring = undefined;
-    localStorage.removeItem(STORAGE_KEYS.token);
-    localStorage.removeItem(STORAGE_KEYS.user);
-    set({ token: null, user: null, isAuthenticated: false });
-    useWorkspaceStore.getState().reset();
-    queryClient.clear();
-  }
-
-  async function bootstrapSession(token: string, preferredId: number | null, version: number, interactive: boolean) {
-    // Both endpoints accept an unscoped token. Validate the profile first so a
-    // locked account fails before fetching workspace data.
-    const user = await getUserInfo(token, interactive);
-    const workspaces = await getAllWorkspaces(token, interactive);
-    if (version !== sessionVersion) throw new Error("Session changed during authentication");
-
-    localStorage.setItem(STORAGE_KEYS.token, token);
-    storeUser(user);
-    queryClient.setQueryData(queryKeys.workspaces, workspaces);
-    useWorkspaceStore.getState().applyWorkspaces(workspaces, preferredId);
-    set({ token, user, isAuthenticated: true });
-  }
-
-  async function authenticate(credentials: LoginRequest): Promise<void> {
-    clearSession();
-    const version = sessionVersion;
-    const { token, workspaceId } = await apiLogin(credentials);
-    if (!token || version !== sessionVersion) throw new Error("Session could not be established");
-    await bootstrapSession(token, workspaceId, version, true);
-  }
-
-  return {
-    token: localStorage.getItem(STORAGE_KEYS.token),
-    user: null,
-    isAuthenticated: false,
-
-    login: (username, password) => authenticate({ username, password }),
-    loginSso: authenticate,
-    clearSession,
-
-    restoreSession: () => {
-      const { token, isAuthenticated } = get();
-      if (!isNonEmptyString(token) || isAuthenticated) return Promise.resolve();
-      if (restoring) return restoring;
-
-      const version = sessionVersion;
-      const request = bootstrapSession(token, useWorkspaceStore.getState().currentId, version, false)
-        .catch((error: unknown) => {
-          if (version === sessionVersion && error instanceof Error && "code" in error && error.code === 10031) {
-            clearSession();
-          }
-          throw error;
-        })
-        .finally(() => {
-          if (restoring === request) restoring = undefined;
-        });
-      restoring = request;
-      return request;
-    },
-
-    loadUserInfo: async () => {
-      const version = sessionVersion;
-      const workspaceId = useWorkspaceStore.getState().currentId;
-      const user = await getUserInfo();
-      if (version !== sessionVersion || workspaceId !== useWorkspaceStore.getState().currentId) return;
-      storeUser(user);
-      set({ user });
-    },
-
-    logout: async () => {
-      const token = get().token;
-      try {
-        if (!isNonEmptyString(token)) return undefined;
-        const { redirectUrl } = await apiLogout(token);
-        return isNonEmptyString(redirectUrl) ? redirectUrl : undefined;
-      } finally {
+  const version = sessionVersion;
+  const request = bootstrapSession(token, useWorkspaceStore.getState().currentId, version, false)
+    .catch((error: unknown) => {
+      if (version === sessionVersion && error instanceof Error && "code" in error && error.code === 10031) {
         clearSession();
       }
-    },
+      throw error;
+    })
+    .finally(() => {
+      if (restoring === request) restoring = undefined;
+    });
+  restoring = request;
+  return request;
+}
 
-    checkToken: () => isNonEmptyString(get().token),
-  };
-});
+async function loadUserInfo(): Promise<void> {
+  const version = sessionVersion;
+  const workspaceId = useWorkspaceStore.getState().currentId;
+  const user = await getUserInfo();
+  if (version !== sessionVersion || workspaceId !== useWorkspaceStore.getState().currentId) return;
+  useAuthStore.setState({ user });
+}
+
+async function logout(): Promise<string | undefined> {
+  const token = useAuthStore.getState().token;
+  try {
+    if (!isNonEmptyString(token)) return undefined;
+    const { redirectUrl } = await apiLogout(token);
+    return isNonEmptyString(redirectUrl) ? redirectUrl : undefined;
+  } finally {
+    clearSession();
+  }
+}
 
 /**
  * Effective Permissions for the current user, scoped to the active workspace.

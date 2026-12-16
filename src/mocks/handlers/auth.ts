@@ -1,9 +1,9 @@
 import { faker } from "@faker-js/faker";
 import { delay, http } from "msw";
 
-import type { LoginRequest } from "@/api/auth";
 import { mockWorkspaces } from "@/mocks/data/workspace";
 import { fail, ok } from "@/mocks/lib/response";
+import type { LoginRequest } from "@/types/auth";
 import type { UserRoles } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
@@ -11,8 +11,6 @@ import { isNonEmptyString } from "@/utils/isNonEmptyString";
 // remember the last username that logged in so /user/info can mirror it.
 let lastLoggedInUsername = "admin";
 
-// Aligned target shape for UserRoles (backend /user/info is currently a stub;
-// this is what it's expected to return once implemented — see design doc).
 const MOCK_USER_ROLES: Record<string, UserRoles> = {
   admin: { global: "SUPER_ADMIN", workspaces: {} },
   user: { workspaces: { 1: "VIEWER", 2: "DEVELOPER" } },
@@ -59,7 +57,6 @@ export const authHandlers = [
     return ok({
       name: lastLoggedInUsername,
       roles,
-      status: "NORMAL",
       avatar: "",
     });
   }),

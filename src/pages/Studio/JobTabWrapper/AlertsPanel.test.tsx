@@ -18,7 +18,9 @@ it("loads the alerts and saves only alert bindings after a removal", async () =>
     alerts: [{ alertId: 1, statuses: ["SUCCESS"] }],
   });
   const saveJobFlow = vi.fn().mockResolvedValue(undefined);
-  useAuthStore.setState({ user: { username: "editor", roles: { global: "DEVELOPER" } } });
+  useAuthStore.setState({
+    user: { username: "editor", roles: { global: "DEVELOPER" }, avatar: null },
+  });
   useJobStore.setState({ loadJobFlow, saveJobFlow });
 
   render(<AlertsPanel nodeId="5" />);

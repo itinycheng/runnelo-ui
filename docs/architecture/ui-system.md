@@ -5,7 +5,13 @@ This page records Runnelo's UI direction and shared visual sources of truth.
 Keep cross-screen rules here. A single screen's behavior stays short and moves
 to the code or git history once the section reads like a changelog.
 
-## Workspace selection
+## Sign-in and workspace selection
+
+Runnelo saves the session token and active workspace ID in
+`runnelo.auth.token` and `runnelo.workspaceId`. Sign-in and session
+restoration fetch the user profile from the server and keep it in memory.
+If only the previous unprefixed keys or the legacy UI's keys are present,
+Runnelo prompts for sign-in.
 
 After login, the app restores the server-selected workspace if the account
 still has access. The header picker saves the active workspace ID in browser

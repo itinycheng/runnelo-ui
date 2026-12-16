@@ -21,7 +21,6 @@ function expireSession(config?: AxiosRequestConfig): boolean {
   const requestToken = getHeader(config?.headers, "X-Token");
   if (!isNonEmptyString(requestToken) || requestToken !== localStorage.getItem(STORAGE_KEYS.token)) return false;
   localStorage.removeItem(STORAGE_KEYS.token);
-  localStorage.removeItem(STORAGE_KEYS.user);
   localStorage.removeItem(STORAGE_KEYS.workspaceId);
   window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
   return true;

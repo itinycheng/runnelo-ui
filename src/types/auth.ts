@@ -1,4 +1,3 @@
-import type { UserStatus } from "@/constants/enums";
 import type { UserRoles } from "@/types/entities";
 
 /**
@@ -10,20 +9,26 @@ import type { UserRoles } from "@/types/entities";
 export interface AuthUser {
   username: string;
   roles: UserRoles;
-  status?: UserStatus | undefined;
-  avatar?: string | undefined;
+  avatar: string | null;
 }
+
+export type LoginRequest = {
+  username?: string;
+  password?: string;
+  ticket?: string;
+  code?: string;
+  state?: string;
+  workspaceId?: number;
+} & ({ username: string; password: string } | { ticket: string } | { code: string });
 
 export interface AuthState {
   token: string | null;
   user: AuthUser | null;
   isAuthenticated: boolean;
-  login: (username: string, password: string) => Promise<void>;
-  loginSso: (credentials: { ticket?: string; code?: string; state?: string }) => Promise<void>;
+  login: (credentials: LoginRequest) => Promise<void>;
   restoreSession: () => Promise<void>;
   clearSession: () => void;
   /** Refresh the profile for the active session. */
   loadUserInfo: () => Promise<void>;
   logout: () => Promise<string | undefined>;
-  checkToken: () => boolean;
 }

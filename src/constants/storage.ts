@@ -5,18 +5,14 @@
  */
 export const STORAGE_KEYS = {
   /** Session token sent through the legacy X-Token header. */
-  token: "token",
-  /** Serialized current user. */
-  user: "user",
+  token: "runnelo.auth.token",
   /** Active workspace id sent as X-Workspace-Id on workspace-scoped requests. */
-  workspaceId: "workspaceId",
+  workspaceId: "runnelo.workspaceId",
   /** Active UI language (en | zh). */
-  lang: "lang",
+  lang: "runnelo.lang",
   theme: "runnelo.theme",
   /** Recent query-console statements. */
   queryHistory: "runnelo.query.history",
-  /** Schema version of the persisted auth (token+user). Bump to invalidate stale sessions. */
-  authVersion: "runnelo.auth.version",
   /** Internal route restored after an external SSO round trip. */
   authReturnTo: "runnelo.auth.returnTo",
   /** Soft-deleted seeded definitions in the local MSW preview. */

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { queryKeys } from "@/api/queryKeys";
+import { queryClient } from "@/app/queryClient";
 import { STORAGE_KEYS } from "@/constants/storage";
 
 import { useJobStore } from "./jobStore";
@@ -7,6 +9,7 @@ import { useWorkspaceStore } from "./workspaceStore";
 
 describe("workspaceStore", () => {
   beforeEach(() => {
+    queryClient.clear();
     localStorage.clear();
     useWorkspaceStore.setState({ currentId: 1, workspaces: [], loading: false, loaded: false });
     useJobStore.setState({
@@ -25,5 +28,21 @@ describe("workspaceStore", () => {
     expect(useJobStore.getState().treeData).toEqual([]);
     expect(useJobStore.getState().openTabs).toEqual([]);
     expect(useJobStore.getState().activeTabKey).toBeNull();
+  });
+
+  it("evicts departed workspace data without removing fresh data when switching back", async () => {
+    const firstWorkspace = queryKeys.dashboard(1);
+    const secondWorkspace = queryKeys.dashboard(2);
+    const { setCurrent } = useWorkspaceStore.getState();
+    queryClient.setQueryData(firstWorkspace, "old data");
+    queryClient.setQueryData(secondWorkspace, "other workspace data");
+
+    setCurrent(2);
+    setCurrent(1);
+    queryClient.setQueryData(firstWorkspace, "fresh data");
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    expect(queryClient.getQueryData(secondWorkspace)).toBeUndefined();
+    expect(queryClient.getQueryData(firstWorkspace)).toBe("fresh data");
   });
 });

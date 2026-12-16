@@ -89,6 +89,8 @@ describe("http interceptor envelope handling", () => {
   it("expires the active session on a backend 401 envelope", async () => {
     localStorage.setItem(STORAGE_KEYS.token, "token-1");
     localStorage.setItem(STORAGE_KEYS.workspaceId, "7");
+    localStorage.setItem("platform_token", "legacy-token");
+    localStorage.setItem("platform_workspace_id", "5");
     const expired = vi.fn();
     window.addEventListener(AUTH_EXPIRED_EVENT, expired, { once: true });
 
@@ -98,6 +100,8 @@ describe("http interceptor envelope handling", () => {
       expect(expired).toHaveBeenCalledOnce();
       expect(localStorage.getItem(STORAGE_KEYS.token)).toBeNull();
       expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBeNull();
+      expect(localStorage.getItem("platform_token")).toBe("legacy-token");
+      expect(localStorage.getItem("platform_workspace_id")).toBe("5");
       expect(reportAppError).toHaveBeenCalledOnce();
     } finally {
       window.removeEventListener(AUTH_EXPIRED_EVENT, expired);
@@ -114,8 +118,17 @@ describe("http interceptor envelope handling", () => {
     expect(reportAppError).not.toHaveBeenCalled();
   });
   it("uses the legacy backend authentication and workspace headers", async () => {
-    localStorage.setItem(STORAGE_KEYS.token, "token-1");
-    localStorage.setItem(STORAGE_KEYS.workspaceId, "7");
+    localStorage.setItem("runnelo.auth.token", "token-1");
+    localStorage.setItem("runnelo.workspaceId", "7");
     await expect(http.get("/headers")).resolves.toEqual({ token: "token-1", workspace: "7" });
+  });
+
+  it("ignores session keys outside the Runnelo namespace when sending requests", async () => {
+    localStorage.setItem("token", "unprefixed-token");
+    localStorage.setItem("workspaceId", "3");
+    localStorage.setItem("platform_token", "legacy-token");
+    localStorage.setItem("platform_workspace_id", "5");
+
+    await expect(http.get("/headers")).resolves.toEqual({ token: null, workspace: null });
   });
 });

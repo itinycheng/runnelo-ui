@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { getLoginConfig } from "@/api/auth";
+import { getLoginConfig, type LoginConfig } from "@/api/auth";
 import BrandLogo from "@/components/BrandLogo";
 import { EnvironmentHeader, EnvironmentWatermark } from "@/components/EnvironmentIdentity";
 import { LOGIN_PATH } from "@/router/paths";
@@ -21,23 +21,12 @@ interface LoginFormValues {
   password: string;
 }
 
-type LoginConfig = Awaited<ReturnType<typeof getLoginConfig>>;
-
 /** LOCAL (password) login form with demo-credential prefill + hint. */
-function LocalLoginForm({
-  form,
-  onFinish,
-  loading,
-}: {
-  form: ReturnType<typeof Form.useForm<LoginFormValues>>[0];
-  onFinish: (values: LoginFormValues) => void;
-  loading: boolean;
-}) {
+function LocalLoginForm({ onFinish, loading }: { onFinish: (values: LoginFormValues) => void; loading: boolean }) {
   const { t } = useTranslation();
   const [passwordVisible, setPasswordVisible] = useState(false);
   return (
     <Form<LoginFormValues>
-      form={form}
       onFinish={onFinish}
       autoComplete="off"
       layout="vertical"
@@ -101,14 +90,12 @@ function SsoLoginPanel({ ssoLoginUrl, onRedirect }: { ssoLoginUrl: string; onRed
 }
 
 function useLoginBootstrap() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [callback] = useState(() => readSsoCallback(window.location.search));
   const [ssoDone, setSsoDone] = useState(callback == null);
-  // Undefined while loading, null after a failed request.
   const [loginConfig, setLoginConfig] = useState<LoginConfig | null>();
-  const navigate = useNavigate();
-  const location = useLocation();
   const login = useAuthStore((state) => state.login);
-  const loginSso = useAuthStore((state) => state.loginSso);
   const callbackStarted = useRef(false);
   const ssoFailed = new URLSearchParams(location.search).get("ssoFailed") === "1";
   const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
@@ -117,8 +104,8 @@ function useLoginBootstrap() {
   useEffect(() => {
     if (!callback || callbackStarted.current) return;
     callbackStarted.current = true;
-    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
-    void loginSso(callback)
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+    void login(callback)
       .then(() => {
         void navigate(consumeReturnTo(), { replace: true });
       })
@@ -126,7 +113,7 @@ function useLoginBootstrap() {
       .finally(() => {
         setSsoDone(true);
       });
-  }, [callback, loginSso, navigate]);
+  }, [callback, login, navigate]);
 
   useEffect(() => {
     if (!ssoDone || loginConfig !== undefined) return;
@@ -153,7 +140,6 @@ function useLoginBootstrap() {
 }
 
 export default function Login() {
-  const [form] = Form.useForm<LoginFormValues>();
   const { message } = AntApp.useApp();
   const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
@@ -162,12 +148,11 @@ export default function Login() {
   const handleSubmit = async (values: LoginFormValues) => {
     setSubmitting(true);
     try {
-      await login(values.username, values.password);
-      message.success(t("login.loginSuccess"));
+      await login({ username: values.username, password: values.password });
+      void message.success(t("login.loginSuccess"));
       await navigate(returnTo, { replace: true });
     } catch (error: unknown) {
       void message.error(localLoginErrorMessage(error, t("login.loginFailed")));
-      form.setFieldsValue({ password: "" });
     } finally {
       setSubmitting(false);
     }
@@ -187,7 +172,7 @@ export default function Login() {
             <Spin data-testid="login-config-loading" />
           </Flex>
         ) : loginConfig?.authType === "LOCAL" ? (
-          <LocalLoginForm form={form} onFinish={handleSubmit} loading={submitting} />
+          <LocalLoginForm onFinish={handleSubmit} loading={submitting} />
         ) : isNonEmptyString(loginConfig?.ssoLoginUrl) ? (
           <SsoLoginPanel
             ssoLoginUrl={addReauthentication(loginConfig.ssoLoginUrl, loginConfig.authType, ssoFailed)}

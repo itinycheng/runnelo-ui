@@ -1,35 +1,20 @@
-import type { AxiosRequestConfig } from "axios";
-
-import type { UserStatus } from "@/constants/enums";
-import type { AuthUser } from "@/types/auth";
+import { AUTH_TYPES, type AuthType } from "@/constants/enums";
+import type { AuthUser, LoginRequest } from "@/types/auth";
 import type { UserRoles } from "@/types/entities";
 import { http } from "@/utils/request";
-
-export const AUTH_TYPES = ["LOCAL", "OIDC", "CAS"] as const;
-export type AuthType = (typeof AUTH_TYPES)[number];
-
-export interface LoginRequest {
-  username?: string;
-  password?: string;
-  ticket?: string;
-  code?: string;
-  state?: string;
-  workspaceId?: number;
-}
 
 export interface LoginConfig {
   authType: AuthType;
   ssoLoginUrl: string;
 }
 
-export interface LoginResponse {
+export interface LoginResult {
   token: string;
   workspaceId: number | null;
 }
 
-const loginRequestConfig = { sessionToken: null, suppressErrorToast: true } satisfies AxiosRequestConfig;
-export function login(data: LoginRequest): Promise<LoginResponse> {
-  return http.post<LoginResponse>("/login", data, loginRequestConfig);
+export function login(data: LoginRequest): Promise<LoginResult> {
+  return http.post<LoginResult>("/login", data, { sessionToken: null, suppressErrorToast: true });
 }
 
 export function logout(token: string): Promise<{ redirectUrl?: string }> {
@@ -45,21 +30,17 @@ export async function getLoginConfig(): Promise<LoginConfig> {
   return { ...config, authType: authType as AuthType };
 }
 
-/** Backend shape for GET /user/info; `name` is mapped to `username` for AuthUser. */
-interface UserInfoResponse {
+interface UserInfo {
   name: string;
-  /** Global and per-workspace roles from the backend. */
   roles?: UserRoles;
-  status?: UserStatus;
-  avatar?: string;
+  avatar?: string | null;
 }
 
-/** GET /user/info. An explicit token allows validation before publishing the session. */
-export function getUserInfo(token?: string, suppressErrorToast = false): Promise<AuthUser> {
-  return http.get<UserInfoResponse>("/user/info", { sessionToken: token, suppressErrorToast }).then((u) => ({
-    username: u.name,
-    roles: u.roles ?? {},
-    status: u.status,
-    avatar: u.avatar,
-  }));
+export async function getUserInfo(token?: string, suppressErrorToast = false): Promise<AuthUser> {
+  const user = await http.get<UserInfo>("/user/info", { sessionToken: token, suppressErrorToast });
+  return {
+    username: user.name,
+    roles: user.roles ?? {},
+    avatar: user.avatar ?? null,
+  };
 }

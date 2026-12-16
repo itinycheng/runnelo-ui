@@ -3,9 +3,10 @@
  * reauthentication URLs, and persist the internal return path. `safeReturnTo`
  * also guards the route restored after LOCAL login.
  */
-import type { LoginRequest } from "@/api/auth";
+import type { AuthType } from "@/constants/enums";
 import { STORAGE_KEYS } from "@/constants/storage";
 import { DASHBOARD_PATH } from "@/router/paths";
+import type { LoginRequest } from "@/types/auth";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 export function readSsoCallback(search: string): LoginRequest | null {
@@ -43,7 +44,7 @@ export function consumeReturnTo(): string {
   return returnTo;
 }
 
-export function addReauthentication(url: string, authType: string, failed: boolean): string {
+export function addReauthentication(url: string, authType: AuthType, failed: boolean): string {
   if (!failed) return url;
   const parsed = new URL(url, window.location.origin);
   if (authType === "OIDC") parsed.searchParams.set("prompt", "login");

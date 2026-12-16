@@ -29,7 +29,11 @@ describe("UserAvatar", () => {
     vi.clearAllMocks();
     vi.mocked(useAuthStore).mockImplementation((selector) =>
       selector({
-        user: { username: "admin", roles: { global: "SUPER_ADMIN", workspaces: {} } },
+        user: {
+          username: "admin",
+          roles: { global: "SUPER_ADMIN", workspaces: {} },
+          avatar: null,
+        },
         logout: vi.fn(),
       } as never),
     );
