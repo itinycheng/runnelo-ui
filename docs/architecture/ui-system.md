@@ -45,10 +45,11 @@ The Header offers Dashboard, Studio, Runs, and Admin based on the user's
 permissions. The mobile navigation uses the same menu. Query and Audit Log
 are available through their permission-guarded direct routes.
 
-In Runs, the page title and status groups align to the left. The start
-time, name, and type filters share the right side with refresh and
-column settings. On narrow screens, the right-hand controls wrap and
-keep their right alignment, and the table columns scroll together.
+The Runs list uses the shared content inset within a continuous surface below
+the Header. Status groups align to the left. The start time, name, and type
+filters share the right side with refresh and column settings. On narrow
+screens, the right-hand controls wrap and keep their right alignment, and the
+table columns scroll together.
 Each row shows its exact execution status.
 
 Opening Admin lands on Overview, which shows counts, a Worker preview, and
@@ -57,7 +58,7 @@ In ProLayout's sidebar, Overview sits above the permission-aware groups.
 The sidebar shares the Header's layout surface
 and can collapse to icons. The content uses the container surface. On narrow
 screens the shared navigation drawer links to Admin from the other sections
-and lists Overview and the flat Admin groups inside Admin.
+and lists Overview and the Admin groups inside Admin.
 
 Data Sources shows the selected type and its paginated total above the table.
 The type filter sits beside the table when the content area can fit both and
@@ -229,7 +230,10 @@ which sit below these panels.
 ## Spacing and global rules
 
 `src/constants/layout.ts` owns `PAGE_PADDING` and `SECTION_GAP`. MainLayout
-applies page spacing; Studio and Query manage their full-bleed workspaces.
+gives each route a continuous surface below the Header and applies the shared
+inset to the pages it scrolls. Dashboard and the workbenches use the layout
+surface. Other pages use the container surface. Studio and Query manage their
+own spacing and scrolling.
 `src/global.css` holds shared typography, table, focus, motion, and scrollbar
 rules. Text weights stay on three steps: 400 for body copy and options, 500
 for interactive emphasis, and 600 for headings, table headers, and metric

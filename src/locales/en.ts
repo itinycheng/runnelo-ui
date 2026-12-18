@@ -77,12 +77,6 @@ const en = {
     auditLogs: "Audit Log",
   },
 
-  adminNavigation: {
-    access: "Workspace and access",
-    resources: "Data and resources",
-    operations: "Operations and system",
-  },
-
   adminOverview: {
     title: "Overview",
     pageTitle: "Admin Overview",

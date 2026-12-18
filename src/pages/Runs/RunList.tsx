@@ -13,7 +13,6 @@ import { queryKeys } from "@/api/queryKeys";
 import { getFlowRuns } from "@/api/run";
 import PageLoadError from "@/components/PageLoadError";
 import { EXECUTION_STATUSES, JOB_FLOW_TYPES, JOB_TYPES, type JobFlowType, type JobType } from "@/constants/enums";
-import { SECTION_GAP } from "@/constants/layout";
 import { RUNS_PATH, workspacePath } from "@/router/paths";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { FlowRun, FlowRunListParams } from "@/types/run";
@@ -73,7 +72,7 @@ const runStatusOptions = [
   ["killed", "enums.ExecutionStatus.KILLED"],
 ] as const;
 
-function RunListHeading({
+function RunStatusFilter({
   selected,
   onChange,
 }: {
@@ -82,25 +81,22 @@ function RunListHeading({
 }) {
   const { t } = useTranslation();
   return (
-    <>
-      <h1 className="app-page-title">{t("runs.title")}</h1>
-      <Flex wrap gap={4} role="group" aria-label={t("common.status")} className="runs-status-filter">
-        {runStatusOptions.map(([value, label]) => (
-          <Button
-            key={value}
-            size="small"
-            color={selected === value ? "primary" : "default"}
-            variant={selected === value ? "filled" : "text"}
-            aria-pressed={selected === value}
-            onClick={() => {
-              onChange(value);
-            }}
-          >
-            {t(label)}
-          </Button>
-        ))}
-      </Flex>
-    </>
+    <Flex wrap gap="var(--ant-padding-xxs)" role="group" aria-label={t("common.status")}>
+      {runStatusOptions.map(([value, label]) => (
+        <Button
+          key={value}
+          size="small"
+          color={selected === value ? "primary" : "default"}
+          variant={selected === value ? "filled" : "text"}
+          aria-pressed={selected === value}
+          onClick={() => {
+            onChange(value);
+          }}
+        >
+          {t(label)}
+        </Button>
+      ))}
+    </Flex>
   );
 }
 
@@ -122,7 +118,7 @@ function RunsRefreshError({ query }: { query: RunsQuery }) {
           {t("common.retry")}
         </Button>
       }
-      style={{ marginBottom: SECTION_GAP }}
+      className="runs-refresh-error"
       data-testid="runs-refresh-error"
     />
   );
@@ -287,27 +283,31 @@ export default function RunList({ active = true }: { active?: boolean }) {
 
   return (
     <div className="runs-list" data-testid="run-list">
+      <h1 className="app-sr-only">{t("runs.title")}</h1>
       <RunsRefreshError query={runs.query} />
       <ProTable<FlowRun>
-        headerTitle={
-          <RunListHeading
-            selected={runs.statusGroup}
-            onChange={(choice) => {
-              runs.setParams((current) => ({
-                ...current,
-                page: 1,
-                ...getRunStatusFilter(choice === "all" ? undefined : choice),
-              }));
-            }}
-          />
-        }
         rowKey="id"
+        cardProps={false}
         columns={columns}
         dataSource={runs.query.data?.data ?? []}
         loading={runs.query.isFetching && !isInitialLoadFailed(runs.query)}
         {...runsTableLocale(runs.query, t)}
         search={{ filterType: "light" }}
-        toolbar={{ className: "runs-list-toolbar" }}
+        toolbar={{
+          className: "runs-list-toolbar",
+          search: (
+            <RunStatusFilter
+              selected={runs.statusGroup}
+              onChange={(choice) => {
+                runs.setParams((current) => ({
+                  ...current,
+                  page: 1,
+                  ...getRunStatusFilter(choice === "all" ? undefined : choice),
+                }));
+              }}
+            />
+          ),
+        }}
         options={runTableOptions(t)}
         columnsState={{
           persistenceKey: "runnelo-runs-columns-v1",

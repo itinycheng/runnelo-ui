@@ -77,12 +77,6 @@ const zh = {
     auditLogs: "审计日志",
   },
 
-  adminNavigation: {
-    access: "工作区与访问",
-    resources: "资源与连接",
-    operations: "运行与系统",
-  },
-
   adminOverview: {
     title: "概览",
     pageTitle: "管理概览",

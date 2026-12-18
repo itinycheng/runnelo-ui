@@ -146,7 +146,7 @@ function QueryWorkspace({
   const canExport = !(result?.success !== true) && result.rows.length > 0;
 
   return (
-    <Flex vertical className="query-workspace" style={{ padding: PAGE_PADDING, gap: SECTION_GAP }}>
+    <Flex vertical gap={SECTION_GAP} className="query-workspace" style={{ padding: PAGE_PADDING }}>
       <h1 className="app-sr-only">{t("menu.query")}</h1>
       <Card size="small" variant="borderless" className="query-workspace__editor">
         <Toolbar

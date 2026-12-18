@@ -52,6 +52,7 @@ type TFunc = (key: string) => string;
 type LayoutRoute = NonNullable<ProLayoutProps["route"]>;
 type LayoutRouteItem = NonNullable<LayoutRoute["children"]>[number];
 const adminGroups = ["access", "resources", "operations"] as const;
+const ADMIN_MENU_GROUP_PREFIX = `${ADMIN_PATH}/menu-group/`;
 
 const headerActionTheme: ThemeConfig = {
   components: { Button: { onlyIconSize: 16 } },
@@ -124,8 +125,9 @@ function buildLayoutRoutes(t: TFunc): LayoutRoute {
         children: [
           ...adminRoutes.filter(({ group }) => group === null).map((route) => buildAdminMenuItem(route, t)),
           ...adminGroups.map((group) => ({
-            path: `${ADMIN_PATH}/menu-group/${group}`,
-            name: t(`adminNavigation.${group}`),
+            path: `${ADMIN_MENU_GROUP_PREFIX}${group}`,
+            // ProLayout filters unnamed groups out of its sidebar data.
+            name: group,
             children: adminRoutes.filter((route) => route.group === group).map((route) => buildAdminMenuItem(route, t)),
           })),
         ],
@@ -242,8 +244,7 @@ export default function MainLayout() {
   const { t } = useTranslation();
   const pathname = workspaceRelativePath(location.pathname).toLowerCase();
   const isAdminPage = pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`);
-  // The workbench surfaces manage padding and scrolling inside their own regions.
-  const isFullBleed = [STUDIO_PATH, QUERY_PATH].some((path) => pathname.startsWith(path));
+  const isWorkbench = [STUDIO_PATH, QUERY_PATH].some((path) => pathname.startsWith(path));
   const isDashboard = pathname === DASHBOARD_PATH || pathname === ROOT_PATH;
   const title = t("app.title", { appName: APP.name });
 
@@ -276,6 +277,7 @@ export default function MainLayout() {
         siderWidth={SIDEBAR_WIDTH}
         menu={SIDER_MENU_CONFIG}
         postMenuData={(items = []) => getSiderMenuData(items, isAdminPage)}
+        subMenuItemRender={(item, dom) => (item.path?.startsWith(ADMIN_MENU_GROUP_PREFIX) === true ? null : dom)}
         menuItemRender={(item, dom, { isMobile }) =>
           isNonEmptyString(item.path) ? (
             <Link
@@ -301,13 +303,12 @@ export default function MainLayout() {
       >
         <div
           id="page-container-wrapper"
+          data-content-surface={isDashboard || isWorkbench ? "layout" : "container"}
           style={{
             flex: 1,
             minHeight: 0,
-            // Full-bleed pages own their scroll; every other page shares one
-            // uniform margin + a single scroll container.
-            overflow: isFullBleed ? "hidden" : "auto",
-            padding: isFullBleed ? 0 : PAGE_PADDING,
+            overflow: isWorkbench ? "hidden" : "auto",
+            padding: isWorkbench ? 0 : PAGE_PADDING,
           }}
         >
           <Outlet key={currentWorkspaceId ?? "no-workspace"} />
