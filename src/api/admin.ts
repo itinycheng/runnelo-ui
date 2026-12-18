@@ -11,6 +11,7 @@ import type {
   ManagedUser,
   SysConfig,
   Tag,
+  UserRolePatch,
   Worker,
 } from "@/types/admin";
 import type { IPage, PaginatedResponse, PaginationParams } from "@/types/common";
@@ -76,22 +77,30 @@ export function deleteResource(id: number): Promise<boolean> {
 
 // ---- User Management ---- (backend: /user/*)
 
+type LegacyManagedUser = Omit<ManagedUser, "id"> & LegacyTimestampFields & { id: number | string };
+
 export function getUsers(params?: PaginationParams): Promise<PaginatedResponse<ManagedUser>> {
-  return http
-    .get<IPage<ManagedUser & LegacyTimestampFields>>("/user/page", { params: toPageParams(params) })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
+  return http.get<IPage<LegacyManagedUser>>("/user/page", { params: toPageParams(params) }).then((page) =>
+    ipageToPaginated({
+      ...page,
+      records: page.records.map((user) => ({ ...adaptLegacyTimestamps(user), id: String(user.id) })),
+    }),
+  );
 }
 
 export function createUser(data: Omit<ManagedUser, "id" | "createdAt">): Promise<number> {
   return http.post<number>("/user/create", data);
 }
 
-export function updateUser(id: string, data: Partial<Omit<ManagedUser, "id" | "createdAt">>): Promise<number> {
-  const { roles, ...profile } = data;
-  return http.post<number>("/user/update", { ...profile, id }).then(async (updatedId) => {
-    if (roles) await http.post<number>("/user/update/roles", { id, roles });
-    return updatedId;
-  });
+export function updateUser(
+  id: string,
+  profile: Partial<Omit<ManagedUser, "id" | "createdAt" | "roles">>,
+): Promise<number> {
+  return http.post<number>("/user/update", { ...profile, id });
+}
+
+export function updateUserRoles(id: string, roles: UserRolePatch): Promise<number> {
+  return http.post<number>("/user/update/roles", { id, roles });
 }
 
 // ---- Job Parameters ---- (backend: /jobParam/*)

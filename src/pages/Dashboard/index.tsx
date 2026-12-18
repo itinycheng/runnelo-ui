@@ -12,6 +12,7 @@ import { type DashboardStats, getStats, getTrend, type TrendDataPoint } from "@/
 import { queryKeys } from "@/api/queryKeys";
 import type { ExecutionStatus } from "@/constants/enums";
 import { SECTION_GAP } from "@/constants/layout";
+import { RUNS_PATH, workspacePath } from "@/router/paths";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
@@ -98,7 +99,9 @@ function StatCard({ title, scope, value, icon, color, to, trend, trendKey }: Sta
 function TrendChart({ trend }: { trend: TrendDataPoint[] }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const openRuns = (status: ExecutionStatus) => void navigate(`/runs?status=${status}`);
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
+  const openRuns = (status: ExecutionStatus) =>
+    void navigate(workspacePath(workspaceId, `${RUNS_PATH}?status=${status}`));
   return trend.length === 0 ? (
     <Flex align="center" justify="center" className="dashboard-chart">
       <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("dashboard.trendUnavailable")} />
@@ -216,6 +219,7 @@ function useDashboardTrend(workspaceId: number | null, timeRange: TimeRange) {
 
 function DashboardSummary({ stats, history }: { stats: DashboardStats | null; history: TrendDataPoint[] }) {
   const { t } = useTranslation();
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
   const username = useAuthStore((state) => state.user?.username);
   const hour = new Date().getHours();
   const greeting = hour >= 5 && hour < 12 ? "dashboard.goodMorning" : "dashboard.hello";
@@ -240,7 +244,7 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
           value={stats?.totalTasks ?? "-"}
           icon={<CaretRightOutlined />}
           color="var(--ant-color-primary)"
-          to="/runs"
+          to={workspacePath(workspaceId, RUNS_PATH)}
           trend={trend}
           trendKey="total"
         />
@@ -250,7 +254,7 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
           value={stats?.successTasks ?? "-"}
           icon={<CheckOutlined />}
           color={STATUS_TOKEN_COLOR.success}
-          to="/runs?status=SUCCESS"
+          to={workspacePath(workspaceId, `${RUNS_PATH}?status=SUCCESS`)}
           trend={trend}
           trendKey="success"
         />
@@ -260,7 +264,7 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
           value={stats?.failedTasks ?? "-"}
           icon={<WarningFilled />}
           color={STATUS_TOKEN_COLOR.error}
-          to="/runs?status=FAILURE"
+          to={workspacePath(workspaceId, `${RUNS_PATH}?status=FAILURE`)}
           trend={trend}
           trendKey="failed"
         />
@@ -270,7 +274,7 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
           value={stats?.runningTasks ?? "-"}
           icon={<SyncOutlined />}
           color={STATUS_TOKEN_COLOR.info}
-          to="/runs?status=RUNNING"
+          to={workspacePath(workspaceId, `${RUNS_PATH}?status=RUNNING`)}
           trend={trend}
           trendKey="running"
         />

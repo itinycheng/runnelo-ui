@@ -1,37 +1,50 @@
 import { delay, http, type RequestHandler } from "msw";
 
+import type { WorkspaceFields } from "@/api/workspace";
 import { mockWorkspaces, nextWorkspaceId } from "@/mocks/data/workspace";
+import { listMockWorkspaces } from "@/mocks/handlers/auth";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
 import { ok } from "@/mocks/lib/response";
 import type { Workspace } from "@/types/workspace";
 
 export const workspaceHandlers: RequestHandler[] = [
-  http.get("/api/workspace/list", async () => {
+  http.get("/api/workspace/list", async ({ request }) => {
     await delay(150);
-    return ok(mockWorkspaces.filter((w) => w.status === "ENABLE"));
+    return ok(listMockWorkspaces(request));
   }),
 
   http.get("/api/workspace/page", async ({ request }) => {
     await delay(200);
     const { page, size } = parsePageSize(new URL(request.url));
-    return ok(ipage(mockWorkspaces, page, size));
+    return ok(
+      ipage(
+        mockWorkspaces.filter((workspace) => workspace.status !== "DELETED"),
+        page,
+        size,
+      ),
+    );
   }),
 
   http.post("/api/workspace/create", async ({ request }) => {
     await delay(300);
-    const body = (await request.json()) as Omit<Workspace, "id" | "createdAt">;
-    const id = nextWorkspaceId();
-    mockWorkspaces.push({ ...body, id, createdAt: new Date().toISOString() });
-    return ok(id, { status: 201 });
+    const body = (await request.json()) as WorkspaceFields;
+    const workspace: Workspace = {
+      ...body,
+      id: nextWorkspaceId(),
+      type: "SHARED",
+      createdAt: new Date().toISOString(),
+    };
+    mockWorkspaces.push(workspace);
+    return ok(workspace, { status: 201 });
   }),
 
   http.post("/api/workspace/update", async ({ request }) => {
     await delay(200);
-    const body = (await request.json()) as Partial<Workspace> & { id: number };
+    const body = (await request.json()) as Partial<WorkspaceFields> & { id: number };
     const ws = mockWorkspaces.find((w) => w.id === body.id);
     if (!ws) return ok(0);
     Object.assign(ws, body);
-    return ok(1);
+    return ok(ws);
   }),
 
   http.get("/api/workspace/delete/:id", async ({ params }) => {

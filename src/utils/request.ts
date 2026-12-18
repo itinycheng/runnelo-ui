@@ -10,6 +10,7 @@ import { reportAppError } from "@/app/errorFeedback";
 import { API } from "@/config";
 import { STORAGE_KEYS } from "@/constants/storage";
 import i18n from "@/i18n";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
 import { isRecord } from "./isRecord";
@@ -32,6 +33,8 @@ declare module "axios" {
     suppressErrorToast?: boolean | undefined;
     /** Explicit unscoped session token, or null for a public request. */
     sessionToken?: string | null | undefined;
+    /** Bootstrap and other session endpoints never send a workspace header. */
+    unscoped?: boolean;
   }
 }
 
@@ -47,15 +50,16 @@ request.interceptors.request.use(
     if (isNonEmptyString(token)) {
       config.headers["X-Token"] = token;
     }
-    const workspaceId = config.sessionToken === undefined ? localStorage.getItem(STORAGE_KEYS.workspaceId) : null;
-    if (isNonEmptyString(workspaceId)) {
-      config.headers["X-Workspace-Id"] = workspaceId;
+    const { currentId, scopeSignal } = useWorkspaceStore.getState();
+    if (isNonEmptyString(token) && config.sessionToken === undefined && config.unscoped !== true && currentId != null) {
+      config.headers["X-Workspace-Id"] = String(currentId);
+      config.signal =
+        config.signal instanceof AbortSignal ? AbortSignal.any([config.signal, scopeSignal]) : scopeSignal;
     }
     return config;
   },
-  (error: AxiosError) => {
-    return Promise.reject(error);
-  },
+  undefined,
+  { synchronous: true },
 );
 
 /** i18n key for each non-401 HTTP status with a dedicated message; falls back to "http.requestFailed". */
@@ -155,6 +159,7 @@ request.interceptors.response.use(
     }
   },
   (error: AxiosError) => {
+    if (axios.isCancel(error)) return Promise.reject(error);
     const suppressErrorToast = error.config?.suppressErrorToast;
 
     if (error.response) {

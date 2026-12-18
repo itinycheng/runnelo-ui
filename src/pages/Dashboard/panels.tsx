@@ -11,6 +11,7 @@ import type { ExecutionStatus } from "@/constants/enums";
 import { isFlowType } from "@/pages/Runs/runStatus";
 import { FAILED_EXEC_STATUSES, formatDuration, RUNNING_EXEC_STATUSES } from "@/pages/Runs/runStatus";
 import { RunStatusTag } from "@/pages/Runs/RunStatusTag";
+import { RUNS_PATH, workspacePath } from "@/router/paths";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { FlowRun } from "@/types/run";
 import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
@@ -69,6 +70,7 @@ interface DonutSlice {
 export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
   const total = stats?.totalTasks ?? 0;
   const success = stats?.successTasks ?? 0;
   const failed = stats?.failedTasks ?? 0;
@@ -118,7 +120,8 @@ export function StatusDonut({ stats }: { stats: DashboardStats | null }) {
               stroke="var(--ant-color-bg-container)"
               onClick={(_, index) => {
                 const status = data[index]?.status;
-                if (status !== undefined && status !== "") void navigate(`/runs?status=${status}`);
+                if (status !== undefined && status !== "")
+                  void navigate(workspacePath(workspaceId, `${RUNS_PATH}?status=${status}`));
               }}
             />
             <Tooltip {...chartTooltip} position={{ y: 0 }} />
@@ -234,7 +237,10 @@ export function RunListCard({ status, title, emptyText }: RunListCardProps) {
         body: { height: "100%", display: "flex", flexDirection: "column", paddingBlock: "var(--ant-padding-xs)" },
       }}
     >
-      <CardHeader title={title} onViewAll={() => navigate(status ? `/runs?status=${status}` : "/runs")} />
+      <CardHeader
+        title={title}
+        onViewAll={() => navigate(workspacePath(workspaceId, status ? `${RUNS_PATH}?status=${status}` : RUNS_PATH))}
+      />
       {loading ? (
         <Flex justify="center" style={{ padding: 40 }}>
           <Spin />

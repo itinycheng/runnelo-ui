@@ -7,6 +7,9 @@ export interface Workspace {
   name: string;
   description?: string;
   status: WorkspaceStatus;
+  type?: "PERSONAL" | "SHARED";
+  ownerId?: number | null;
+  config?: { workers?: number[] | null } | null;
   /** The system default workspace — its display name is localized instead of using `name`. */
   isDefault?: boolean;
   createdAt: string;

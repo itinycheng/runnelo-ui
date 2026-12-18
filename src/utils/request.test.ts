@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 import { reportAppError } from "@/app/errorFeedback";
 import { STORAGE_KEYS } from "@/constants/storage";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 import { AUTH_EXPIRED_EVENT, http, unwrapEnvelope } from "./request";
 
@@ -49,6 +50,7 @@ afterAll(() => {
 afterEach(() => {
   vi.mocked(reportAppError).mockClear();
   localStorage.clear();
+  useWorkspaceStore.getState().reset();
   window.history.replaceState(null, "", "/");
 });
 
@@ -117,10 +119,27 @@ describe("http interceptor envelope handling", () => {
     expect(localStorage.getItem(STORAGE_KEYS.token)).toBe("current-token");
     expect(reportAppError).not.toHaveBeenCalled();
   });
-  it("uses the legacy backend authentication and workspace headers", async () => {
-    localStorage.setItem("runnelo.auth.token", "token-1");
-    localStorage.setItem("runnelo.workspaceId", "7");
-    await expect(http.get("/headers")).resolves.toEqual({ token: "token-1", workspace: "7" });
+});
+
+describe("http request scope", () => {
+  it("uses the validated scope even when an old workspace key is present", async () => {
+    localStorage.setItem(STORAGE_KEYS.token, "token-1");
+    localStorage.setItem(STORAGE_KEYS.workspaceId, "7");
+    useWorkspaceStore.getState().setCurrent(2);
+
+    await expect(http.get("/headers")).resolves.toEqual({ token: "token-1", workspace: "2" });
+    await expect(http.get("/headers", { unscoped: true })).resolves.toEqual({ token: "token-1", workspace: null });
+  });
+
+  it("cancels an in-flight scoped request on a workspace change", async () => {
+    localStorage.setItem(STORAGE_KEYS.token, "token-1");
+    useWorkspaceStore.getState().setCurrent(2);
+    const oldRequest = http.get("/headers");
+    useWorkspaceStore.getState().setCurrent(3);
+
+    await expect(oldRequest).rejects.toMatchObject({ code: "ERR_CANCELED" });
+    await expect(http.get("/headers")).resolves.toEqual({ token: "token-1", workspace: "3" });
+    expect(reportAppError).not.toHaveBeenCalled();
   });
 
   it("ignores session keys outside the Runnelo namespace when sending requests", async () => {

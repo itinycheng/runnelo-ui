@@ -1,6 +1,7 @@
 import { faker } from "@faker-js/faker";
 import { delay, http, type RequestHandler } from "msw";
 
+import { mockWorkspaces, nextWorkspaceId } from "@/mocks/data/workspace";
 import { ipage, parsePageSize } from "@/mocks/lib/page";
 import { ok } from "@/mocks/lib/response";
 import type {
@@ -13,6 +14,7 @@ import type {
   SysConfig,
   SysConfigType,
   Tag,
+  UserRolePatch,
   Worker,
 } from "@/types/admin";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
@@ -147,7 +149,18 @@ function generateSysConfigs(count: number): SysConfig[] {
   });
 }
 
-const mockUsers: ManagedUser[] = generateUsers(4);
+const mockUsers: ManagedUser[] = [
+  {
+    id: "3",
+    username: "workspace-member",
+    email: "member@example.test",
+    status: "NORMAL",
+    roles: { workspaces: { 1: "VIEWER", 103: "DEVELOPER" } },
+    createdAt: "2026-01-01T00:00:00Z",
+  },
+  ...generateUsers(4),
+];
+let userSeq = 3;
 const mockParams: CustomParam[] = generateCustomParams(4);
 const mockDataSources: DataSource[] = generateDataSources(6);
 const mockCatalogs: Catalog[] = generateCatalogs(5);
@@ -168,9 +181,21 @@ export const adminHandlers: RequestHandler[] = [
   http.post("/api/user/create", async ({ request }) => {
     await delay(300);
     const body = (await request.json()) as Omit<ManagedUser, "id" | "createdAt">;
-    const user: ManagedUser = { ...body, id: `usr-${faker.string.nanoid(6)}`, createdAt: new Date().toISOString() };
-    mockUsers.push(user);
-    return ok(mockUsers.length, { status: 201 });
+    const id = ++userSeq;
+    const personalId = nextWorkspaceId();
+    const createdAt = new Date().toISOString();
+    mockWorkspaces.push({
+      id: personalId,
+      type: "PERSONAL",
+      ownerId: id,
+      name: "Personal",
+      status: "ENABLE",
+      config: {},
+      createdAt,
+    });
+    const roles = { ...body.roles, workspaces: { ...body.roles.workspaces, [personalId]: "DEVELOPER" as const } };
+    mockUsers.push({ ...body, roles, id: String(id), createdAt });
+    return ok(id, { status: 201 });
   }),
 
   http.post("/api/user/update", async ({ request }) => {
@@ -184,10 +209,17 @@ export const adminHandlers: RequestHandler[] = [
 
   http.post("/api/user/update/roles", async ({ request }) => {
     await delay(100);
-    const body = (await request.json()) as Pick<ManagedUser, "id" | "roles">;
+    const body = (await request.json()) as { id: string; roles: UserRolePatch };
     const user = mockUsers.find((item) => item.id === body.id);
     if (!user) return ok(0);
-    user.roles = body.roles;
+    const workspaces = Object.fromEntries(
+      Object.entries({ ...user.roles.workspaces, ...body.roles.workspaces }).filter((entry) => entry[1] !== null),
+    ) as NonNullable<ManagedUser["roles"]["workspaces"]>;
+    user.roles = {
+      ...user.roles,
+      ...(body.roles.global === undefined ? {} : { global: body.roles.global }),
+      workspaces,
+    };
     return ok(1);
   }),
 

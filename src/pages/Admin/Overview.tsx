@@ -13,6 +13,7 @@ import { queryKeys } from "@/api/queryKeys";
 import { getWorkspaces } from "@/api/workspace";
 import { queryClient } from "@/app/queryClient";
 import { SECTION_GAP } from "@/constants/layout";
+import { workspacePath } from "@/router/paths";
 import { adminPath, adminRoutes } from "@/router/routes";
 import { useAuthPermissions } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -55,9 +56,10 @@ function useAdminCount(segment: CountSegment) {
 function CountCard({ segment, title, icon }: { segment: MetricSegment; title: string; icon: ReactNode }) {
   const { t } = useTranslation();
   const query = useAdminCount(segment);
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
 
   return (
-    <Link className="admin-overview-count" to={adminPath(segment)}>
+    <Link className="admin-overview-count" to={workspacePath(workspaceId, adminPath(segment))}>
       <Card size="small">
         <Flex vertical gap={8}>
           <Flex justify="space-between" align="center">
@@ -92,7 +94,7 @@ function WorkerPanel() {
     <Card
       size="small"
       title={<h2 className="app-section-title">{t("menu.workers")}</h2>}
-      extra={<Link to={adminPath("workers")}>{t("dashboard.viewAll")}</Link>}
+      extra={<Link to={workspacePath(workspaceId, adminPath("workers"))}>{t("dashboard.viewAll")}</Link>}
     >
       {workers.isError && (
         <Alert
@@ -147,8 +149,9 @@ function ConfigurationLink({
 }) {
   const { t, i18n } = useTranslation();
   const query = useAdminCount(segment);
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
   return (
-    <Link to={adminPath(segment)}>
+    <Link to={workspacePath(workspaceId, adminPath(segment))}>
       {icon}
       <span>{title}</span>
       {query.isPending ? (

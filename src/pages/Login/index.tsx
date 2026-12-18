@@ -14,7 +14,14 @@ import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { loginCardStyle, loginPageStyle } from "./Login.styles";
 import LoginBackground from "./LoginBackground";
 import { localLoginErrorMessage } from "./loginError";
-import { addReauthentication, consumeReturnTo, readSsoCallback, rememberReturnTo, safeReturnTo } from "./sso";
+import {
+  addReauthentication,
+  consumeReturnTo,
+  readSsoCallback,
+  rememberReturnTo,
+  safeReturnTo,
+  savedReturnTo,
+} from "./sso";
 
 interface LoginFormValues {
   username: string;
@@ -98,8 +105,10 @@ function useLoginBootstrap() {
   const login = useAuthStore((state) => state.login);
   const callbackStarted = useRef(false);
   const ssoFailed = new URLSearchParams(location.search).get("ssoFailed") === "1";
-  const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
-  const returnTo = safeReturnTo(`${from?.pathname ?? ""}${from?.search ?? ""}`);
+  const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
+  const returnTo = safeReturnTo(
+    from?.pathname != null ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : savedReturnTo(),
+  );
 
   useEffect(() => {
     if (!callback || callbackStarted.current) return;
@@ -107,13 +116,13 @@ function useLoginBootstrap() {
     window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
     void login(callback)
       .then(() => {
-        void navigate(consumeReturnTo(), { replace: true });
+        void navigate(consumeReturnTo(returnTo), { replace: true });
       })
       .catch(() => void navigate(`${LOGIN_PATH}?ssoFailed=1`, { replace: true }))
       .finally(() => {
         setSsoDone(true);
       });
-  }, [callback, login, navigate]);
+  }, [callback, login, navigate, returnTo]);
 
   useEffect(() => {
     if (!ssoDone || loginConfig !== undefined) return;

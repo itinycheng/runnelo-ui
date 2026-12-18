@@ -38,8 +38,12 @@ export function rememberReturnTo(returnTo: string): void {
   sessionStorage.setItem(STORAGE_KEYS.authReturnTo, returnTo);
 }
 
-export function consumeReturnTo(): string {
-  const returnTo = safeReturnTo(sessionStorage.getItem(STORAGE_KEYS.authReturnTo));
+export function savedReturnTo(): string | null {
+  return sessionStorage.getItem(STORAGE_KEYS.authReturnTo);
+}
+
+export function consumeReturnTo(fallback = DASHBOARD_PATH): string {
+  const returnTo = safeReturnTo(savedReturnTo() ?? fallback);
   sessionStorage.removeItem(STORAGE_KEYS.authReturnTo);
   return returnTo;
 }

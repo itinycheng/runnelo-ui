@@ -11,7 +11,7 @@ describe("workspaceStore", () => {
   beforeEach(() => {
     queryClient.clear();
     localStorage.clear();
-    useWorkspaceStore.setState({ currentId: 1, workspaces: [], loading: false, loaded: false });
+    useWorkspaceStore.setState({ currentId: 1, workspaces: [], preferredId: null });
     useJobStore.setState({
       treeData: [{ id: "job:1", name: "job", kind: "task", pid: "legacy:definitions" }],
       selectedNode: { id: "job:1", name: "job", kind: "task", pid: "legacy:definitions" },
@@ -24,7 +24,7 @@ describe("workspaceStore", () => {
     useWorkspaceStore.getState().setCurrent(2);
 
     expect(useWorkspaceStore.getState().currentId).toBe(2);
-    expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBe("2");
+    expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBeNull();
     expect(useJobStore.getState().treeData).toEqual([]);
     expect(useJobStore.getState().openTabs).toEqual([]);
     expect(useJobStore.getState().activeTabKey).toBeNull();

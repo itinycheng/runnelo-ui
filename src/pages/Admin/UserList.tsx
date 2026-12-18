@@ -24,22 +24,26 @@ import type { TFunction } from "i18next";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { createUser, getUsers, updateUser } from "@/api/admin";
+import { createUser, getUsers, updateUser, updateUserRoles } from "@/api/admin";
 import { queryKeys } from "@/api/queryKeys";
-import { getAllWorkspaces } from "@/api/workspace";
 import { queryClient } from "@/app/queryClient";
 import RowActions from "@/components/RowActions";
 import type { Role } from "@/constants/enums";
 import { enumOptions, ROLES } from "@/constants/enums";
+import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { ManagedUser } from "@/types/admin";
 import { enumColor, statusColor } from "@/utils/statusColor";
+
+import { buildWorkspaceRolePatch, buildWorkspaceRoles, type WorkspaceRoleEntry } from "./workspaceRoles";
 
 /** Option for the workspace picker in the per-workspace role editor. */
 interface WsOption {
   label: string;
   value: number;
 }
+
+const workspaceRoleOptions = ROLES.filter((role) => role !== "SUPER_ADMIN");
 
 /** Renders the user's global role (UserRoles.global). */
 function UserRoleTag({ roles }: { roles: ManagedUser["roles"] }) {
@@ -56,7 +60,7 @@ function UserStatusTag({ status }: { status: ManagedUser["status"] }) {
 interface UserActionsCellProps {
   record: ManagedUser;
   onEdit: (record: ManagedUser) => void;
-  onToggleStatus: (record: ManagedUser) => Promise<void>;
+  onToggleStatus?: ((record: ManagedUser) => Promise<void>) | undefined;
 }
 
 function UserActionsCell({ record, onEdit, onToggleStatus }: UserActionsCellProps) {
@@ -73,16 +77,20 @@ function UserActionsCell({ record, onEdit, onToggleStatus }: UserActionsCellProp
             onEdit(record);
           },
         },
-        {
-          key: "toggle",
-          tooltip: isActive ? t("user2.disable") : t("user2.enable"),
-          icon: isActive ? <StopOutlined /> : <CheckCircleOutlined />,
-          danger: isActive,
-          confirm: isActive
-            ? t("user2.disableConfirmDesc", { name: record.username })
-            : t("user2.enableConfirmDesc", { name: record.username }),
-          onClick: () => void onToggleStatus(record),
-        },
+        ...(onToggleStatus
+          ? [
+              {
+                key: "toggle",
+                tooltip: isActive ? t("user2.disable") : t("user2.enable"),
+                icon: isActive ? <StopOutlined /> : <CheckCircleOutlined />,
+                danger: isActive,
+                confirm: isActive
+                  ? t("user2.disableConfirmDesc", { name: record.username })
+                  : t("user2.enableConfirmDesc", { name: record.username }),
+                onClick: () => void onToggleStatus(record),
+              },
+            ]
+          : []),
       ]}
     />
   );
@@ -113,7 +121,7 @@ function WorkspaceRoleRow({ field, wsOptions, t, onRemove }: WorkspaceRoleRowPro
       >
         <Select
           placeholder={t("user2.rolesPlaceholder")}
-          options={enumOptions(ROLES, "Role", t)}
+          options={enumOptions(workspaceRoleOptions, "Role", t)}
           style={{ minWidth: 140 }}
         />
       </Form.Item>
@@ -125,6 +133,7 @@ function WorkspaceRoleRow({ field, wsOptions, t, onRemove }: WorkspaceRoleRowPro
 interface UserFormModalProps {
   open: boolean;
   isEdit: boolean;
+  canEditProfile: boolean;
   form: FormInstance<UserFormValues>;
   confirmLoading: boolean;
   wsOptions: WsOption[];
@@ -132,7 +141,16 @@ interface UserFormModalProps {
   onCancel: () => void;
 }
 
-function UserFormModal({ open, isEdit, form, confirmLoading, wsOptions, onOk, onCancel }: UserFormModalProps) {
+function UserFormModal({
+  open,
+  isEdit,
+  canEditProfile,
+  form,
+  confirmLoading,
+  wsOptions,
+  onOk,
+  onCancel,
+}: UserFormModalProps) {
   const { t } = useTranslation();
   return (
     <Modal
@@ -150,17 +168,17 @@ function UserFormModal({ open, isEdit, form, confirmLoading, wsOptions, onOk, on
           label={t("user2.usernameLabel")}
           rules={[{ required: true, message: t("user2.usernamePlaceholder") }]}
         >
-          <Input placeholder={t("user2.usernamePlaceholder")} data-testid="input-username" />
+          <Input readOnly={!canEditProfile} placeholder={t("user2.usernamePlaceholder")} data-testid="input-username" />
         </Form.Item>
         <Form.Item
           name="email"
           label={t("user2.emailLabel")}
           rules={[
-            { required: true, message: t("user2.emailPlaceholder") },
+            { required: canEditProfile, message: t("user2.emailPlaceholder") },
             { type: "email", message: t("user2.emailInvalid") },
           ]}
         >
-          <Input placeholder={t("user2.emailPlaceholder")} data-testid="input-email" />
+          <Input readOnly={!canEditProfile} placeholder={t("user2.emailPlaceholder")} data-testid="input-email" />
         </Form.Item>
         {!isEdit && (
           <Form.Item
@@ -171,17 +189,15 @@ function UserFormModal({ open, isEdit, form, confirmLoading, wsOptions, onOk, on
             <Input.Password placeholder={t("user2.passwordPlaceholder")} data-testid="input-password" />
           </Form.Item>
         )}
-        <Form.Item
-          name="globalRole"
-          label={t("user2.rolesLabel")}
-          rules={[{ required: true, message: t("user2.rolesPlaceholder") }]}
-        >
-          <Select
-            placeholder={t("user2.rolesPlaceholder")}
-            options={enumOptions(ROLES, "Role", t)}
-            data-testid="select-roles"
-          />
-        </Form.Item>
+        {canEditProfile && (
+          <Form.Item name="globalRole" label={t("user2.rolesLabel")}>
+            <Select
+              placeholder={t("user2.rolesPlaceholder")}
+              options={enumOptions(ROLES, "Role", t)}
+              data-testid="select-roles"
+            />
+          </Form.Item>
+        )}
         <WorkspaceRolesField wsOptions={wsOptions} />
       </Form>
     </Modal>
@@ -199,36 +215,43 @@ type UserFormValues = Omit<ManagedUser, "id" | "createdAt" | "roles" | "status" 
   workspaceRoles?: WorkspaceRoleEntry[];
 };
 
-interface WorkspaceRoleEntry {
-  workspaceId?: number;
-  role?: Role;
-}
-
-/**
- * Rebuilds the full `UserRoles` shape from the form's flat `globalRole` +
- * `workspaceRoles` fields. Pulled out as a pure function so both save paths
- * (create/update) always persist `workspaces` instead of silently dropping it.
- */
-function buildRoles(globalRole: Role | undefined, workspaceRoles: WorkspaceRoleEntry[] | undefined) {
-  const workspaces = Object.fromEntries(
-    (workspaceRoles ?? [])
-      .filter((r): r is Required<WorkspaceRoleEntry> => r.workspaceId != null && !!r.role)
-      .map((r) => [r.workspaceId, r.role]),
-  );
-  return { ...(globalRole === undefined ? {} : { global: globalRole }), workspaces };
-}
-
-/** Loads the workspace options for the per-workspace role Select (numeric ids). */
-function useWorkspaceOptions(): WsOption[] {
+function useSharedWorkspaceOptions(): WsOption[] {
   const { t } = useTranslation();
-  const { data = [] } = useQuery(
-    { queryKey: queryKeys.workspaces, queryFn: () => getAllWorkspaces(), staleTime: 60_000 },
-    queryClient,
-  );
-  return data.map((workspace) => ({
-    label: workspace.isDefault === true ? t("workspace.defaultName") : workspace.name,
-    value: workspace.id,
-  }));
+  const actorRoles = useAuthStore((state) => state.user?.roles);
+  const canEditProfile = actorRoles?.global === "SUPER_ADMIN";
+  const workspaces = useWorkspaceStore((state) => state.workspaces);
+  return workspaces
+    .filter(
+      (workspace) =>
+        workspace.type !== "PERSONAL" && (canEditProfile || actorRoles?.workspaces?.[workspace.id] === "ADMIN"),
+    )
+    .map((workspace) => ({
+      label: workspace.isDefault === true ? t("workspace.defaultName") : workspace.name,
+      value: workspace.id,
+    }));
+}
+
+async function saveUser(
+  values: UserFormValues,
+  editingUser: ManagedUser | null,
+  sharedIds: ReadonlySet<number>,
+  canEditProfile: boolean,
+) {
+  const { globalRole, workspaceRoles, email, ...fields } = values;
+  const profile = { ...fields, ...(email === undefined ? {} : { email }) };
+  const global = canEditProfile && globalRole !== editingUser?.roles.global ? globalRole : undefined;
+  const globalPatch = global === undefined ? {} : { global };
+  const edited = buildWorkspaceRoles(workspaceRoles, sharedIds);
+  if (!editingUser) {
+    await createUser({ ...profile, roles: { ...globalPatch, workspaces: edited }, status: "NORMAL" });
+    return;
+  }
+
+  const workspaces = buildWorkspaceRolePatch(editingUser.roles.workspaces ?? {}, edited, sharedIds);
+  if (canEditProfile) await updateUser(editingUser.id, profile);
+  if (global !== undefined || Object.keys(workspaces).length > 0) {
+    await updateUserRoles(editingUser.id, { ...globalPatch, workspaces });
+  }
 }
 
 function useUserCrud() {
@@ -237,7 +260,10 @@ function useUserCrud() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
-  const wsOptions = useWorkspaceOptions();
+  const actorRoles = useAuthStore((state) => state.user?.roles);
+  const canEditProfile = actorRoles?.global === "SUPER_ADMIN";
+  const wsOptions = useSharedWorkspaceOptions();
+  const sharedIds = new Set(wsOptions.map(({ value }) => value));
   const [form] = Form.useForm<UserFormValues>();
   const invalidateUsers = () =>
     queryClient.invalidateQueries({ queryKey: ["workspace", workspaceId, "admin", "users"] });
@@ -254,30 +280,21 @@ function useUserCrud() {
       username: record.username,
       email: record.email,
       globalRole: record.roles.global,
-      workspaceRoles: Object.entries(record.roles.workspaces ?? {}).map(([id, role]) => ({
-        workspaceId: Number(id),
-        role,
-      })),
+      workspaceRoles: Object.entries(record.roles.workspaces ?? {})
+        .filter(([id]) => sharedIds.has(Number(id)))
+        .map(([id, role]) => ({ workspaceId: Number(id), role })),
     });
     setModalOpen(true);
   };
 
   const handleModalOk = async () => {
     try {
-      const { globalRole, workspaceRoles, email, ...values } = await form.validateFields();
-      const payload = {
-        ...values,
-        ...(email === undefined ? {} : { email }),
-        roles: buildRoles(globalRole, workspaceRoles),
-      };
+      const scope = useWorkspaceStore.getState().scopeSignal;
+      const values = await form.validateFields();
+      if (scope.aborted) return;
       setConfirmLoading(true);
-      if (editingUser) {
-        await updateUser(editingUser.id, payload);
-        message.success(t("common.updateSuccess"));
-      } else {
-        await createUser({ ...payload, status: "NORMAL" });
-        message.success(t("common.createSuccess"));
-      }
+      await saveUser(values, editingUser, sharedIds, canEditProfile);
+      message.success(t(editingUser ? "common.updateSuccess" : "common.createSuccess"));
       setModalOpen(false);
       form.resetFields();
       await invalidateUsers();
@@ -307,6 +324,7 @@ function useUserCrud() {
 
   return {
     modalOpen,
+    canEditProfile,
     editingUser,
     confirmLoading,
     wsOptions,
@@ -322,7 +340,7 @@ function useUserCrud() {
 function useUserColumns(
   t: TFunction,
   onEdit: (record: ManagedUser) => void,
-  onToggleStatus: (record: ManagedUser) => Promise<void>,
+  onToggleStatus: ((record: ManagedUser) => Promise<void>) | undefined,
 ) {
   return useMemo<ProColumns<ManagedUser>[]>(
     () => [
@@ -383,7 +401,7 @@ export default function UserList() {
     queryClient,
   );
 
-  const columns = useUserColumns(t, crud.handleEdit, crud.handleToggleStatus);
+  const columns = useUserColumns(t, crud.handleEdit, crud.canEditProfile ? crud.handleToggleStatus : undefined);
 
   return (
     <div data-testid="user-list">
@@ -415,15 +433,17 @@ export default function UserList() {
           <Button key="refresh" onClick={() => void usersQuery.refetch()}>
             {t("common.refresh")}
           </Button>,
-          <Button
-            key="add"
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={crud.handleAdd}
-            data-testid="add-user-button"
-          >
-            {t("user2.addButton")}
-          </Button>,
+          crud.canEditProfile && (
+            <Button
+              key="add"
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={crud.handleAdd}
+              data-testid="add-user-button"
+            >
+              {t("user2.addButton")}
+            </Button>
+          ),
         ]}
         pagination={{
           current: pagination.page,
@@ -438,6 +458,7 @@ export default function UserList() {
       <UserFormModal
         open={crud.modalOpen}
         isEdit={!!crud.editingUser}
+        canEditProfile={crud.canEditProfile}
         form={crud.form}
         confirmLoading={crud.confirmLoading}
         wsOptions={crud.wsOptions}
@@ -468,6 +489,7 @@ function WorkspaceRolesField({ wsOptions }: { wsOptions: WsOption[] }) {
             ))}
             <Button
               type="dashed"
+              disabled={wsOptions.length === 0}
               size="small"
               onClick={() => {
                 add();

@@ -4,64 +4,77 @@ import enUS from "antd/locale/en_US";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as adminApi from "@/api/admin";
-import * as wsApi from "@/api/workspace";
+import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-import { requireDefined } from "@/test/requireDefined";
+import type { ManagedUser } from "@/types/admin";
 
 import UserList from "./UserList";
-
-// UserList is normally rendered inside App.tsx's <ConfigProvider locale={...}>. Without an
-// ancestor ConfigProvider, antd's Modal falls back to its built-in default locale (zh_CN), so
-// the OK/Cancel buttons render Chinese text instead of the `en` labels used elsewhere in the
-// app. Wrap with the English locale here to match production and keep selectors in English.
-function renderUserList() {
-  return render(
-    <ConfigProvider locale={enUS}>
-      <UserList />
-    </ConfigProvider>,
-  );
-}
+import { buildWorkspaceRoles } from "./workspaceRoles";
 
 vi.mock("@/api/admin");
-vi.mock("@/api/workspace");
 
-const USER = {
-  id: "u1",
+const USER: ManagedUser = {
+  id: "1",
   username: "alice",
   email: "a@x.com",
-  roles: { global: "ADMIN", workspaces: { 1: "OPERATOR" } },
+  roles: { workspaces: { 1: "OPERATOR", 2: "DEVELOPER", 99: "VIEWER" } },
   status: "NORMAL",
   createdAt: "",
 };
 
 beforeEach(() => {
-  useWorkspaceStore.setState({ currentId: 1 });
-  vi.mocked(adminApi.getUsers).mockResolvedValue({ data: [USER], total: 1 } as never);
-  vi.mocked(adminApi.updateUser).mockResolvedValue(1 as never);
-  vi.mocked(wsApi.getAllWorkspaces).mockResolvedValue([
-    { id: 1, name: "Default Workspace", status: "ENABLE", isDefault: true, createdAt: "" },
-    { id: 2, name: "WS Two", status: "ENABLE", createdAt: "" },
-  ] as never);
+  useAuthStore.setState({ user: { username: "admin", avatar: null, roles: { global: "SUPER_ADMIN" } } });
+  useWorkspaceStore.setState({
+    currentId: 1,
+    workspaces: [
+      { id: 1, name: "Legacy Shared", status: "ENABLE", createdAt: "" },
+      { id: 2, name: "Personal", type: "PERSONAL", status: "ENABLE", createdAt: "" },
+      { id: 3, name: "Another Shared", type: "SHARED", status: "ENABLE", createdAt: "" },
+    ],
+  });
+  vi.mocked(adminApi.getUsers).mockResolvedValue({ data: [USER], total: 1, page: 1, pageSize: 10 });
+  vi.mocked(adminApi.updateUser).mockResolvedValue(1);
+  vi.mocked(adminApi.updateUserRoles).mockResolvedValue(1);
 });
 
 describe("UserList", () => {
-  it("preserves + edits workspaces roles on save (does not wipe them)", async () => {
-    renderUserList();
-    await waitFor(() => expect(screen.getByText("alice")).toBeInTheDocument());
+  it("shows Shared assignments and choices and revokes only the removed Shared grant", async () => {
+    render(
+      <ConfigProvider locale={enUS}>
+        <UserList />
+      </ConfigProvider>,
+    );
 
+    await screen.findByText("alice");
     fireEvent.click(screen.getByLabelText("Edit"));
+    await screen.findByTestId("user-form");
+    expect(screen.getAllByLabelText("minus-circle")).toHaveLength(1);
+    expect(screen.getByText("Legacy Shared")).toBeInTheDocument();
 
-    await waitFor(() => expect(screen.getByTestId("user-form")).toBeInTheDocument());
+    const [workspaceSelect] = screen.getAllByRole("combobox").filter((field) => field.id.includes("workspaceId"));
+    if (!workspaceSelect) throw new Error("Workspace picker missing");
+    fireEvent.mouseDown(workspaceSelect);
+    expect(await screen.findAllByText("Another Shared")).not.toHaveLength(0);
+    expect(screen.queryByText("Personal")).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByLabelText("minus-circle"));
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
 
     await waitFor(() => {
-      expect(adminApi.updateUser).toHaveBeenCalled();
+      expect(adminApi.updateUserRoles).toHaveBeenCalledWith("1", { workspaces: { 1: null } });
     });
-    const payload = requireDefined(vi.mocked(adminApi.updateUser).mock.calls[0])[1] as {
-      roles: { global: string; workspaces: Record<string, string> };
-    };
-    expect(payload.roles.global).toBe("ADMIN");
-    expect(payload.roles.workspaces).toEqual({ 1: "OPERATOR" });
+  });
+
+  it("drops submitted entries outside the Shared choices", () => {
+    expect(
+      buildWorkspaceRoles(
+        [
+          { workspaceId: 1, role: "ADMIN" },
+          { workspaceId: 2, role: "OPERATOR" },
+          { workspaceId: 99, role: "VIEWER" },
+        ],
+        new Set([1]),
+      ),
+    ).toEqual({ 1: "ADMIN" });
   });
 });

@@ -70,7 +70,7 @@ describe("share card preview", () => {
     expect(screen.getByRole("img", { name: "Runnelo" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /View details/ })).toHaveAttribute(
       "href",
-      "/studio?definition=job%3A19&workspace=2",
+      "/w/2/studio?definition=job%3A19",
     );
   });
 

@@ -7,35 +7,43 @@ import type { LoginRequest } from "@/types/auth";
 import type { UserRoles } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
-// Mock-only: the backend resolves the current user from the token; here we just
-// remember the last username that logged in so /user/info can mirror it.
-let lastLoggedInUsername = "admin";
+const mockAccounts = {
+  admin: { id: 1, roles: { global: "SUPER_ADMIN", workspaces: { 101: "DEVELOPER" } } },
+  "sso-user": { id: 2, roles: { workspaces: { 1: "VIEWER", 102: "DEVELOPER" } } },
+} satisfies Record<string, { id: number; roles: UserRoles }>;
 
-const MOCK_USER_ROLES: Record<string, UserRoles> = {
-  admin: { global: "SUPER_ADMIN", workspaces: {} },
-  user: { workspaces: { 1: "VIEWER", 2: "DEVELOPER" } },
-};
+type MockUsername = keyof typeof mockAccounts;
+
+function mockUsername(request: Request): MockUsername {
+  return request.headers.get("X-Token")?.startsWith("mock-sso-user:") === true ? "sso-user" : "admin";
+}
+
+export function listMockWorkspaces(request: Request, username = mockUsername(request)) {
+  const { id, roles } = mockAccounts[username];
+  return mockWorkspaces
+    .filter((workspace) => {
+      if (workspace.status === "DELETED") return false;
+      if (workspace.type === "PERSONAL") return workspace.ownerId === id;
+      return "global" in roles || workspace.id in roles.workspaces;
+    })
+    .sort((a, b) => Number(b.type === "PERSONAL") - Number(a.type === "PERSONAL") || a.id - b.id);
+}
 
 export const authHandlers = [
   // POST /api/login
   http.post("/api/login", async ({ request }) => {
     await delay(300);
     const body = (await request.json()) as LoginRequest;
-    const available = mockWorkspaces.filter((workspace) => workspace.status === "ENABLE");
-    const workspaceId =
-      available.find((workspace) => workspace.id === body.workspaceId)?.id ?? available[0]?.id ?? null;
-
-    if (isNonEmptyString(body.ticket) || isNonEmptyString(body.code)) {
-      lastLoggedInUsername = "sso-user";
-      return ok({ token: faker.string.uuid(), workspaceId });
-    }
-
-    if (body.username !== "admin" || body.password !== "111111") {
+    const sso = isNonEmptyString(body.ticket) || isNonEmptyString(body.code);
+    if (!sso && (body.username !== "admin" || body.password !== "111111")) {
       return fail(10013, "Invalid username or password");
     }
 
-    lastLoggedInUsername = body.username;
-    return ok({ token: faker.string.uuid(), workspaceId });
+    const username = sso ? "sso-user" : "admin";
+    const available = listMockWorkspaces(request, username);
+    const workspaceId =
+      available.find((workspace) => workspace.id === body.workspaceId)?.id ?? available[0]?.id ?? null;
+    return ok({ token: `mock-${username}:${faker.string.uuid()}`, workspaceId });
   }),
 
   // POST /api/logout
@@ -51,12 +59,12 @@ export const authHandlers = [
   }),
 
   // GET /api/user/info
-  http.get("/api/user/info", async () => {
+  http.get("/api/user/info", async ({ request }) => {
     await delay(150);
-    const roles = MOCK_USER_ROLES[lastLoggedInUsername] ?? MOCK_USER_ROLES["admin"];
+    const name = mockUsername(request);
     return ok({
-      name: lastLoggedInUsername,
-      roles,
+      name,
+      roles: mockAccounts[name].roles,
       avatar: "",
     });
   }),

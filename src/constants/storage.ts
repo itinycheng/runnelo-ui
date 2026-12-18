@@ -6,7 +6,7 @@
 export const STORAGE_KEYS = {
   /** Session token sent through the legacy X-Token header. */
   token: "runnelo.auth.token",
-  /** Active workspace id sent as X-Workspace-Id on workspace-scoped requests. */
+  /** Previous React selection key, cleared with the session. */
   workspaceId: "runnelo.workspaceId",
   /** Active UI language (en | zh). */
   lang: "runnelo.lang",

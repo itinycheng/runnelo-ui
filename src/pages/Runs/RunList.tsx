@@ -14,6 +14,7 @@ import { getFlowRuns } from "@/api/run";
 import PageLoadError from "@/components/PageLoadError";
 import { EXECUTION_STATUSES, JOB_FLOW_TYPES, JOB_TYPES, type JobFlowType, type JobType } from "@/constants/enums";
 import { SECTION_GAP } from "@/constants/layout";
+import { RUNS_PATH, workspacePath } from "@/router/paths";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { FlowRun, FlowRunListParams } from "@/types/run";
 
@@ -260,19 +261,26 @@ function runTableOptions(t: TFunction) {
   };
 }
 
+function useOpenRunDetail() {
+  const { search } = useLocation();
+  const workspaceId = useWorkspaceStore((state) => state.currentId);
+  const navigate = useNavigate();
+  return useCallback(
+    (id: string) =>
+      void navigate(
+        { pathname: workspacePath(workspaceId, `${RUNS_PATH}/${encodeURIComponent(id)}`), search },
+        { state: { fromRunsList: true } },
+      ),
+    [navigate, search, workspaceId],
+  );
+}
+
 export default function RunList({ active = true }: { active?: boolean }) {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const { search } = useLocation();
-  const navigate = useNavigate();
   const runs = useRunsPage(active, searchParams.get("status") ?? undefined, searchParams.get("type") ?? undefined);
 
-  const openDetail = useCallback(
-    (id: string) =>
-      void navigate({ pathname: `/runs/${encodeURIComponent(id)}`, search }, { state: { fromRunsList: true } }),
-    [navigate, search],
-  );
-
+  const openDetail = useOpenRunDetail();
   const { mutate: onKill } = useKillFlowRun();
 
   const columns = useRunColumns(openDetail, onKill);

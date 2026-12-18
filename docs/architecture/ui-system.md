@@ -7,17 +7,24 @@ to the code or git history once the section reads like a changelog.
 
 ## Sign-in and workspace selection
 
-Runnelo saves the session token and active workspace ID in
-`runnelo.auth.token` and `runnelo.workspaceId`. Sign-in and session
-restoration fetch the user profile from the server and keep it in memory.
-If only the previous unprefixed keys or the legacy UI's keys are present,
-Runnelo prompts for sign-in.
+Runnelo saves the session token in `runnelo.auth.token`. Sign-in and session
+restoration fetch the user profile and selectable workspaces without a workspace
+header. If the browser only has the legacy client's token, Runnelo prompts for
+sign-in.
 
-After login, the app restores the server-selected workspace if the account
-still has access. The header picker saves the active workspace ID in browser
-storage, and workspace-scoped requests send it in `X-Workspace-Id`. Signing
-out or session expiry clears the saved ID. Users with workspace access can
-choose one on the No Workspace screen when no workspace is active.
+Workspace pages use `#/w/:workspaceId/...`. The router checks the ID against
+`/workspace/list` before mounting the page. Requests use that Tab's validated
+ID in `X-Workspace-Id`, and workspace query keys use the same ID. The header
+picker navigates to the selected workspace. Refresh and browser history restore
+the workspace in the URL. Forbidden workspace links keep their URL and show an
+error. Older links without a workspace prefix use the eligible login selection,
+the Tab's last selection, or the first selectable workspace. Older Studio detail
+links use their workspace query parameter when present.
+
+Task forms list the selected workspace's configured Workers. In Admin → Users,
+the role editor shows Shared assignments the operator can edit. It sends changes
+to those workspace IDs, which the backend merges into the stored roles.
+Untyped workspace records from older backends are treated as Shared.
 
 ## Product direction
 

@@ -7,7 +7,9 @@ import { http } from "@/utils/request";
 /** Full list (unpaginated) for the header switcher. */
 export function getAllWorkspaces(token?: string, suppressErrorToast = false): Promise<Workspace[]> {
   return http
-    .get<Array<Workspace & LegacyTimestampFields>>("/workspace/list", { sessionToken: token, suppressErrorToast })
+    .get<
+      Array<Workspace & LegacyTimestampFields>
+    >("/workspace/list", { sessionToken: token, suppressErrorToast, unscoped: true })
     .then((rows) => rows.map(adaptLegacyTimestamps));
 }
 
@@ -17,12 +19,17 @@ export function getWorkspaces(params?: PaginationParams): Promise<PaginatedRespo
     .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
 }
 
-export function createWorkspace(data: Omit<Workspace, "id" | "createdAt">): Promise<number> {
-  return http.post<number>("/workspace/create", data);
+export type WorkspaceFields = Pick<Workspace, "name" | "description" | "status" | "config">;
+
+export function createWorkspace(data: WorkspaceFields): Promise<Workspace> {
+  return http.post<Workspace & LegacyTimestampFields>("/workspace/create", data).then(adaptLegacyTimestamps);
 }
 
-export function updateWorkspace(id: number, data: Partial<Omit<Workspace, "id" | "createdAt">>): Promise<number> {
-  return http.post<number>("/workspace/update", { ...data, id });
+export function updateWorkspace(
+  id: number,
+  data: Pick<WorkspaceFields, "name"> & Partial<Omit<WorkspaceFields, "name">>,
+): Promise<Workspace> {
+  return http.post<Workspace & LegacyTimestampFields>("/workspace/update", { ...data, id }).then(adaptLegacyTimestamps);
 }
 
 export function deleteWorkspace(id: number): Promise<boolean> {

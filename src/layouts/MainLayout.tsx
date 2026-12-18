@@ -11,7 +11,7 @@ import { type MenuDataItem, ProLayout, type ProLayoutProps } from "@ant-design/p
 import { Button, ConfigProvider, Space, type ThemeConfig, Typography } from "antd";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Outlet, useLocation, useMatch } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 
 import BrandLogo from "@/components/BrandLogo";
 import { EnvironmentHeader, EnvironmentWatermark } from "@/components/EnvironmentIdentity";
@@ -29,7 +29,16 @@ import {
   SIDEBAR_RAIL_WIDTH,
   SIDEBAR_WIDTH,
 } from "@/constants/layout";
-import { ADMIN_PATH, DASHBOARD_PATH, QUERY_PATH, ROOT_PATH, RUNS_PATH, STUDIO_PATH } from "@/router/paths";
+import {
+  ADMIN_PATH,
+  DASHBOARD_PATH,
+  QUERY_PATH,
+  ROOT_PATH,
+  RUNS_PATH,
+  STUDIO_PATH,
+  workspacePath,
+  workspaceRelativePath,
+} from "@/router/paths";
 import { adminPath, adminRoutes, getRoutePermission } from "@/router/routes";
 import { useAuthPermissions } from "@/stores/authStore";
 import { useThemeStore } from "@/stores/themeStore";
@@ -231,10 +240,11 @@ function layoutContentStyle(isDashboard: boolean): React.CSSProperties {
 export default function MainLayout() {
   const location = useLocation();
   const { t } = useTranslation();
-  const isAdminPage = useMatch(`${ADMIN_PATH}/*`) != null;
+  const pathname = workspaceRelativePath(location.pathname).toLowerCase();
+  const isAdminPage = pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`);
   // The workbench surfaces manage padding and scrolling inside their own regions.
-  const isFullBleed = [STUDIO_PATH, QUERY_PATH].some((path) => location.pathname.toLowerCase().startsWith(path));
-  const isDashboard = location.pathname === DASHBOARD_PATH || location.pathname === ROOT_PATH;
+  const isFullBleed = [STUDIO_PATH, QUERY_PATH].some((path) => pathname.startsWith(path));
+  const isDashboard = pathname === DASHBOARD_PATH || pathname === ROOT_PATH;
   const title = t("app.title", { appName: APP.name });
 
   const effectivePermissions = useAuthPermissions();
@@ -247,7 +257,7 @@ export default function MainLayout() {
     ...layoutRoutes,
     children: filterMenuByPermission(layoutRoutes.children, effectivePermissions) ?? [],
   };
-  const currentPageName = currentTopLevelMenuName(filteredRoutes, location.pathname);
+  const currentPageName = currentTopLevelMenuName(filteredRoutes, pathname);
 
   return (
     <div id="pro-layout-wrapper" data-admin-layout={isAdminPage} style={layoutWrapperStyle(palette.selectionIndicator)}>
@@ -260,7 +270,7 @@ export default function MainLayout() {
         splitMenus
         fixedHeader
         token={layoutTokens}
-        location={{ pathname: location.pathname }}
+        location={{ pathname }}
         route={filteredRoutes}
         siderMenuType="group"
         siderWidth={SIDEBAR_WIDTH}
@@ -269,9 +279,9 @@ export default function MainLayout() {
         menuItemRender={(item, dom, { isMobile }) =>
           isNonEmptyString(item.path) ? (
             <Link
-              to={item.path}
+              to={workspacePath(currentWorkspaceId, item.path)}
               aria-label={typeof item.name === "string" ? item.name : undefined}
-              aria-current={location.pathname === item.path ? "page" : undefined}
+              aria-current={pathname === item.path ? "page" : undefined}
               onClick={isMobile === true ? item.onClick : undefined}
               onFocus={(event) => {
                 if (typeof event.currentTarget.scrollIntoView === "function") {

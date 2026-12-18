@@ -1,3 +1,4 @@
+import type { QueryKey } from "@tanstack/react-query";
 import { create } from "zustand";
 
 import {
@@ -28,6 +29,7 @@ import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import { STORAGE_KEYS } from "@/constants/storage";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { JobFlow, JobInfo } from "@/types/entities";
 import type { FlowGraph } from "@/types/flow";
 import type { JobTreeNode, WorkflowLifecycleStatus } from "@/types/job";
@@ -110,8 +112,7 @@ function findTaskEditorNode(state: WorkflowState, id: string): JobTreeNode | und
 }
 
 function activeWorkspaceId(): number | null {
-  const value = Number(localStorage.getItem(STORAGE_KEYS.workspaceId));
-  return Number.isFinite(value) && value > 0 ? value : null;
+  return useWorkspaceStore.getState().currentId;
 }
 
 function invalidateDefinitions(): Promise<void> {
@@ -124,8 +125,9 @@ const taskWrites = new Map<string, Promise<unknown>>();
 function writeTask<T>(workspaceId: number | null, taskId: number, save: () => Promise<T>): Promise<T> {
   const key = `${String(workspaceId)}:${String(taskId)}`;
   const token = localStorage.getItem(STORAGE_KEYS.token);
+  const { scopeSignal } = useWorkspaceStore.getState();
   const perform = () => {
-    if (workspaceId !== activeWorkspaceId() || token !== localStorage.getItem(STORAGE_KEYS.token)) {
+    if (scopeSignal.aborted || token !== localStorage.getItem(STORAGE_KEYS.token)) {
       throw new Error("The workspace or session changed before the task could be saved");
     }
     return save();
@@ -176,6 +178,22 @@ function newWorkflowDefinition(flow: Partial<JobFlow>): JobFlow | undefined {
   return undefined;
 }
 
+async function loadTree(queryKey: QueryKey, queryFn: () => Promise<JobTreeNode[]>, isSearch = false) {
+  const { scopeSignal } = useWorkspaceStore.getState();
+  useJobStore.setState({ treeLoading: true });
+  try {
+    const result = await queryClient.query({ queryKey, queryFn });
+    if (scopeSignal.aborted) return;
+    const treeData = Array.isArray(result) ? result : [];
+    const groups = isSearch ? treeData.map((group) => group.id) : [];
+    useJobStore.setState({ treeData, loadedGroups: new Set(groups), searchExpandedKeys: isSearch ? groups : null });
+  } catch (error) {
+    if (!scopeSignal.aborted) throw error;
+  } finally {
+    if (!scopeSignal.aborted) useJobStore.setState({ treeLoading: false });
+  }
+}
+
 let nextTaskDraftId = 0;
 
 export const useJobStore = create<WorkflowState>((set, get) => ({
@@ -188,19 +206,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
   openTabs: [],
   activeTabKey: null,
 
-  fetchTree: async () => {
-    set({ treeLoading: true });
-    try {
-      const workspaceId = activeWorkspaceId();
-      const groups = await queryClient.query({
-        queryKey: queryKeys.definitions.root(workspaceId),
-        queryFn: getJobGroups,
-      });
-      set({ treeData: Array.isArray(groups) ? groups : [], loadedGroups: new Set(), searchExpandedKeys: null });
-    } finally {
-      set({ treeLoading: false });
-    }
-  },
+  fetchTree: () => loadTree(queryKeys.definitions.root(activeWorkspaceId()), getJobGroups),
 
   fetchGroupChildren: async (groupId) => {
     const { loadingGroups, loadedGroups } = get();
@@ -210,12 +216,13 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     newLoading.add(groupId);
     set({ loadingGroups: newLoading });
 
+    const { currentId: workspaceId, scopeSignal } = useWorkspaceStore.getState();
     try {
-      const workspaceId = activeWorkspaceId();
       const children = await queryClient.query({
         queryKey: queryKeys.definitions.children(workspaceId, groupId),
         queryFn: () => getJobsByGroup(groupId),
       });
+      if (scopeSignal.aborted) return;
       const safeChildren = Array.isArray(children) ? children : [];
       const { treeData, loadingGroups: currentLoading, loadedGroups: currentLoaded } = get();
       const newTree = updateNodeById(treeData, groupId, (group) => ({ ...group, children: safeChildren }));
@@ -225,6 +232,7 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
       newLoadedSet.add(groupId);
       set({ treeData: newTree, loadingGroups: newLoadingSet, loadedGroups: newLoadedSet });
     } catch {
+      if (scopeSignal.aborted) return;
       const { loadingGroups: currentLoading } = get();
       const newLoadingSet = new Set(currentLoading);
       newLoadingSet.delete(groupId);
@@ -232,24 +240,12 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     }
   },
 
-  searchTree: async (keyword, types, statuses) => {
-    set({ treeLoading: true });
-    try {
-      const workspaceId = activeWorkspaceId();
-      const results = await queryClient.query({
-        queryKey: queryKeys.definitions.search(workspaceId, keyword, types, statuses ?? []),
-        queryFn: () => searchJobs({ keyword, types, statuses }),
-      });
-      const list = Array.isArray(results) ? results : [];
-      set({
-        treeData: list,
-        loadedGroups: new Set(list.map((g) => g.id)),
-        searchExpandedKeys: list.map((g) => g.id),
-      });
-    } finally {
-      set({ treeLoading: false });
-    }
-  },
+  searchTree: (keyword, types, statuses) =>
+    loadTree(
+      queryKeys.definitions.search(activeWorkspaceId(), keyword, types, statuses ?? []),
+      () => searchJobs({ keyword, types, statuses }),
+      true,
+    ),
 
   selectNode: (node) => {
     set({ selectedNode: node });

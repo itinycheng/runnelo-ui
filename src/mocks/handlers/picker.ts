@@ -2,7 +2,8 @@ import { faker } from "@faker-js/faker";
 import { delay, http as mswHttp, type RequestHandler } from "msw";
 
 import { CATALOG_TYPES, DB_TYPES, type DbType } from "@/constants/enums";
-import { ok } from "@/mocks/lib/response";
+import { listMockWorkspaces } from "@/mocks/handlers/auth";
+import { fail, ok } from "@/mocks/lib/response";
 import type { CatalogInfo, Datasource, Worker } from "@/types/entities";
 
 const workers: Worker[] = [
@@ -41,6 +42,16 @@ const catalogs: CatalogInfo[] = CATALOG_TYPES.map((type, i) => ({
 }));
 
 export const pickerHandlers: RequestHandler[] = [
+  mswHttp.get("/api/workspace/workers", async ({ request }) => {
+    await delay(150);
+    const id = Number(request.headers.get("X-Workspace-Id"));
+    const workspace = listMockWorkspaces(request).find((item) => item.id === id);
+    if (!workspace) return fail(502, "Workspace access denied");
+    const workerIds = workspace.config?.workers ?? [];
+    return ok(
+      workers.filter((worker) => worker.id != null && workerIds.includes(worker.id) && worker.role !== "DELETED"),
+    );
+  }),
   mswHttp.get("/api/worker/list", async () => {
     await delay(150);
     return ok(workers.filter((w) => w.role !== "DELETED"));

@@ -21,7 +21,7 @@ describe("auth handlers", () => {
   it("login unwraps to {token, workspaceId}", async () => {
     const res = await login({ username: "admin", password: "111111" });
     expect(typeof res.token).toBe("string");
-    expect(res.workspaceId).toBe(1);
+    expect(res.workspaceId).toBeTypeOf("number");
   });
 
   it("login with bad credentials rejects with the backend envelope code", async () => {
@@ -31,10 +31,10 @@ describe("auth handlers", () => {
 
   it("accepts OIDC and CAS callback credentials", async () => {
     const oidc = await login({ code: "code-1", state: "state-1" });
-    expect(oidc.workspaceId).toBe(1);
+    expect(oidc.workspaceId).toBeTypeOf("number");
     expect(oidc.token).toBeTypeOf("string");
     const cas = await login({ ticket: "ST-1" });
-    expect(cas.workspaceId).toBe(1);
+    expect(cas.workspaceId).toBe(oidc.workspaceId);
     expect(cas.token).toBeTypeOf("string");
   });
 

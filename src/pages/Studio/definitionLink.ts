@@ -1,5 +1,6 @@
 import { getJobInfo } from "@/api/job";
 import { getJobFlow } from "@/api/jobFlow";
+import { STUDIO_PATH, workspacePath } from "@/router/paths";
 import type { JobTreeNode } from "@/types/job";
 
 export interface DefinitionLinkTarget {
@@ -8,25 +9,20 @@ export interface DefinitionLinkTarget {
   workspaceId?: number | undefined;
 }
 
-export function parseDefinitionLink(search: string): DefinitionLinkTarget | null {
+export function parseDefinitionLink(search: string): Omit<DefinitionLinkTarget, "workspaceId"> | null {
   const params = new URLSearchParams(search);
   const match = /^(job|flow):([1-9]\d*)$/.exec(params.get("definition") ?? "");
   if (!match) return null;
   const refId = Number(match[2]);
   if (!Number.isSafeInteger(refId)) return null;
 
-  const workspace = params.get("workspace");
-  const workspaceId = workspace == null ? undefined : Number(workspace);
-  if (workspace != null && (!/^[1-9]\d*$/.test(workspace) || !Number.isSafeInteger(workspaceId))) return null;
-
-  return { kind: match[1] === "job" ? "task" : "workflow", refId, workspaceId };
+  return { kind: match[1] === "job" ? "task" : "workflow", refId };
 }
 
 export function studioDefinitionPath(target: DefinitionLinkTarget): string {
   const params = new URLSearchParams();
   params.set("definition", `${target.kind === "task" ? "job" : "flow"}:${String(target.refId)}`);
-  if (target.workspaceId != null) params.set("workspace", String(target.workspaceId));
-  return `/studio?${params.toString()}`;
+  return `${workspacePath(target.workspaceId, STUDIO_PATH)}?${params.toString()}`;
 }
 
 export function studioDefinitionUrl(target: DefinitionLinkTarget, currentUrl: string): string {

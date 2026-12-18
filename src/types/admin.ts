@@ -1,4 +1,13 @@
-import type { CatalogType, DbType, JobParamType, Status, TagType, UserStatus, WorkerStatus } from "@/constants/enums";
+import type {
+  CatalogType,
+  DbType,
+  JobParamType,
+  Role,
+  Status,
+  TagType,
+  UserStatus,
+  WorkerStatus,
+} from "@/constants/enums";
 import type { DatasourceParam, EnvironmentSpec, UserRoles } from "@/types/entities";
 
 export type { CatalogType };
@@ -11,6 +20,12 @@ export interface ManagedUser {
   roles: UserRoles;
   status: UserStatus;
   createdAt: string;
+}
+
+/** Role updates merge into the stored map. A null entry revokes a workspace grant. */
+export interface UserRolePatch {
+  global?: Role;
+  workspaces?: Record<number, Role | null>;
 }
 
 // Aligned to backend JobParam (t_job_param).

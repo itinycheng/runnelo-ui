@@ -18,13 +18,15 @@ describe("Studio definition links", () => {
   it("round trips a workspace-scoped task or workflow link", () => {
     const task = { kind: "task" as const, refId: 123, workspaceId: 7 };
     const flow = { kind: "workflow" as const, refId: 45 };
-    expect(parseDefinitionLink(requireDefined(studioDefinitionPath(task).split("?")[1]))).toEqual(task);
+    expect(parseDefinitionLink(requireDefined(studioDefinitionPath(task).split("?")[1]))).toEqual({
+      ...task,
+      workspaceId: undefined,
+    });
     expect(parseDefinitionLink(requireDefined(studioDefinitionPath(flow).split("?")[1]))).toEqual(flow);
     expect(parseDefinitionLink("definition=job%3A0")).toBeNull();
-    expect(parseDefinitionLink("definition=job%3A12&workspace=-1")).toBeNull();
     expect(parseDefinitionLink("definition=group%3A12")).toBeNull();
     expect(studioDefinitionUrl(task, "https://runnelo.example/app/#/studio")).toBe(
-      "https://runnelo.example/app/#/studio?definition=job%3A123&workspace=7",
+      "https://runnelo.example/app/#/w/7/studio?definition=job%3A123",
     );
   });
 

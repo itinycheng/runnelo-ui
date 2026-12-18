@@ -27,7 +27,7 @@ describe("authStore", () => {
     vi.mocked(getAllWorkspaces).mockResolvedValue([workspace(1), workspace(2), workspace(3)]);
   });
 
-  it("login stores the token, sets the resolved workspace, and loads the user", async () => {
+  it("login stores the token and leaves the server selection as a routing preference", async () => {
     vi.mocked(authApi.login).mockResolvedValue({ token: "tok-1", workspaceId: 2 });
     vi.mocked(authApi.getUserInfo).mockResolvedValue({
       username: "admin",
@@ -41,10 +41,11 @@ describe("authStore", () => {
     expect(useAuthStore.getState().token).toBe("tok-1");
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
     expect(useAuthStore.getState().user?.username).toBe("admin");
-    expect(useWorkspaceStore.getState().currentId).toBe(2);
+    expect(useWorkspaceStore.getState().preferredId).toBe(2);
+    expect(useWorkspaceStore.getState().currentId).toBeNull();
     expect(localStorage.getItem("runnelo.auth.token")).toBe("tok-1");
     expect(localStorage.getItem("runnelo.auth.user")).toBeNull();
-    expect(localStorage.getItem("runnelo.workspaceId")).toBe("2");
+    expect(localStorage.getItem("runnelo.workspaceId")).toBeNull();
   });
 
   it("leaves the default to the server when a different user signs in", async () => {
@@ -72,7 +73,7 @@ describe("authStore", () => {
     await useAuthStore.getState().login({ username: "admin", password: "123456" });
 
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
-    expect(useWorkspaceStore.getState().loaded).toBe(true);
+    expect(useWorkspaceStore.getState().workspaces).toEqual([]);
     expect(useWorkspaceStore.getState().currentId).toBeNull();
     expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBeNull();
   });
@@ -104,9 +105,9 @@ describe("authStore", () => {
     expect(localStorage.getItem(STORAGE_KEYS.token)).toBeNull();
   });
 
-  it("restores a saved session once and leaves an inaccessible workspace unselected", async () => {
+  it("restores a saved session only once without activating a workspace", async () => {
     useAuthStore.setState({ token: "saved-token" });
-    useWorkspaceStore.getState().setCurrent(99);
+    localStorage.setItem(STORAGE_KEYS.workspaceId, "99");
     const { restoreSession } = useAuthStore.getState();
 
     await Promise.all([restoreSession(), restoreSession()]);
@@ -115,16 +116,7 @@ describe("authStore", () => {
     expect(getAllWorkspaces).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState()).toMatchObject({ token: "saved-token", user, isAuthenticated: true });
     expect(useWorkspaceStore.getState().currentId).toBeNull();
-    expect(localStorage.getItem(STORAGE_KEYS.workspaceId)).toBeNull();
-  });
-
-  it("restores the active workspace for a saved session", async () => {
-    useAuthStore.setState({ token: "saved-token" });
-    useWorkspaceStore.getState().setCurrent(2);
-
-    await useAuthStore.getState().restoreSession();
-
-    expect(useWorkspaceStore.getState().currentId).toBe(2);
+    expect(useWorkspaceStore.getState().preferredId).toBeNull();
   });
 
   it("completes an SSO callback through the same local session setup", async () => {
@@ -139,7 +131,7 @@ describe("authStore", () => {
 
     expect(authApi.login).toHaveBeenCalledWith({ code: "code-1", state: "state-1" });
     expect(useAuthStore.getState().token).toBe("sso-token");
-    expect(useWorkspaceStore.getState().currentId).toBe(3);
+    expect(useWorkspaceStore.getState().preferredId).toBe(3);
   });
 
   it("refreshes the current user and workspace grants", async () => {

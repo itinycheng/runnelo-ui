@@ -18,11 +18,11 @@ export function login(data: LoginRequest): Promise<LoginResult> {
 }
 
 export function logout(token: string): Promise<{ redirectUrl?: string }> {
-  return http.post<{ redirectUrl?: string }>("/logout", { token });
+  return http.post<{ redirectUrl?: string }>("/logout", { token }, { sessionToken: token });
 }
 
 export async function getLoginConfig(): Promise<LoginConfig> {
-  const config = await http.get<{ authType: string; ssoLoginUrl: string }>("/login/config");
+  const config = await http.get<{ authType: string; ssoLoginUrl: string }>("/login/config", { sessionToken: null });
   const authType = config.authType.toUpperCase();
   if (!AUTH_TYPES.includes(authType as AuthType)) {
     throw new Error(`Invalid auth type: ${config.authType}`);
@@ -37,7 +37,7 @@ interface UserInfo {
 }
 
 export async function getUserInfo(token?: string, suppressErrorToast = false): Promise<AuthUser> {
-  const user = await http.get<UserInfo>("/user/info", { sessionToken: token, suppressErrorToast });
+  const user = await http.get<UserInfo>("/user/info", { sessionToken: token, suppressErrorToast, unscoped: true });
   return {
     username: user.name,
     roles: user.roles ?? {},

@@ -43,10 +43,10 @@ describe("Dashboard trend drilldown", () => {
   it("uses the API status for failed runs", async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={["/dashboard"]}>
+      <MemoryRouter initialEntries={["/w/1/dashboard"]}>
         <Routes>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/runs" element={<SearchQuery />} />
+          <Route path="/w/1/dashboard" element={<Dashboard />} />
+          <Route path="/w/1/runs" element={<SearchQuery />} />
         </Routes>
       </MemoryRouter>,
     );

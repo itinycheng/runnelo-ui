@@ -6,7 +6,13 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { queryKeys } from "@/api/queryKeys";
-import { createWorkspace, deleteWorkspace, getWorkspaces, updateWorkspace } from "@/api/workspace";
+import {
+  createWorkspace,
+  deleteWorkspace,
+  getWorkspaces,
+  updateWorkspace,
+  type WorkspaceFields,
+} from "@/api/workspace";
 import { queryClient } from "@/app/queryClient";
 import RowActions from "@/components/RowActions";
 import { enumOptions, STATUSES } from "@/constants/enums";
@@ -64,7 +70,7 @@ interface WorkspaceFormModalProps {
   onCancel: () => void;
 }
 
-type WorkspaceFormValues = Omit<Workspace, "id" | "createdAt">;
+type WorkspaceFormValues = WorkspaceFields;
 
 function WorkspaceFormModal({ open, isEdit, form, confirmLoading, onOk, onCancel }: WorkspaceFormModalProps) {
   const { t } = useTranslation();

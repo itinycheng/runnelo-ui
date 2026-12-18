@@ -12,7 +12,7 @@ vi.mock("@/api/job", () => ({ getJobInfo: vi.fn() }));
 vi.mock("@/pages/Studio/Sider", () => ({ default: () => <div>Explorer</div> }));
 vi.mock("@/pages/Studio/JobTabWrapper", () => ({ default: () => <div>Definition editor</div> }));
 
-const taskPath = "/studio?definition=job%3A123&workspace=2";
+const taskPath = "/w/2/studio?definition=job%3A123";
 
 function LocationProbe() {
   const location = useLocation();
@@ -40,8 +40,6 @@ describe("Studio deep links", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useWorkspaceStore.setState({
-      loaded: true,
-      loading: false,
       currentId: 2,
       workspaces: [{ id: 2, name: "Workspace", status: "ENABLE", createdAt: "2026-01-01T00:00:00Z" }],
     });
@@ -66,20 +64,12 @@ describe("Studio deep links", () => {
     act(() => {
       useJobStore.getState().closeTab("job:123");
     });
-    await waitFor(() => expect(screen.getByTestId("studio-url")).toHaveTextContent(/^\/studio$/));
+    await waitFor(() => expect(screen.getByTestId("studio-url")).toHaveTextContent(/^\/w\/2\/studio$/));
     fireEvent.click(screen.getByRole("button", { name: "Open task link" }));
     await waitFor(() => {
       expect(useJobStore.getState().activeTabKey).toBe("job:123");
     });
     expect(getJobInfo).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not fetch a task from an unavailable workspace", async () => {
-    renderStudio("/studio?definition=job%3A123&workspace=3");
-
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(useJobStore.getState().openTabs).toHaveLength(0);
-    expect(getJobInfo).not.toHaveBeenCalled();
   });
 
   it("updates the URL when switching editors without inserting a deep-link loading indicator", async () => {
@@ -103,7 +93,7 @@ describe("Studio deep links", () => {
     try {
       await act(() => useJobStore.getState().selectNode(workflow));
       await waitFor(() =>
-        expect(screen.getByTestId("studio-url")).toHaveTextContent("/studio?definition=flow%3A456&workspace=2"),
+        expect(screen.getByTestId("studio-url")).toHaveTextContent("/w/2/studio?definition=flow%3A456"),
       );
       fireEvent.click(screen.getByText(task.name));
       await waitFor(() => expect(screen.getByTestId("studio-url")).toHaveTextContent(taskPath));

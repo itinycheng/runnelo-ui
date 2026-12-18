@@ -55,7 +55,7 @@ function isResourceOption(item: unknown): item is ResourceOption {
 
 /** Workers available as job route targets (excludes deleted). */
 export function listWorkers(): Promise<WorkerOption[]> {
-  return getPickerList("/worker/list", isWorkerOption);
+  return getPickerList("/workspace/workers", isWorkerOption);
 }
 
 /** Datasources; when `jobType` is given the backend filters to that type's dbType. */

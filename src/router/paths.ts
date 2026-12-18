@@ -13,3 +13,19 @@ export const RUNS_PATH = "/runs";
 export const AUDIT_LOGS_PATH = "/audit-logs";
 export const MONITOR_PATH = "/monitor";
 export const ADMIN_PATH = "/admin";
+
+export const WORKSPACE_ROUTE = "/w/:workspaceId";
+
+export function workspacePath(workspaceId: number | null | undefined, path: string): string {
+  return workspaceId == null ? path : `/w/${String(workspaceId)}${path}`;
+}
+
+export function parseWorkspaceId(value: string | null | undefined): number | null {
+  if (value == null || !/^[1-9]\d*$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+export function workspaceRelativePath(pathname: string): string {
+  return pathname.replace(/^\/w\/[^/]+(?=\/|$)/i, "").replace(/\/+$/, "") || ROOT_PATH;
+}

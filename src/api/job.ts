@@ -1,3 +1,5 @@
+import { isCancel } from "axios";
+
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import type { ExecutionStatus } from "@/constants/enums";
 import type { IPage } from "@/types/common";
@@ -109,7 +111,8 @@ export async function getFolderPath(folderId?: number): Promise<string[]> {
       names.unshift(folder.name);
       current = folder.parentId;
     }
-  } catch {
+  } catch (error) {
+    if (isCancel(error)) throw error;
     // The breadcrumb is optional; never block opening a workflow on it.
   }
   return names;
@@ -190,7 +193,8 @@ export async function getJobsByGroup(groupId: string): Promise<JobTreeNode[]> {
         // The deployed backend already excludes DELETE rows; keep the mock adapter honest too.
         ...tasks.map((job) => jobNode(job)).filter((node) => node.lifecycleStatus !== "DELETE"),
       ];
-    } catch {
+    } catch (error) {
+      if (isCancel(error)) throw error;
       // A deployment without the folder endpoints still gets the flat legacy listing.
       return listDefinitions();
     }

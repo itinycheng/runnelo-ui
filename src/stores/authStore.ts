@@ -31,6 +31,7 @@ function clearSession(): void {
   sessionVersion++;
   restoring = undefined;
   localStorage.removeItem(STORAGE_KEYS.token);
+  localStorage.removeItem(STORAGE_KEYS.workspaceId);
   useAuthStore.setState({ token: null, user: null, isAuthenticated: false });
   useWorkspaceStore.getState().reset();
   queryClient.clear();
@@ -63,7 +64,7 @@ function restoreSession(): Promise<void> {
   if (restoring) return restoring;
 
   const version = sessionVersion;
-  const request = bootstrapSession(token, useWorkspaceStore.getState().currentId, version, false)
+  const request = bootstrapSession(token, null, version, false)
     .catch((error: unknown) => {
       if (version === sessionVersion && error instanceof Error && "code" in error && error.code === 10031) {
         clearSession();
@@ -79,9 +80,8 @@ function restoreSession(): Promise<void> {
 
 async function loadUserInfo(): Promise<void> {
   const version = sessionVersion;
-  const workspaceId = useWorkspaceStore.getState().currentId;
   const user = await getUserInfo();
-  if (version !== sessionVersion || workspaceId !== useWorkspaceStore.getState().currentId) return;
+  if (version !== sessionVersion) return;
   useAuthStore.setState({ user });
 }
 
