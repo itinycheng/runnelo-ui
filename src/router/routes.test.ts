@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getRoutePermission } from "./routes";
+import { getRoutePermission, workspaceSwitchPath } from "./routes";
 
 describe("getRoutePermission", () => {
   it("longest-prefix matches admin sub-pages over the /admin fallback", () => {
@@ -29,5 +29,20 @@ describe("getRoutePermission", () => {
     // Legacy redirect aliases were removed; the canonical paths live under /studio.
     expect(getRoutePermission("/jobs")).toBeUndefined();
     expect(getRoutePermission("/workflow")).toBeUndefined();
+  });
+});
+
+describe("workspaceSwitchPath", () => {
+  const roles = { workspaces: { 1: "ADMIN", 2: "VIEWER", 3: "VIEWER" } } as const;
+
+  it.each([
+    ["/w/1/STUDIO/", { id: 2 }, "/w/2/studio"],
+    ["/w/1/runs/run-1", { id: 2 }, "/w/2/runs"],
+    ["/w/1/admin/users", { id: 2 }, "/w/2/dashboard"],
+    ["/w/1/query", { id: 2, type: "SHARED" }, "/w/2/query"],
+    ["/w/1/query", { id: 3, type: "PERSONAL" }, "/w/3/dashboard"],
+    ["/no-workspace", { id: 2 }, "/w/2/dashboard"],
+  ] as const)("resolves %s for destination workspace %j", (path, workspace, expected) => {
+    expect(workspaceSwitchPath(path, workspace, roles)).toBe(expected);
   });
 });

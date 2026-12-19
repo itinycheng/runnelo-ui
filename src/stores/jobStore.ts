@@ -352,9 +352,13 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
   },
 
   createGroup: async (name, pid) => {
+    const workspaceId = activeWorkspaceId();
+    const { scopeSignal } = useWorkspaceStore.getState();
     const id = await createJobGroup({ name, pid });
-    await invalidateDefinitions();
-    get().addNode({ id, name, kind: "group", pid, children: [] });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) });
+    if (!scopeSignal.aborted && !findNodeById(get().treeData, id)) {
+      get().addNode({ id, name, kind: "group", pid, children: [] });
+    }
   },
 
   createWorkflow: async (name, pid) => {

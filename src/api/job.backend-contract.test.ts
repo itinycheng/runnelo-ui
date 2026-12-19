@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { http } from "@/utils/request";
 
-import { createJobGroup, deleteJobGroup, getJobsByGroup, moveTreeNode, renameJobGroup } from "./job";
+import { createJobGroup, deleteJobGroup, getJobGroups, getJobsByGroup, moveTreeNode, renameJobGroup } from "./job";
 import { createJobFlow } from "./jobFlow";
 
 // Mock mode swaps these calls for `/jobTree/*`; this suite pins the real backend contract.
@@ -28,9 +28,10 @@ afterEach(() => {
 describe("definition backend contract", () => {
   it("falls back to the flat legacy listing when the deployment lacks folder endpoints", async () => {
     httpMock.get.mockImplementation((url: string) =>
-      url === "/job-folders/children" ? Promise.reject(new Error("404")) : Promise.resolve(page([])),
+      url.startsWith("/job-folders") ? Promise.reject(new Error("404")) : Promise.resolve(page([])),
     );
 
+    await expect(getJobGroups()).resolves.toEqual([expect.objectContaining({ id: "legacy:definitions" })]);
     await expect(getJobsByGroup("legacy:definitions")).resolves.toEqual([]);
 
     expect(httpMock.get).toHaveBeenCalledWith("/jobFlow/page", expect.anything());
@@ -38,14 +39,19 @@ describe("definition backend contract", () => {
   });
 
   it("loads a folder's children and pins workflow nodes to the folder", async () => {
-    httpMock.get.mockResolvedValue({
-      folders: [{ id: 8, name: "Sub", parentId: 7 }],
-      flows: [{ id: 42, name: "wf", type: "JOB_FLOW" }],
-    });
+    httpMock.get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === "/job-folders/7/children"
+          ? {
+              folders: [{ id: 8, name: "Sub", parentId: 7 }],
+              flows: [{ id: 42, name: "wf", type: "JOB_FLOW" }],
+            }
+          : { folders: [{ id: 7, name: "Parent", parentId: 0 }], flows: [] },
+      ),
+    );
 
     const children = await getJobsByGroup("group:7");
 
-    expect(httpMock.get).toHaveBeenCalledWith("/job-folders/children", { params: { folderId: 7 } });
     expect(children.map((node) => [node.id, node.pid])).toEqual([
       ["group:8", "group:7"],
       ["flow:42", "group:7"],
@@ -56,6 +62,9 @@ describe("definition backend contract", () => {
     httpMock.post.mockResolvedValue(11);
     httpMock.put.mockResolvedValue(11);
     httpMock.delete.mockResolvedValue(11);
+
+    await expect(createJobGroup({ name: "Top level", pid: "" })).resolves.toBe("group:11");
+    expect(httpMock.post).toHaveBeenCalledWith("/job-folders", { name: "Top level", parentId: 0 });
 
     await expect(createJobGroup({ name: "A", pid: "group:3" })).resolves.toBe("group:11");
     expect(httpMock.post).toHaveBeenCalledWith("/job-folders", { name: "A", parentId: 3 });

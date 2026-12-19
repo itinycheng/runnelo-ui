@@ -13,8 +13,23 @@ import {
 } from "@ant-design/icons";
 
 import type { Permission } from "@/constants/enums";
+import type { UserRoles } from "@/types/entities";
+import type { Workspace } from "@/types/workspace";
+import { computeEffectivePermissions, hasPermission } from "@/utils/permission";
 
-import { ADMIN_PATH, AUDIT_LOGS_PATH, DASHBOARD_PATH, MONITOR_PATH, QUERY_PATH, RUNS_PATH, STUDIO_PATH } from "./paths";
+import {
+  ADMIN_PATH,
+  AUDIT_LOGS_PATH,
+  DASHBOARD_PATH,
+  MONITOR_PATH,
+  NO_WORKSPACE_PATH,
+  QUERY_PATH,
+  ROOT_PATH,
+  RUNS_PATH,
+  STUDIO_PATH,
+  workspacePath,
+  workspaceRelativePath,
+} from "./paths";
 
 // Ordered as shown in Admin navigation.
 export const adminRoutes = [
@@ -119,4 +134,22 @@ export function getRoutePermission(pathname: string): Permission | undefined {
     }
   }
   return best?.permission;
+}
+
+export function workspaceSwitchPath(
+  pathname: string,
+  workspace: Pick<Workspace, "id" | "type">,
+  roles: UserRoles = {},
+): string {
+  const path = workspaceRelativePath(pathname).toLowerCase();
+  // Run IDs belong to the workspace being left.
+  const next = path.startsWith(`${RUNS_PATH}/`) ? RUNS_PATH : path;
+  if (next === ROOT_PATH || next === NO_WORKSPACE_PATH || (next === QUERY_PATH && workspace.type === "PERSONAL")) {
+    return workspacePath(workspace.id, DASHBOARD_PATH);
+  }
+
+  const permission = getRoutePermission(next);
+  const allowed =
+    permission === undefined || hasPermission(computeEffectivePermissions(roles, workspace.id), permission);
+  return workspacePath(workspace.id, allowed ? next : DASHBOARD_PATH);
 }

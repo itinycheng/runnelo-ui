@@ -38,10 +38,12 @@ import { buildNodeMenuItems, menuPosition } from "./nodeMenu";
 import { buildDeleteContent, groupNotEmpty, performDelete } from "./performDelete";
 import { TagEditModal } from "./TagEditModal";
 import { useDefinitionLifecycle } from "./useDefinitionLifecycle";
+import { useTreeExpansion } from "./useTreeExpansion";
 
 // ---------- constants & icons ----------
 
 const NODE_ROW_HEIGHT = 30; // row height == line spacing (virtual-scroll item height)
+const TREE_BRANCH_WIDTH = 16;
 const ICON_SIZE = 18; // leaf type-icon size
 const LIFECYCLE_ICONS = {
   OFFLINE: MinusCircleOutlined,
@@ -68,7 +70,8 @@ const jobTreeTheme: ThemeConfig = {
     ...compactMenuTheme.components,
     Tree: {
       titleHeight: NODE_ROW_HEIGHT,
-      switcherSize: 22,
+      switcherSize: TREE_BRANCH_WIDTH,
+      indentSize: TREE_BRANCH_WIDTH,
       nodeHoverBg: "color-mix(in srgb, var(--ant-color-text) 6%, transparent)",
       nodeSelectedBg: "color-mix(in srgb, var(--ant-color-primary-bg) 70%, transparent)",
     },
@@ -126,6 +129,7 @@ const JobTreeNodeTitle = React.memo(function JobTreeNodeTitle({
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
+          fontWeight: isGroup && !node.pid ? 500 : undefined,
         }}
       >
         {displayName}
@@ -194,34 +198,6 @@ function useTreeFetching(searchKeyword: string, typeFilter: string[], statusFilt
   }, [hasSearch, fetchTree]);
 }
 
-function useTreeExpansion() {
-  const loadedGroups = useJobStore((s) => s.loadedGroups);
-  const fetchGroupChildren = useJobStore((s) => s.fetchGroupChildren);
-  const [expandedKeys, setExpandedKeys] = useState<React.Key[]>([]);
-
-  useEffect(() => {
-    return useJobStore.subscribe((state, prev) => {
-      if (state.searchExpandedKeys && state.searchExpandedKeys !== prev.searchExpandedKeys) {
-        setExpandedKeys(state.searchExpandedKeys);
-      }
-    });
-  }, []);
-
-  const handleExpand = useCallback(
-    (keys: React.Key[]) => {
-      const newKeys = keys.filter((k) => !expandedKeys.includes(k));
-      setExpandedKeys(keys);
-      for (const key of newKeys) {
-        const groupId = String(key);
-        if (!loadedGroups.has(groupId)) void fetchGroupChildren(groupId);
-      }
-    },
-    [expandedKeys, loadedGroups, fetchGroupChildren],
-  );
-
-  return { expandedKeys, setExpandedKeys, loadedGroups, fetchGroupChildren, handleExpand };
-}
-
 function useContextMenu(treeData: JobTreeNode[]) {
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(INITIAL_CTX);
 
@@ -262,7 +238,8 @@ function useJobTreeData({
   const selectNode = useJobStore((s) => s.selectNode);
 
   useTreeFetching(searchKeyword, typeFilter, statusFilter);
-  const { expandedKeys, setExpandedKeys, loadedGroups, fetchGroupChildren, handleExpand } = useTreeExpansion();
+  const { expandedKeys, setExpandedKeys, loadedGroups, fetchGroupChildren, handleExpand, revealFolder } =
+    useTreeExpansion();
   const { contextMenu, setContextMenu, handleRightClick } = useContextMenu(treeData);
   const onMore = useCallback(
     (event: React.MouseEvent, node: JobTreeNode) => {
@@ -286,12 +263,29 @@ function useJobTreeData({
     [treeData, expandedKeys, setExpandedKeys, loadedGroups, fetchGroupChildren, selectNode],
   );
 
-  return { expandedKeys, contextMenu, setContextMenu, handleSelect, handleRightClick, handleExpand, onMore };
+  return {
+    expandedKeys,
+    contextMenu,
+    setContextMenu,
+    handleSelect,
+    handleRightClick,
+    handleExpand,
+    onMore,
+    revealFolder,
+  };
 }
 
 // ---------- hooks: actions ----------
 
-function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
+function useJobTreeActions({
+  messageApi,
+  createFolderOpen,
+  onCloseCreateFolder,
+}: {
+  messageApi: MessageInstance;
+  createFolderOpen: boolean;
+  onCloseCreateFolder: (() => void) | undefined;
+}) {
   const { t } = useTranslation();
   const deleteNode = useJobStore((s) => s.deleteNode);
   const [createRequest, setCreateRequest] = useState<DefinitionCreateRequest>();
@@ -338,13 +332,17 @@ function useJobTreeActions({ messageApi }: { messageApi: MessageInstance }) {
     closeCreate: () => {
       setCreateRequest(undefined);
     },
-    groupParentId,
+    folderCreate: {
+      open: createFolderOpen || groupParentId !== null,
+      initialParentId: groupParentId ?? "",
+      onClose: () => {
+        setGroupParentId(null);
+        onCloseCreateFolder?.();
+      },
+    },
     moveNode,
     closeMove: () => {
       setMoveNode(null);
-    },
-    closeGroupCreate: () => {
-      setGroupParentId(null);
     },
   };
 }
@@ -455,6 +453,8 @@ function useContainerHeight() {
 // ---------- component ----------
 
 interface JobTreeProps {
+  createFolderOpen?: boolean;
+  onCloseCreateFolder?: () => void;
   searchKeyword?: string;
   typeFilter?: string[];
   statusFilter?: string[];
@@ -463,6 +463,8 @@ interface JobTreeProps {
 const EMPTY_FILTER: string[] = [];
 
 export default function JobTree({
+  createFolderOpen = false,
+  onCloseCreateFolder,
   searchKeyword = "",
   typeFilter = EMPTY_FILTER,
   statusFilter = EMPTY_FILTER,
@@ -473,9 +475,17 @@ export default function JobTree({
 
   const [messageApi, contextHolder] = message.useMessage();
 
-  const { expandedKeys, contextMenu, setContextMenu, handleSelect, handleRightClick, handleExpand, onMore } =
-    useJobTreeData({ searchKeyword, typeFilter, statusFilter });
-  const actions = useJobTreeActions({ messageApi });
+  const {
+    expandedKeys,
+    contextMenu,
+    setContextMenu,
+    handleSelect,
+    handleRightClick,
+    handleExpand,
+    onMore,
+    revealFolder,
+  } = useJobTreeData({ searchKeyword, typeFilter, statusFilter });
+  const actions = useJobTreeActions({ messageApi, createFolderOpen, onCloseCreateFolder });
   const lifecycle = useDefinitionLifecycle(messageApi);
   const [renameNode, setRenameNode] = useState<JobTreeNode | null>(null);
 
@@ -498,9 +508,10 @@ export default function JobTree({
           <Tree
             className="job-tree-wrapper"
             styles={jobTreeStyles}
-            showLine
             blockNode
             virtual
+            // Overlapping expand/collapse transitions can insert stale rows into the virtual list.
+            motion={false}
             height={height}
             switcherIcon={<DownOutlined />}
             expandedKeys={expandedKeys}
@@ -528,11 +539,7 @@ export default function JobTree({
         }}
       />
       <MoveNodeModal node={actions.moveNode} messageApi={messageApi} onClose={actions.closeMove} />
-      <GroupCreateModal
-        open={isNonEmptyString(actions.groupParentId)}
-        parentId={actions.groupParentId ?? ""}
-        onClose={actions.closeGroupCreate}
-      />
+      <GroupCreateModal {...actions.folderCreate} onCreated={revealFolder} />
       {actions.createRequest && (
         <DefinitionCreateDialog request={actions.createRequest} onClose={actions.closeCreate} />
       )}

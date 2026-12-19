@@ -16,6 +16,40 @@
   margin-block-end: var(--ant-margin-sm);
 }
 
+/* ProTable's light filter has no content-width prop. Reserve the range field's width before it opens. */
+.ant-pro-field-light-wrapper-container.runs-start-range {
+  inline-size: min(512px, calc(100dvw - 4 * var(--ant-padding-sm)));
+}
+
+.runs-start-range .ant-picker-range {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+/* The light filter's placement can clip the left edge after the toolbar wraps. */
+@media (max-width: 960px) {
+  .ant-popover:has(.ant-pro-field-light-wrapper-container.runs-start-range) {
+    left: max(var(--ant-padding-sm), calc((100dvw - 544px) / 2)) !important;
+    right: auto !important;
+  }
+}
+
+/* The date picker has no stacked date/time layout option. */
+@media (max-width: 560px) {
+  .runs-start-range-picker .ant-picker-datetime-panel {
+    flex-direction: column;
+  }
+
+  .runs-start-range-picker .ant-picker-time-panel .ant-picker-content {
+    block-size: 112px;
+  }
+
+  .runs-start-range-picker .ant-picker-time-panel-column {
+    flex: 1;
+    overflow-y: auto;
+  }
+}
+
 /* ProTable has no toolbar option that lets the status group and individual light filters wrap independently. */
 .runs-list-toolbar
   :is(

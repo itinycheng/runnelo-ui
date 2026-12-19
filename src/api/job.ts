@@ -93,7 +93,7 @@ function folderNode(folder: FolderDto): JobTreeNode {
   return {
     id: folderNodeId(folder.id),
     refId: folder.id,
-    pid: folder.parentId === FOLDER_ROOT_ID ? LEGACY_DEFINITIONS_ROOT_ID : folderNodeId(folder.parentId),
+    pid: folder.parentId === FOLDER_ROOT_ID ? "" : folderNodeId(folder.parentId),
     name: folder.name,
     kind: "group",
   };
@@ -170,25 +170,29 @@ function root(children?: JobTreeNode[]): JobTreeNode {
   };
 }
 
-/** 获取顶层分组（不含子节点） */
-export function getJobGroups(): Promise<JobTreeNode[]> {
+/** List top-level folders alongside the virtual group for unfiled definitions. */
+export async function getJobGroups(): Promise<JobTreeNode[]> {
   if (USE_MOCK_DEFINITION_GROUPS) return http.get<JobTreeNode[]>("/jobTree/roots");
-  return Promise.resolve([root()]);
+  try {
+    const folders = await http.get<FolderDto[]>("/job-folders", { suppressErrorToast: true });
+    return [root(), ...folders.map(folderNode)];
+  } catch (error) {
+    if (isCancel(error)) throw error;
+    return [root()];
+  }
 }
 
 /** 获取指定分组下的直接成员（子分组 + 叶子节点） */
 export async function getJobsByGroup(groupId: string): Promise<JobTreeNode[]> {
   if (USE_MOCK_DEFINITION_GROUPS) return http.get<JobTreeNode[]>("/jobTree/children", { params: { groupId } });
   if (groupId === LEGACY_DEFINITIONS_ROOT_ID) {
-    // The root holds every top-level folder, the workflows placed at the root, and all
-    // tasks: the legacy backend keeps tasks outside the folder hierarchy.
+    // The virtual group holds root workflows and legacy tasks, which have no folder column.
     try {
       const [children, tasks] = await Promise.all([
         http.get<FolderChildrenDto>("/job-folders/children"),
         allLegacyPages<JobInfo>("/jobInfo/page"),
       ]);
       return [
-        ...children.folders.map(folderNode),
         ...children.flows.map((flow) => flowNode(flow)),
         // The deployed backend already excludes DELETE rows; keep the mock adapter honest too.
         ...tasks.map((job) => jobNode(job)).filter((node) => node.lifecycleStatus !== "DELETE"),
@@ -203,7 +207,7 @@ export async function getJobsByGroup(groupId: string): Promise<JobTreeNode[]> {
   const folderId = folderIdFromNodeId(groupId);
   if (folderId == null) return Promise.resolve([]);
   return http
-    .get<FolderChildrenDto>("/job-folders/children", { params: { folderId } })
+    .get<FolderChildrenDto>(`/job-folders/${String(folderId)}/children`)
     .then((children) => [
       ...children.folders.map(folderNode),
       ...children.flows.map((flow) => flowNode(flow, groupId)),

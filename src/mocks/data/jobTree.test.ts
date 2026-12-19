@@ -1,6 +1,6 @@
 import { http } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import {
   createJobInfo,
@@ -21,29 +21,36 @@ const server = setupServer(...workflowHandlers, ...jobFolderHandlers, ...jobFlow
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });
 });
+afterEach(() => {
+  server.resetHandlers();
+});
 afterAll(() => {
   server.close();
 });
 
 describe("legacy definition tree adapter", () => {
-  it("exposes one virtual root without calling a nonexistent jobGroup endpoint", async () => {
-    await expect(getJobGroups()).resolves.toEqual([
-      expect.objectContaining({ id: LEGACY_DEFINITIONS_ROOT_ID, kind: "group", pid: "" }),
-    ]);
-  });
-
-  it("combines root folders, root workflows, and jobInfo/page beneath the virtual root", async () => {
+  it("shows real root folders as siblings of the unfiled definitions group", async () => {
+    const folders = [
+      { id: 3, name: "etl", parentId: 0 },
+      { id: 4, name: "reports", parentId: 0 },
+    ];
     server.use(
+      http.get("/api/job-folders", () => ok(folders)),
       http.get("/api/job-folders/children", () =>
         ok({
-          folders: [{ id: 3, name: "etl", parentId: 0 }],
+          folders,
           flows: [{ id: 21, name: "wf-a", type: "JOB_FLOW", status: "ONLINE" }],
         }),
       ),
     );
 
+    expect((await getJobGroups()).map(({ id, pid }) => [id, pid])).toEqual([
+      [LEGACY_DEFINITIONS_ROOT_ID, ""],
+      ["group:3", ""],
+      ["group:4", ""],
+    ]);
     const children = await getJobsByGroup(LEGACY_DEFINITIONS_ROOT_ID);
-    expect(children).toContainEqual(expect.objectContaining({ id: "group:3", kind: "group" }));
+    expect(children.some((node) => node.kind === "group")).toBe(false);
     expect(children).toContainEqual(
       expect.objectContaining({ id: "flow:21", kind: "workflow", pid: LEGACY_DEFINITIONS_ROOT_ID }),
     );

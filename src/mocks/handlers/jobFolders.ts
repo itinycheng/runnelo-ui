@@ -8,7 +8,9 @@ import { ok } from "@/mocks/lib/response";
  * real-backend branch. Tests override them with their own folder trees.
  */
 export const jobFolderHandlers = [
+  http.get("/api/job-folders", () => ok([])),
   http.get("/api/job-folders/children", () => ok({ folders: [], flows: [] })),
+  http.get("/api/job-folders/:folderId/children", () => ok({ folders: [], flows: [] })),
   http.get("/api/job-folders/deleted", () => ok([])),
   http.get("/api/job-folders/:folderId", ({ params }) =>
     ok({ id: Number(params["folderId"]), name: "folder", parentId: 0 }),

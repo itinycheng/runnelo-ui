@@ -104,7 +104,9 @@ Explorer and Search align their title rows with the 36px tab strip.
 The activity rail, settings rail, and panel toggles use the theme's selection
 colors. Selected rail icons inherit the selection foreground. The definition
 tree uses a soft tint for selection and a neutral fill for hover. Both fills
-start after the branch guides and expand arrow.
+start after the branch guides and expand arrow. Top-level folder names use
+medium weight. Each ancestor folder contributes one vertical guide and a
+compact indent. Leaf rows start with their type icon.
 Task and workflow icons use their type colors. The trailing icon shows the
 definition's scheduling status. The legacy adapter requests latest-run data
 when a run-status filter is active.
@@ -117,10 +119,13 @@ retains the dot grid, and the palette uses a single vertical divider against
 the canvas. The workflow header sits below the tabs with a single bottom
 divider. It shows the workflow's folder path and name with the canvas status
 beside Add Existing Task, Save Canvas, and the palette toggle. Mock mode uses
-the definition groups. The legacy adapter shows its Definitions root, which
-holds the backend folders and the workflows placed at the root; tasks stay
-flat because the legacy job table has no folder column. Close buttons reserve
-space for stable tab widths. Dragging changes the tab strip order while
+the definition groups. In the legacy adapter, Explorer shows backend
+top-level folders beside Definitions, which groups root workflows and tasks.
+Tasks stay flat because the legacy job table has no folder column. Users
+with task edit permission can create a folder from the Explorer header and
+choose the top level or an existing top-level folder as its parent. A
+folder's New Subfolder action preselects it in the same dialog.
+Close buttons reserve space for stable tab widths. Dragging changes the tab strip order while
 opened editor panels stay mounted in their existing order, preserving drafts
 and editor state.
 

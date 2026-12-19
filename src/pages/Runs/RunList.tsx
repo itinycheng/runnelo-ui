@@ -169,11 +169,23 @@ function RunActions({
   );
 }
 
+const startRangeColumn = {
+  dataIndex: "startRange",
+  valueType: "dateTimeRange",
+  hideInTable: true,
+  formItemProps: { lightProps: { placement: "bottomRight", className: "runs-start-range" } },
+  fieldProps: {
+    placement: "bottomRight",
+    popupAlign: { overflow: { adjustX: 1, adjustY: 1, shiftX: true, shiftY: true } },
+    classNames: { popup: { root: "runs-start-range-picker" } },
+  },
+} satisfies ProColumns<FlowRun>;
+
 function useRunColumns(openDetail: (id: string) => void, onKill: (id: string) => void) {
   const { t } = useTranslation();
   return useMemo<ProColumns<FlowRun>[]>(
     () => [
-      { title: t("runs.startTime"), dataIndex: "startRange", valueType: "dateTimeRange", hideInTable: true },
+      { ...startRangeColumn, title: t("runs.startTime") },
       {
         title: t("common.name"),
         dataIndex: "name",

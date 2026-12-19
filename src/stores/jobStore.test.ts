@@ -92,12 +92,15 @@ describe("jobStore group/leaf backend wiring", () => {
     expect(useJobStore.getState().selectedNode).toBeNull();
   });
 
-  it("createGroup calls backend then adds a group node", async () => {
+  it("adds a new root folder beside the existing root folders", async () => {
     vi.mocked(jobApi.createJobGroup).mockResolvedValue("g-new");
-    useJobStore.setState({ treeData: [] });
+    useJobStore.setState({ treeData: [{ id: "g-existing", name: "Existing", kind: "group", pid: "" }] });
     await useJobStore.getState().createGroup("G", "");
     expect(jobApi.createJobGroup).toHaveBeenCalledWith({ name: "G", pid: "" });
-    expect(useJobStore.getState().treeData.some((n) => n.id === "g-new" && n.kind === "group")).toBe(true);
+    expect(useJobStore.getState().treeData.map(({ id, pid }) => [id, pid])).toEqual([
+      ["g-existing", ""],
+      ["g-new", ""],
+    ]);
   });
 
   it("createWorkflow persists a compatible legacy flow and opens it", async () => {

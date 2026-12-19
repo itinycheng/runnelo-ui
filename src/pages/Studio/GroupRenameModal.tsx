@@ -1,3 +1,4 @@
+import { LEGACY_DEFINITIONS_ROOT_ID } from "@/api/job";
 import { useJobStore } from "@/stores/jobStore";
 import type { JobTreeNode } from "@/types/job";
 import { findNodeById } from "@/utils/tree";
@@ -7,7 +8,9 @@ import { GroupEditModal } from "./GroupEditModal";
 /** Names of a node's same-level groups (excluding itself), for duplicate checks. */
 function groupSiblingNames(treeData: JobTreeNode[], node: JobTreeNode): string[] {
   const siblings = node.pid ? (findNodeById(treeData, node.pid)?.children ?? []) : treeData;
-  return siblings.filter((item) => item.kind === "group" && item.id !== node.id).map((item) => item.name);
+  return siblings
+    .filter((item) => item.kind === "group" && item.id !== node.id && item.id !== LEGACY_DEFINITIONS_ROOT_ID)
+    .map((item) => item.name);
 }
 
 /** Rename modal for a group node; reads the store so JobTree only holds the target. */

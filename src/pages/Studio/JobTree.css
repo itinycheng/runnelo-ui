@@ -80,3 +80,22 @@
   position: relative;
   z-index: 1;
 }
+
+/* Tree's showLine adds leaf connectors. Draw only the ancestor guides. */
+.job-tree-wrapper .ant-tree-indent-unit {
+  position: relative;
+  height: 100%;
+}
+
+.job-tree-wrapper .ant-tree-indent-unit::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  border-inline-start: 1px solid var(--ant-color-border-secondary);
+  content: "";
+}
+
+/* Tree reserves the switcher column for leaves even with showLine disabled. */
+.job-tree-wrapper .ant-tree-switcher-noop {
+  display: none;
+}

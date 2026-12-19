@@ -91,7 +91,7 @@ function filterMenuByPermission(
   effective: ReturnType<typeof useAuthPermissions>,
 ): LayoutRouteItem[] | undefined {
   if (!items) return items;
-  const filtered = items
+  return items
     .map((item): LayoutRouteItem | null => {
       if (item.children && item.children.length > 0) {
         const children = filterMenuByPermission(item.children, effective);
@@ -104,7 +104,6 @@ function filterMenuByPermission(
       return item;
     })
     .filter((item): item is LayoutRouteItem => item !== null);
-  return filtered;
 }
 
 function buildAdminMenuItem({ segment, labelKey, Icon }: (typeof adminRoutes)[number], t: TFunc): LayoutRouteItem {

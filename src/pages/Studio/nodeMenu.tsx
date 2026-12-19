@@ -35,8 +35,7 @@ function groupMenu(node: JobTreeNode, t: TFunction, canCreate: boolean): MenuIte
     ? [{ key: "createDefinition", icon: <PlusOutlined />, label: t("studioCreate.byType") }]
     : [];
   if (node.id === LEGACY_DEFINITIONS_ROOT_ID) return items;
-  // Legacy mode nests folders under the virtual Definitions root, so both shapes can add a subgroup.
-  if (node.pid === "" || node.pid === LEGACY_DEFINITIONS_ROOT_ID)
+  if (canCreate && node.pid === "")
     items.push({ key: "addSubgroup", icon: <FolderAddOutlined />, label: t("workflow.addSubgroup") });
   items.push(
     { type: "divider" },

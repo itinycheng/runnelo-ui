@@ -1,5 +1,5 @@
-import { Form, Input, Modal } from "antd";
-import { useEffect } from "react";
+import { Form, Input, Modal, Select } from "antd";
+import { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
 
 interface GroupEditModalProps {
@@ -8,7 +8,12 @@ interface GroupEditModalProps {
   mode: "create" | "rename";
   initialName?: string | undefined;
   confirmLoading?: boolean;
-  /** Names of same-level groups (excluding self) used to reject duplicates. */
+  parentFolder?: {
+    value: string;
+    options: { value: string; label: string }[];
+    loading: boolean;
+    onChange: (id: string) => void;
+  };
   siblingNames?: string[] | undefined;
   onOk: (name: string) => void | Promise<void>;
   onCancel: () => void;
@@ -16,22 +21,19 @@ interface GroupEditModalProps {
 
 const EMPTY: string[] = [];
 
-/**
- * Name a job group. Reused for both creating and renaming; a future optional
- * parent-group selector can be added as another Form.Item without touching
- * callers (they already pass the target level's siblings).
- */
 export function GroupEditModal({
   open,
   mode,
   initialName = "",
   confirmLoading = false,
+  parentFolder,
   siblingNames = EMPTY,
   onOk,
   onCancel,
 }: GroupEditModalProps) {
   const { t } = useTranslation();
   const [form] = Form.useForm<{ name: string }>();
+  const parentSelectId = useId();
 
   useEffect(() => {
     if (open) form.setFieldsValue({ name: initialName });
@@ -52,7 +54,21 @@ export function GroupEditModal({
       destroyOnHidden
       data-testid="group-edit-modal"
     >
-      <Form form={form} layout="vertical" preserve={false}>
+      <Form form={form} layout="vertical" preserve={false} disabled={confirmLoading}>
+        {parentFolder && (
+          <Form.Item htmlFor={parentSelectId} label={t("workflow.parentFolder")}>
+            <Select
+              id={parentSelectId}
+              value={parentFolder.value}
+              options={parentFolder.options}
+              loading={parentFolder.loading}
+              onChange={(id) => {
+                parentFolder.onChange(id);
+                form.setFields([{ name: "name", errors: [] }]);
+              }}
+            />
+          </Form.Item>
+        )}
         <Form.Item
           name="name"
           label={t("workflow.groupName")}

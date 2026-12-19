@@ -12,11 +12,11 @@ import { Badge, Button, Flex, Input, Popover, Tag, Tooltip, Typography } from "a
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import { SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDTH } from "@/constants/layout";
 import JobTree from "@/pages/Studio/JobTree";
+import { useAuthPermissions } from "@/stores/authStore";
+import { hasPermission } from "@/utils/permission";
 
-import GroupCreateModal from "./GroupCreateModal";
 import TrashPanel from "./TrashPanel";
 
 const JOB_TYPE_FILTERS = [
@@ -273,12 +273,12 @@ function FilterPopoverContent({
 }
 
 function TreeFilterHeader({
-  onAddRootGroup,
+  onCreateFolder,
   onToggleFilter,
   open,
   active,
 }: {
-  onAddRootGroup?: (() => void) | undefined;
+  onCreateFolder?: (() => void) | undefined;
   onToggleFilter: () => void;
   open: boolean;
   active: boolean;
@@ -288,14 +288,14 @@ function TreeFilterHeader({
     <Flex className="studio-sider-header" align="center" justify="space-between">
       <Typography.Text className="studio-sider-title">{t("sider.jobs")}</Typography.Text>
       <Flex align="center" gap={4}>
-        {onAddRootGroup && (
+        {onCreateFolder && (
           <Tooltip title={t("workflow.addGroup")} placement="left">
             <Button
               type="text"
               size="small"
               icon={<FolderAddOutlined aria-hidden />}
               aria-label={t("workflow.addGroup")}
-              onClick={onAddRootGroup}
+              onClick={onCreateFolder}
             />
           </Tooltip>
         )}
@@ -318,10 +318,10 @@ function TreeFilterHeader({
 /** Explorer header with a collapsible inline filter (keyword + type/status popover). */
 function TreeFilterBar({
   onChange,
-  onAddRootGroup,
+  onCreateFolder,
 }: {
   onChange: (filter: FilterState) => void;
-  onAddRootGroup?: (() => void) | undefined;
+  onCreateFolder?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -354,7 +354,7 @@ function TreeFilterBar({
 
   return (
     <>
-      <TreeFilterHeader onAddRootGroup={onAddRootGroup} onToggleFilter={toggleOpen} open={open} active={active} />
+      <TreeFilterHeader onCreateFolder={onCreateFolder} onToggleFilter={toggleOpen} open={open} active={active} />
       {open && (
         <Flex className="studio-sider-filter" gap={4}>
           <Input
@@ -400,31 +400,33 @@ function TreeFilterBar({
 
 /** Tree panel — job tree with add group button and a collapsible inline filter */
 function TreePanel() {
+  const canCreateFolder = hasPermission(useAuthPermissions(), "TASK_EDIT");
   const [filter, setFilter] = useState<FilterState>({ keyword: "", types: [], statuses: [] });
-  const [creatingRoot, setCreatingRoot] = useState(false);
+  const [creatingFolder, setCreatingFolder] = useState(false);
 
   return (
     <Flex vertical style={{ height: "100%" }}>
       <TreeFilterBar
         onChange={setFilter}
-        onAddRootGroup={
-          USE_MOCK_DEFINITION_GROUPS
+        onCreateFolder={
+          canCreateFolder
             ? () => {
-                setCreatingRoot(true);
+                setCreatingFolder(true);
               }
             : undefined
         }
       />
       <div className="studio-sider-body">
-        <JobTree searchKeyword={filter.keyword} typeFilter={filter.types} statusFilter={filter.statuses} />
+        <JobTree
+          searchKeyword={filter.keyword}
+          typeFilter={filter.types}
+          statusFilter={filter.statuses}
+          createFolderOpen={creatingFolder}
+          onCloseCreateFolder={() => {
+            setCreatingFolder(false);
+          }}
+        />
       </div>
-      <GroupCreateModal
-        open={creatingRoot}
-        parentId=""
-        onClose={() => {
-          setCreatingRoot(false);
-        }}
-      />
     </Flex>
   );
 }
