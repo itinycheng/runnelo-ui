@@ -77,9 +77,10 @@ The header theme button switches between Light and Dark. The page crossfades
 where View Transitions are supported and switches immediately when reduced
 motion is preferred. `src/stores/themeStore.ts` persists `light` or `dark` in
 `runnelo.theme`. The selected appearance applies across routes, including
-Login, share cards, ProLayout, the Studio canvas, and Monaco. Dark Monaco
-uses the Studio canvas background with Monaco's dark syntax highlighting.
-Light uses Monaco's light editor theme.
+Login, share cards, ProLayout, the Studio canvas, and Monaco. Light Monaco
+uses the editor surface background with Monaco's light syntax highlighting.
+Dark Monaco uses the Studio canvas background with Monaco's dark syntax
+highlighting.
 
 The Runnelo wordmark uses the palette's brand color on Login and share cards.
 The dark Header uses the theme's text color for the wordmark.

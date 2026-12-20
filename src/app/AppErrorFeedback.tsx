@@ -17,7 +17,7 @@ const notificationStyles: NotificationArgsProps["styles"] = {
   root: {
     width: "min(360px, calc(100vw - 24px))",
     padding: "14px 14px 12px 12px",
-    borderInlineStart: "3px solid var(--ant-color-error)",
+    borderInlineStart: "1px solid var(--ant-color-error)",
     borderRadius: 8,
   },
   title: {

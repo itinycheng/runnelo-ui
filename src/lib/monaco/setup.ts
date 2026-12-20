@@ -31,14 +31,26 @@ self.MonacoEnvironment = {
   },
 };
 
-const { palette } = appThemes[APP_APPEARANCE.DARK];
+const lightPalette = appThemes[APP_APPEARANCE.LIGHT].palette;
+monaco.editor.defineTheme(APP_APPEARANCE.LIGHT, {
+  base: "vs",
+  inherit: true,
+  rules: [],
+  colors: {
+    // Match the editor container surface so the editor and canvas share one color.
+    "editor.background": lightPalette.surface,
+    "editor.lineHighlightBackground": lightPalette.surfaceSubtle,
+  },
+});
+
+const darkPalette = appThemes[APP_APPEARANCE.DARK].palette;
 monaco.editor.defineTheme(APP_APPEARANCE.DARK, {
   base: "vs-dark",
   inherit: true,
   rules: [],
   colors: {
-    "editor.background": palette.canvas,
-    "editor.lineHighlightBackground": palette.surfaceSubtle,
+    "editor.background": darkPalette.canvas,
+    "editor.lineHighlightBackground": darkPalette.surfaceSubtle,
   },
 });
 
