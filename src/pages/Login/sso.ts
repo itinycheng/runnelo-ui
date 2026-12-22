@@ -21,6 +21,10 @@ export function readSsoCallback(search: string): LoginRequest | null {
   return null;
 }
 
+export function clearUrlSearch(): void {
+  window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+}
+
 export function safeReturnTo(value: string | null): string {
   if (value === null || !value.startsWith("/")) {
     return DASHBOARD_PATH;

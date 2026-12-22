@@ -1,9 +1,4 @@
-import {
-  AppstoreOutlined,
-  LogoutOutlined,
-  SafetyCertificateOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
+import { AppstoreOutlined, LogoutOutlined, SafetyCertificateOutlined, UserOutlined } from "@ant-design/icons";
 import { Button, ConfigProvider, Dropdown, Flex, type MenuProps, Space, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";

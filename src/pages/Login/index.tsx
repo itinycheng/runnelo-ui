@@ -16,6 +16,7 @@ import LoginBackground from "./LoginBackground";
 import { localLoginErrorMessage } from "./loginError";
 import {
   addReauthentication,
+  clearUrlSearch,
   consumeReturnTo,
   readSsoCallback,
   rememberReturnTo,
@@ -96,36 +97,43 @@ function SsoLoginPanel({ ssoLoginUrl, onRedirect }: { ssoLoginUrl: string; onRed
   );
 }
 
-function useLoginBootstrap() {
+function useReturnToPath() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const [callback] = useState(() => readSsoCallback(window.location.search));
-  const [ssoDone, setSsoDone] = useState(callback == null);
-  const [loginConfig, setLoginConfig] = useState<LoginConfig | null>();
-  const login = useAuthStore((state) => state.login);
-  const callbackStarted = useRef(false);
-  const ssoFailed = new URLSearchParams(location.search).get("ssoFailed") === "1";
   const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
-  const returnTo = safeReturnTo(
+  return safeReturnTo(
     from?.pathname != null ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : savedReturnTo(),
   );
+}
+
+/** Exchanges SSO callback credentials (?ticket= / ?code= before the hash) for SSO deployments. */
+function useSsoCallbackLogin(returnTo: string, enabled: boolean) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const login = useAuthStore((state) => state.login);
+  const [callback] = useState(() => readSsoCallback(window.location.search));
+  const [loginFinished, setLoginFinished] = useState(callback == null);
+  const callbackStarted = useRef(false);
+  const loginFailed = new URLSearchParams(location.search).get("loginFailed") === "1";
 
   useEffect(() => {
-    if (!callback || callbackStarted.current) return;
+    if (!callback || !enabled || callbackStarted.current) return;
     callbackStarted.current = true;
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.hash);
+    clearUrlSearch();
     void login(callback)
-      .then(() => {
-        void navigate(consumeReturnTo(returnTo), { replace: true });
-      })
-      .catch(() => void navigate(`${LOGIN_PATH}?ssoFailed=1`, { replace: true }))
+      .then(() => void navigate(consumeReturnTo(returnTo), { replace: true }))
+      .catch(() => void navigate(`${LOGIN_PATH}?loginFailed=1`, { replace: true }))
       .finally(() => {
-        setSsoDone(true);
+        setLoginFinished(true);
       });
-  }, [callback, login, navigate, returnTo]);
+  }, [callback, enabled, login, navigate, returnTo]);
+
+  return { loginFinished, loginFailed };
+}
+
+function useLoginConfig() {
+  const [loginConfig, setLoginConfig] = useState<LoginConfig | null>();
 
   useEffect(() => {
-    if (!ssoDone || loginConfig !== undefined) return;
     let mounted = true;
     getLoginConfig()
       .then((config) => {
@@ -137,27 +145,23 @@ function useLoginBootstrap() {
     return () => {
       mounted = false;
     };
-  }, [ssoDone, loginConfig]);
+  }, []);
 
-  return {
-    loginConfig,
-    ssoFailed,
-    login,
-    navigate,
-    returnTo,
-  };
+  return loginConfig;
 }
 
-export default function Login() {
+function useLocalLogin(returnTo: string) {
   const { message } = AntApp.useApp();
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const login = useAuthStore((state) => state.login);
   const [submitting, setSubmitting] = useState(false);
-  const { loginConfig, ssoFailed, login, navigate, returnTo } = useLoginBootstrap();
 
-  const handleSubmit = async (values: LoginFormValues) => {
+  const handleLocalLogin = async (values: LoginFormValues) => {
     setSubmitting(true);
     try {
       await login({ username: values.username, password: values.password });
+      clearUrlSearch();
       void message.success(t("login.loginSuccess"));
       await navigate(returnTo, { replace: true });
     } catch (error: unknown) {
@@ -166,6 +170,18 @@ export default function Login() {
       setSubmitting(false);
     }
   };
+
+  return { submitting, handleLocalLogin };
+}
+
+export default function Login() {
+  const { t } = useTranslation();
+  const returnTo = useReturnToPath();
+  const loginConfig = useLoginConfig();
+  const ssoEnabled =
+    loginConfig != null && loginConfig.authType !== "LOCAL" && isNonEmptyString(loginConfig.ssoLoginUrl);
+  const { loginFinished, loginFailed } = useSsoCallbackLogin(returnTo, ssoEnabled);
+  const { submitting, handleLocalLogin } = useLocalLogin(returnTo);
 
   return (
     <Flex justify="center" align="center" style={loginPageStyle}>
@@ -176,15 +192,15 @@ export default function Login() {
           <EnvironmentHeader />
         </div>
         <BrandLogo height={38} style={{ display: "flex", justifyContent: "center", margin: "0 auto 24px" }} />
-        {loginConfig === undefined ? (
+        {loginConfig === undefined || (ssoEnabled && !loginFinished) ? (
           <Flex justify="center" style={{ padding: 24 }}>
             <Spin data-testid="login-config-loading" />
           </Flex>
         ) : loginConfig?.authType === "LOCAL" ? (
-          <LocalLoginForm onFinish={handleSubmit} loading={submitting} />
-        ) : isNonEmptyString(loginConfig?.ssoLoginUrl) ? (
+          <LocalLoginForm onFinish={handleLocalLogin} loading={submitting} />
+        ) : ssoEnabled ? (
           <SsoLoginPanel
-            ssoLoginUrl={addReauthentication(loginConfig.ssoLoginUrl, loginConfig.authType, ssoFailed)}
+            ssoLoginUrl={addReauthentication(loginConfig.ssoLoginUrl, loginConfig.authType, loginFailed)}
             onRedirect={() => {
               rememberReturnTo(returnTo);
             }}
