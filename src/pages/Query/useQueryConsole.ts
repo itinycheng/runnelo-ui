@@ -20,8 +20,10 @@ export interface DsOption {
   value: string;
 }
 
-function datasourceOption(datasource: DataSource): DsOption {
-  return { label: `${datasource.name} (${datasource.type})`, value: datasource.id };
+type QueryDatasource = Pick<DataSource, "name" | "type"> & { id: string | number };
+
+function datasourceOption(datasource: QueryDatasource): DsOption {
+  return { label: `${datasource.name} (${datasource.type})`, value: String(datasource.id) };
 }
 
 /** State + handlers backing the SQL query console page. */
@@ -29,7 +31,7 @@ export function useQueryConsole() {
   const { t } = useTranslation();
   const editorRef = useRef<CodeEditorHandle>(null);
   const [datasourceId, setDatasourceId] = useState<string>();
-  const [sql, setSql] = useState("SELECT * FROM orders LIMIT 100;");
+  const [sql, setSql] = useState("SELECT 1;");
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const history = useQueryHistory();
   const datasourceQuery = useQuery(
