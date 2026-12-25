@@ -29,8 +29,7 @@ export async function resolveTaskRunTarget(task: JobInfo, canvas?: CanvasTaskRun
 }
 
 function resolveStartId(flow: JobFlow, jobId: number, canvas?: CanvasTaskRunContext) {
-  if (flow.type === "JOB_LIST" && !canvas) return jobId;
-  const graph = flow.type === "JOB_FLOW" ? flow.flow : undefined;
+  const graph = flow.flow;
   const matches =
     graph && "vertices" in graph
       ? graph.vertices.filter((vertex) => vertex.jobId === jobId && (!canvas || String(vertex.id) === canvas.vertexId))

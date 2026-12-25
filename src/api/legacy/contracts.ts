@@ -40,7 +40,7 @@ export interface LegacyFlowRunDto {
   flowId: number | string;
   name: string;
   userId?: number | string;
-  type: JobFlowType;
+  type: JobType | JobFlowType;
   status: string;
   startTime?: string;
   endTime?: string;

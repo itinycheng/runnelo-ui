@@ -56,7 +56,7 @@ export type ParamTransferMode = (typeof PARAM_TRANSFER_MODES)[number];
 export const JOB_STATUSES = ["ONLINE", "OFFLINE", "DELETE"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
-export const JOB_FLOW_TYPES = ["JOB_FLOW", "JOB_LIST"] as const;
+export const JOB_FLOW_TYPES = ["JOB_FLOW"] as const;
 export type JobFlowType = (typeof JOB_FLOW_TYPES)[number];
 
 export const JOB_FLOW_STATUSES = ["DELETE", "OFFLINE", "ONLINE", "SCHEDULING"] as const;

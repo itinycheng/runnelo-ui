@@ -6,8 +6,7 @@ import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { isFlowType } from "./runStatus";
 
 export function isSingleTaskRun(run: FlowRunDetail): boolean {
-  // The legacy API also wraps standalone tasks in a one-vertex job list.
-  return !isFlowType(run.type) || (run.type === "JOB_LIST" && run.graph.nodes.length === 1 && run.nodes.length <= 1);
+  return !isFlowType(run.type);
 }
 
 export function parseRunTime(value?: string): number | undefined {

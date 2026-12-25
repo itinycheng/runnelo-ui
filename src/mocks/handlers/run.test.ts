@@ -48,7 +48,7 @@ describe("jobFlowRun endpoints", () => {
   });
   it("loads a standalone task log by its execution ID", async () => {
     const all = await getFlowRuns({ page: 1, pageSize: 50 });
-    const single = requireDefined(all.data.find((run) => run.type === "JOB_LIST"));
+    const single = requireDefined(all.data.find((run) => run.type === "SHELL"));
     const detail = await getFlowRunDetail(single.id);
     expect(detail.nodes).toHaveLength(1);
     expect(requireDefined(detail.nodes[0]).id).not.toBe(single.id);

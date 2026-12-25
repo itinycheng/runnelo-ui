@@ -1,7 +1,6 @@
 import { isCancel } from "axios";
 
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
-import type { ExecutionStatus } from "@/constants/enums";
 import type { IPage } from "@/types/common";
 import type { JobFlow, JobInfo } from "@/types/entities";
 import type { JobTreeNode } from "@/types/job";
@@ -9,16 +8,12 @@ import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { http } from "@/utils/request";
 
 export const DEFINITIONS_ROOT_ID = "legacy:definitions";
-export const DEFINITIONS_ROOT_NAME = "Definitions";
+export const DEFINITIONS_ROOT_NAME = "legacy";
 const DEFINITION_PAGE_LIMIT = 1_000;
 /** Backend folder id 0 is the Explorer root. */
 const FOLDER_ROOT_ID = 0;
 /** UI group node id prefix; group nodes keep the numeric folder id in `refId`. */
 const FOLDER_NODE_PREFIX = "group:";
-
-interface BackendJobDetailsDto extends JobInfo {
-  jobRunStatus?: ExecutionStatus;
-}
 
 interface FolderDto {
   id: number;
@@ -42,14 +37,6 @@ export function definitionRef(id: string | number): string | number {
   return separator < 0 ? id : value.slice(separator + 1);
 }
 
-function runStatus(status?: ExecutionStatus): JobTreeNode["status"] {
-  if (status === "SUCCESS") return "success";
-  if (["FAILURE", "ERROR", "ABNORMAL", "NOT_EXIST", "EXPECTED_FAILURE"].includes(status ?? "")) return "failed";
-  if (["SUBMITTED", "RUNNING", "KILLING"].includes(status ?? "")) return "running";
-  if (status === "KILLED") return "stopped";
-  return "pending";
-}
-
 function flowNode(flow: JobFlow, pid: string = DEFINITIONS_ROOT_ID): JobTreeNode {
   if (flow.id == null) throw new Error("Missing flow definition ID");
   return {
@@ -60,19 +47,6 @@ function flowNode(flow: JobFlow, pid: string = DEFINITIONS_ROOT_ID): JobTreeNode
     kind: "workflow",
     lifecycleStatus: flow.status,
     tags: flow.tags,
-  };
-}
-
-function jobNode(job: JobInfo, pid: string = DEFINITIONS_ROOT_ID): JobTreeNode {
-  if (job.id == null) throw new Error("Missing job definition ID");
-  return {
-    id: definitionId("job", job.id),
-    refId: job.id,
-    pid,
-    name: job.name,
-    kind: "task",
-    jobType: job.type,
-    lifecycleStatus: job.status,
   };
 }
 
@@ -118,17 +92,10 @@ export async function getFolderPath(folderId?: number): Promise<string[]> {
   return names;
 }
 
-async function listDefinitions(keyword?: string, includeJobRuns = false): Promise<JobTreeNode[]> {
+async function listDefinitions(keyword?: string): Promise<JobTreeNode[]> {
   const params = { name: isNonEmptyString(keyword) ? keyword : undefined };
-  const [flows, jobs] = await Promise.all([
-    fetchAllPages<JobFlow>("/jobFlow/page", params),
-    fetchAllPages<BackendJobDetailsDto>("/jobInfo/page", { ...params, includeJobRuns: includeJobRuns || undefined }),
-  ]);
-  const tasks = jobs.map((job) => ({
-    ...jobNode(job),
-    status: includeJobRuns ? runStatus(job.jobRunStatus) : undefined,
-  }));
-  return [...flows.map((flow) => flowNode(flow)), ...tasks].filter((node) => node.lifecycleStatus !== "DELETE");
+  const flows = await fetchAllPages<JobFlow>("/jobFlow/page", params);
+  return flows.map((flow) => flowNode(flow)).filter((node) => node.lifecycleStatus !== "DELETE");
 }
 
 async function fetchAllPages<T>(path: string, extraParams: Record<string, unknown> = {}): Promise<T[]> {
@@ -147,16 +114,13 @@ export async function getDeletedDefinitions(): Promise<JobTreeNode[]> {
   // The backend excludes DELETE rows unless a status is requested, so filtering the
   // full page client-side would always return an empty trash.
   const deletedOnly = { status: "DELETE" };
-  const [flows, jobs, folders] = await Promise.all([
+  const [flows, folders] = await Promise.all([
     fetchAllPages<JobFlow>("/jobFlow/page", deletedOnly),
-    fetchAllPages<JobInfo>("/jobInfo/page", deletedOnly),
     http.get<FolderDto[]>("/job-folders/deleted").catch(() => [] as FolderDto[]),
   ]);
-  return [
-    ...folders.map(folderNode),
-    ...flows.map((flow) => flowNode(flow)),
-    ...jobs.map((job) => jobNode(job)),
-  ].filter((node) => node.kind === "group" || node.lifecycleStatus === "DELETE");
+  return [...folders.map(folderNode), ...flows.map((flow) => flowNode(flow))].filter(
+    (node) => node.kind === "group" || node.lifecycleStatus === "DELETE",
+  );
 }
 
 function root(children?: JobTreeNode[]): JobTreeNode {
@@ -170,7 +134,7 @@ function root(children?: JobTreeNode[]): JobTreeNode {
   };
 }
 
-/** List top-level folders alongside the virtual group for unfiled definitions. */
+/** List top-level folders alongside the virtual group for unfiled workflows. */
 export async function getJobGroups(): Promise<JobTreeNode[]> {
   if (USE_MOCK_DEFINITION_GROUPS) return http.get<JobTreeNode[]>("/jobTree/roots");
   try {
@@ -186,22 +150,13 @@ export async function getJobGroups(): Promise<JobTreeNode[]> {
 export async function getJobsByGroup(groupId: string): Promise<JobTreeNode[]> {
   if (USE_MOCK_DEFINITION_GROUPS) return http.get<JobTreeNode[]>("/jobTree/children", { params: { groupId } });
   if (groupId === DEFINITIONS_ROOT_ID) {
-    // The virtual group holds root workflows and legacy tasks, which have no folder column.
-    try {
-      const [children, tasks] = await Promise.all([
-        http.get<FolderChildrenDto>("/job-folders/children"),
-        fetchAllPages<JobInfo>("/jobInfo/page"),
-      ]);
-      return [
-        ...children.flows.map((flow) => flowNode(flow)),
-        // The deployed backend already excludes DELETE rows; keep the mock adapter honest too.
-        ...tasks.map((job) => jobNode(job)).filter((node) => node.lifecycleStatus !== "DELETE"),
-      ];
-    } catch (error) {
-      if (isCancel(error)) throw error;
-      // A deployment without the folder endpoints still gets the flat legacy listing.
-      return listDefinitions();
-    }
+    // The backend folder endpoint only matches folder_id = 0. Older workflows
+    // without a folder have NULL, so the virtual legacy group reads the flow page.
+    const flows = await fetchAllPages<JobFlow>("/jobFlow/page");
+    return flows
+      .filter((flow) => flow.folderId == null || flow.folderId === FOLDER_ROOT_ID)
+      .map((flow) => flowNode(flow))
+      .filter((node) => node.lifecycleStatus !== "DELETE");
   }
 
   const folderId = folderIdFromNodeId(groupId);
@@ -230,7 +185,7 @@ export function searchJobs(params: {
     });
   }
   const selectedStatuses = new Set(params.statuses ?? []);
-  return listDefinitions(params.keyword, selectedStatuses.size > 0).then((nodes) => {
+  return listDefinitions(params.keyword).then((nodes) => {
     const selectedTypes = new Set(params.types ?? []);
     const filtered = nodes.filter((node) => {
       const typeMatch =

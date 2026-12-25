@@ -90,11 +90,9 @@ function runSelectedMockTask(workspaceId: string | null, flowId: number, startJo
     return fail(1001, "工作流未上线");
   }
   const jobId =
-    flow.type === "JOB_LIST"
-      ? startJobId
-      : flow.flow && "vertices" in flow.flow
-        ? flow.flow.vertices.find((vertex) => vertex.id === startJobId)?.jobId
-        : undefined;
+    flow.flow && "vertices" in flow.flow
+      ? flow.flow.vertices.find((vertex) => vertex.id === startJobId)?.jobId
+      : undefined;
   const job = jobId == null ? undefined : findStoredMockJobInfo(jobId);
   if (!job || job.flowId !== flowId) return fail(1001, "任务未保存到工作流");
   recordMockTaskRun(workspaceId, flow, job);

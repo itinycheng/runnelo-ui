@@ -38,7 +38,7 @@ const run: FlowRunDetail = {
   id: record.flowRunId,
   flowId: "flow-1",
   name: "Pipeline",
-  type: "JOB_LIST",
+  type: "SHELL",
   status: "RUNNING",
   submitter: "Alice",
   startTime: origin,
@@ -48,13 +48,13 @@ const run: FlowRunDetail = {
 };
 
 describe("run detail view", () => {
-  it("opens a legacy single-vertex job list as a single task", () => {
+  it("opens a single-task run as a single task", () => {
     expect(isSingleTaskRun(run)).toBe(true);
     expect(isSingleTaskRun({ ...run, type: "SHELL", graph: { nodes: [], edges: [] } })).toBe(true);
   });
 
   it("keeps graph navigation when the other workflow tasks have no records yet", () => {
-    expect(isSingleTaskRun({ ...run, graph: { nodes: [node, unrecorded], edges: [] } })).toBe(false);
+    expect(isSingleTaskRun({ ...run, type: "JOB_FLOW", graph: { nodes: [node, unrecorded], edges: [] } })).toBe(false);
     expect(isSingleTaskRun({ ...run, type: "JOB_FLOW" })).toBe(false);
   });
 });

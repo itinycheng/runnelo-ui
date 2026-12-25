@@ -36,10 +36,13 @@ describe("legacy definition tree adapter", () => {
     ];
     server.use(
       http.get("/api/job-folders", () => ok(folders)),
-      http.get("/api/job-folders/children", () =>
+      http.get("/api/jobFlow/page", () =>
         ok({
-          folders,
-          flows: [{ id: 21, name: "wf-a", type: "JOB_FLOW", status: "ONLINE" }],
+          records: [{ id: 21, name: "wf-a", type: "JOB_FLOW", status: "ONLINE" }],
+          total: 1,
+          size: 1_000,
+          current: 1,
+          pages: 1,
         }),
       ),
     );
@@ -54,7 +57,6 @@ describe("legacy definition tree adapter", () => {
     expect(children).toContainEqual(
       expect.objectContaining({ id: "flow:21", kind: "workflow", pid: DEFINITIONS_ROOT_ID }),
     );
-    expect(children.some((node) => node.kind === "task" && node.id.startsWith("job:"))).toBe(true);
   });
 
   it("creates, renames and deletes a task through legacy jobInfo endpoints", async () => {
@@ -73,8 +75,14 @@ describe("legacy definition tree adapter", () => {
 
   it("updates workflow tags through get + update", async () => {
     server.use(
-      http.get("/api/job-folders/children", () =>
-        ok({ folders: [], flows: [{ id: 21, name: "wf-a", type: "JOB_FLOW", status: "ONLINE" }] }),
+      http.get("/api/jobFlow/page", () =>
+        ok({
+          records: [{ id: 21, name: "wf-a", type: "JOB_FLOW", status: "ONLINE" }],
+          total: 1,
+          size: 1_000,
+          current: 1,
+          pages: 1,
+        }),
       ),
     );
 

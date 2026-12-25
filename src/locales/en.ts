@@ -197,7 +197,7 @@ const en = {
 
   workflow: {
     title: "Workflows",
-    searchPlaceholder: "Search workflows...",
+    searchPlaceholder: "Search workflows or tasks...",
     filterType: "Filter by type",
     addGroup: "New Folder",
     renameGroup: "Rename Folder",
@@ -1078,7 +1078,7 @@ const en = {
     DependentRelation: { AND: "AND", OR: "OR" },
     ParamTransferMode: { ALLOW: "Allow all", DENY: "Deny all", CUSTOM: "Custom" },
     JobStatus: { ONLINE: "Online", OFFLINE: "Offline", DELETE: "Deleted" },
-    JobFlowType: { JOB_FLOW: "Workflow", JOB_LIST: "Job list" },
+    JobFlowType: { JOB_FLOW: "Workflow" },
     JobFlowStatus: { DELETE: "Deleted", OFFLINE: "Offline", ONLINE: "Online", SCHEDULING: "Scheduling" },
     ExecutionStatus: {
       SUBMITTED: "Submitted",

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { http } from "@/utils/request";
 
-import { createJobGroup, deleteJobGroup, getJobGroups, getJobsByGroup, moveTreeNode, renameJobGroup } from "./job";
+import { createJobGroup, deleteJobGroup, getJobsByGroup, moveTreeNode, renameJobGroup, searchJobs } from "./job";
 import { createJobFlow } from "./jobFlow";
 
 // Mock mode swaps these calls for `/jobTree/*`; this suite pins the real backend contract.
@@ -26,16 +26,21 @@ afterEach(() => {
 });
 
 describe("definition backend contract", () => {
-  it("falls back to the flat legacy listing when the deployment lacks folder endpoints", async () => {
+  it("loads workflows without a folder into the virtual legacy group", async () => {
     httpMock.get.mockImplementation((url: string) =>
-      url.startsWith("/job-folders") ? Promise.reject(new Error("404")) : Promise.resolve(page([])),
+      url === "/jobFlow/page"
+        ? Promise.resolve(
+            page([
+              { id: 42, name: "unfiled", type: "JOB_FLOW", folderId: null, status: "ONLINE" },
+              { id: 43, name: "in-folder", type: "JOB_FLOW", folderId: 7, status: "ONLINE" },
+            ]),
+          )
+        : Promise.resolve([]),
     );
 
-    await expect(getJobGroups()).resolves.toEqual([expect.objectContaining({ id: "legacy:definitions" })]);
-    await expect(getJobsByGroup("legacy:definitions")).resolves.toEqual([]);
-
-    expect(httpMock.get).toHaveBeenCalledWith("/jobFlow/page", expect.anything());
-    expect(httpMock.get).toHaveBeenCalledWith("/jobInfo/page", expect.anything());
+    await expect(getJobsByGroup("legacy:definitions")).resolves.toEqual([
+      expect.objectContaining({ id: "flow:42", name: "unfiled" }),
+    ]);
   });
 
   it("loads a folder's children and pins workflow nodes to the folder", async () => {
@@ -55,6 +60,21 @@ describe("definition backend contract", () => {
     expect(children.map((node) => [node.id, node.pid])).toEqual([
       ["group:8", "group:7"],
       ["flow:42", "group:7"],
+    ]);
+  });
+
+  it("keeps workflow data in the Studio definition search", async () => {
+    httpMock.get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === "/jobFlow/page" ? page([{ id: 42, name: "workflow", type: "JOB_FLOW", status: "ONLINE" }]) : page([]),
+      ),
+    );
+
+    await expect(searchJobs({ keyword: "" })).resolves.toEqual([
+      expect.objectContaining({
+        kind: "group",
+        children: [expect.objectContaining({ id: "flow:42", name: "workflow" })],
+      }),
     ]);
   });
 

@@ -20,10 +20,17 @@ import { hasPermission } from "@/utils/permission";
 import TrashPanel from "./TrashPanel";
 
 const JOB_TYPE_FILTERS = [
-  { label: "Flink SQL", value: "FLINK_SQL" },
-  { label: "MySQL", value: "MYSQL_SQL" },
-  { label: "Shell", value: "SHELL" },
-  { label: "FLOW", value: "workflow" },
+  { labelKey: "enums.JobType.FLINK_SQL", value: "FLINK_SQL" },
+  { labelKey: "enums.JobType.FLINK_JAR", value: "FLINK_JAR" },
+  { labelKey: "enums.JobType.COMMON_JAR", value: "COMMON_JAR" },
+  { labelKey: "enums.JobType.CLICKHOUSE_SQL", value: "CLICKHOUSE_SQL" },
+  { labelKey: "enums.JobType.MYSQL_SQL", value: "MYSQL_SQL" },
+  { labelKey: "enums.JobType.HIVE_SQL", value: "HIVE_SQL" },
+  { labelKey: "enums.JobType.SHELL", value: "SHELL" },
+  { labelKey: "enums.JobType.CONDITION", value: "CONDITION" },
+  { labelKey: "enums.JobType.DEPENDENT", value: "DEPENDENT" },
+  { labelKey: "enums.JobType.SUB_FLOW", value: "SUB_FLOW" },
+  { labelKey: "workflow.title", value: "workflow" },
 ];
 
 const STATUS_FILTERS = [
@@ -251,7 +258,12 @@ function FilterPopoverContent({
 
   return (
     <Flex vertical gap={10} style={{ width: 208 }}>
-      {section(t("sider.filterType"), JOB_TYPE_FILTERS, types, onToggleType)}
+      {section(
+        t("sider.filterType"),
+        JOB_TYPE_FILTERS.map((item) => ({ value: item.value, label: t(item.labelKey) })),
+        types,
+        onToggleType,
+      )}
       {section(
         t("sider.filterStatus"),
         STATUS_FILTERS.map((s) => ({ value: s.value, label: t(s.labelKey) })),
@@ -468,7 +480,7 @@ function SearchPanel() {
               }}
               style={{ cursor: "pointer", margin: 0 }}
             >
-              {item.label}
+              {t(item.labelKey)}
             </Tag.CheckableTag>
           ))}
         </Flex>

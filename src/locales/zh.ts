@@ -195,7 +195,7 @@ const zh = {
 
   workflow: {
     title: "工作流",
-    searchPlaceholder: "搜索工作流...",
+    searchPlaceholder: "搜索工作流或任务...",
     filterType: "按类型筛选",
     addGroup: "新建目录",
     renameGroup: "重命名目录",
@@ -1073,7 +1073,7 @@ const zh = {
     DependentRelation: { AND: "且", OR: "或" },
     ParamTransferMode: { ALLOW: "全部允许", DENY: "全部拒绝", CUSTOM: "自定义" },
     JobStatus: { ONLINE: "已上线", OFFLINE: "已下线", DELETE: "已删除" },
-    JobFlowType: { JOB_FLOW: "工作流", JOB_LIST: "任务列表" },
+    JobFlowType: { JOB_FLOW: "工作流" },
     JobFlowStatus: { DELETE: "已删除", OFFLINE: "已下线", ONLINE: "已上线", SCHEDULING: "调度中" },
     ExecutionStatus: {
       SUBMITTED: "已提交",

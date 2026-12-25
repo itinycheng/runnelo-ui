@@ -31,7 +31,7 @@ describe("getDeletedDefinitions", () => {
 
     const params = { status: "DELETE", size: 1_000, sort: "-id", page: 1 };
     expect(httpMock.get).toHaveBeenCalledWith("/jobFlow/page", { params });
-    expect(httpMock.get).toHaveBeenCalledWith("/jobInfo/page", { params });
+    expect(httpMock.get).not.toHaveBeenCalledWith("/jobInfo/page", { params });
   });
 
   it("includes deleted folders and keeps only rows the backend reports as deleted", async () => {
@@ -44,15 +44,12 @@ describe("getDeletedDefinitions", () => {
                 { id: 1, name: "gone", type: "JOB_FLOW", status: "DELETE" },
                 { id: 2, name: "live", type: "JOB_FLOW", status: "ONLINE" },
               ])
-            : page([
-                { id: 3, name: "gone-task", type: "SHELL", status: "DELETE" },
-                { id: 4, name: "live-task", type: "SHELL", status: "ONLINE" },
-              ]),
+            : page([]),
       ),
     );
 
     const deleted = await getDeletedDefinitions();
 
-    expect(deleted.map((node) => node.id).sort()).toEqual(["flow:1", "group:7", "job:3"]);
+    expect(deleted.map((node) => node.id).sort()).toEqual(["flow:1", "group:7"]);
   });
 });

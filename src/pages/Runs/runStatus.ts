@@ -58,6 +58,6 @@ export const FAILED_EXEC_STATUSES = EXECUTION_STATUSES.filter((s) => execStatusS
 /** All statuses considered in-flight/cancellable — the full running bucket, not just `RUNNING`. */
 export const RUNNING_EXEC_STATUSES = EXECUTION_STATUSES.filter((s) => execIsRunning(s));
 
-/** True if `type` is a composite flow type (`JOB_FLOW`/`JOB_LIST`) rather than a single-task `JobType`. */
+/** True if `type` is a composite workflow type rather than a single-task `JobType`. */
 export const isFlowType = (type: JobType | JobFlowType): boolean =>
   JOB_FLOW_TYPES.some((flowType) => flowType === type);
