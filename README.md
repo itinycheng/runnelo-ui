@@ -41,7 +41,7 @@ npm ci
 | Command         | Use it for                                                                   |
 | --------------- | ---------------------------------------------------------------------------- |
 | `npm run dev`   | UI development with MSW. Open the URL printed by Vite.                        |
-| `npm run proxy` | Integration with the local Spring Boot backend. Open `http://127.0.0.1:9528/`. |
+| `npm run proxy` | Integration with the local Spring Boot backend. Open `http://127.0.0.1:9529/`. |
 
 Start
 the [backend and its MySQL database](https://github.com/itinycheng/flink-platform-backend/blob/master/docs/startup.md)

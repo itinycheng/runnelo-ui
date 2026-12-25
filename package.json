@@ -12,7 +12,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --mode development",
-    "proxy": "vite --mode proxy --host 127.0.0.1 --port 9528 --strictPort",
+    "proxy": "vite --mode proxy --host 127.0.0.1 --port 9529 --strictPort",
     "build:dev": "tsc -b && vite build --mode development",
     "build:stage": "tsc -b && vite build --mode staging",
     "build:prod": "tsc -b && vite build --mode production",
