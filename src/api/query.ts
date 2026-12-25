@@ -4,7 +4,7 @@ import type { QueryRequest, QueryResult } from "@/types/query";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { http } from "@/utils/request";
 
-interface LegacyReactiveResult {
+interface BackendReactiveResult {
   sync: boolean;
   execId: string;
   meta?: string[];
@@ -18,7 +18,7 @@ const SQL_JOB_TYPE: Record<DbType, JobType> = {
   HIVE: "HIVE_SQL",
 };
 
-function adaptReactiveResult(result: LegacyReactiveResult, elapsedMs: number): QueryResult {
+function adaptReactiveResult(result: BackendReactiveResult, elapsedMs: number): QueryResult {
   const columns = result.meta ?? [];
   const rows = (result.data ?? []).map((values) =>
     Object.fromEntries(columns.map((column, index) => [column, values[index] as string | number | null])),
@@ -39,7 +39,7 @@ export async function execQuery(data: QueryRequest): Promise<QueryResult> {
   const startedAt = performance.now();
   const datasource = await http.get<DataSource>(`/datasource/get/${data.datasourceId}`);
   const type = SQL_JOB_TYPE[datasource.type];
-  const result = await http.post<LegacyReactiveResult>("/reactive/execJob", {
+  const result = await http.post<BackendReactiveResult>("/reactive/execJob", {
     name: "runnelo-query",
     type,
     execMode: "BATCH",

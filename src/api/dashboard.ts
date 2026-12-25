@@ -1,5 +1,5 @@
-import type { LegacyStatusCountDto } from "@/api/legacy/contracts";
-import { formatLegacyDateTime } from "@/api/legacy/date";
+import type { BackendStatusCountDto } from "@/api/legacy/contracts";
+import { formatBackendDateTime } from "@/api/legacy/date";
 import { ENABLE_MOCK } from "@/config";
 import { http } from "@/utils/request";
 
@@ -24,8 +24,8 @@ export function getStats(): Promise<DashboardStats> {
   const end = new Date();
   const start = new Date(end.getTime() - 24 * 60 * 60 * 1_000);
   return http
-    .get<LegacyStatusCountDto[]>("/dashboard/jobFlowRunStatusCount", {
-      params: { startTime: formatLegacyDateTime(start), endTime: formatLegacyDateTime(end) },
+    .get<BackendStatusCountDto[]>("/dashboard/jobFlowRunStatusCount", {
+      params: { startTime: formatBackendDateTime(start), endTime: formatBackendDateTime(end) },
     })
     .then((rows) => {
       const counts = new Map(rows.map((row) => [row.status, Number(row.count)]));

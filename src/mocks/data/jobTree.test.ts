@@ -4,10 +4,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import {
   createJobInfo,
+  DEFINITIONS_ROOT_ID,
   deleteTreeNode,
   getJobGroups,
   getJobsByGroup,
-  LEGACY_DEFINITIONS_ROOT_ID,
   renameTreeNode,
   updateJobTags,
 } from "@/api/job";
@@ -45,14 +45,14 @@ describe("legacy definition tree adapter", () => {
     );
 
     expect((await getJobGroups()).map(({ id, pid }) => [id, pid])).toEqual([
-      [LEGACY_DEFINITIONS_ROOT_ID, ""],
+      [DEFINITIONS_ROOT_ID, ""],
       ["group:3", ""],
       ["group:4", ""],
     ]);
-    const children = await getJobsByGroup(LEGACY_DEFINITIONS_ROOT_ID);
+    const children = await getJobsByGroup(DEFINITIONS_ROOT_ID);
     expect(children.some((node) => node.kind === "group")).toBe(false);
     expect(children).toContainEqual(
-      expect.objectContaining({ id: "flow:21", kind: "workflow", pid: LEGACY_DEFINITIONS_ROOT_ID }),
+      expect.objectContaining({ id: "flow:21", kind: "workflow", pid: DEFINITIONS_ROOT_ID }),
     );
     expect(children.some((node) => node.kind === "task" && node.id.startsWith("job:"))).toBe(true);
   });
@@ -78,9 +78,7 @@ describe("legacy definition tree adapter", () => {
       ),
     );
 
-    const flow = requireDefined(
-      (await getJobsByGroup(LEGACY_DEFINITIONS_ROOT_ID)).find((node) => node.kind === "workflow"),
-    );
+    const flow = requireDefined((await getJobsByGroup(DEFINITIONS_ROOT_ID)).find((node) => node.kind === "workflow"));
     await expect(updateJobTags(flow.id, ["etl"])).resolves.toEqual(expect.objectContaining({ tags: ["etl"] }));
   });
 });

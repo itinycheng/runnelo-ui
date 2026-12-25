@@ -1,12 +1,6 @@
 import type { AxiosRequestConfig } from "axios";
 
-import {
-  definitionRef,
-  folderIdFromNodeId,
-  getFolderPath,
-  getJobInfosByIds,
-  LEGACY_DEFINITIONS_ROOT_NAME,
-} from "@/api/job";
+import { definitionRef, DEFINITIONS_ROOT_NAME, folderIdFromNodeId, getFolderPath, getJobInfosByIds } from "@/api/job";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import type { ExecutionConfig, JobFlow, JobFlowDag, JobInfo } from "@/types/entities";
 import type { FlowGraph } from "@/types/flow";
@@ -114,7 +108,7 @@ export async function getWorkflowCanvas(
   const jobFlow: JobFlow & { mockFolderPath?: string[] } = await getJobFlow(id);
   const folderPath = USE_MOCK_DEFINITION_GROUPS
     ? (jobFlow.mockFolderPath ?? [])
-    : [LEGACY_DEFINITIONS_ROOT_NAME, ...(await getFolderPath(jobFlow.folderId))];
+    : [DEFINITIONS_ROOT_NAME, ...(await getFolderPath(jobFlow.folderId))];
   if (isFlowGraph(jobFlow.flow)) return { type: jobFlow.type, graph: jobFlow.flow, folderPath };
   const jobIds = jobFlow.flow?.vertices.map((vertex) => vertex.jobId) ?? [];
   const graph = legacyToFlowGraph(jobFlow.flow, await getJobInfosByIds(jobIds));

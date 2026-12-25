@@ -4,24 +4,24 @@ import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { isRecord } from "@/utils/isRecord";
 
 /**
- * DTOs returned by the currently deployed (legacy) flink-platform-backend.
+ * DTOs returned by the current flink-platform-backend.
  *
  * Keep these shapes separate from the UI models. When the backend API is
  * modernised, only this boundary should need to change.
  */
-export interface LegacyStatusCountDto {
+export interface BackendStatusCountDto {
   status: string;
   count: number | string;
 }
 
-export interface LegacyTimestampFields {
+export interface BackendTimestampFields {
   createTime?: string;
   updateTime?: string;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export function adaptLegacyTimestamps<T extends LegacyTimestampFields>(row: T) {
+export function adaptBackendTimestamps<T extends BackendTimestampFields>(row: T) {
   return {
     ...row,
     createdAt: row.createdAt ?? row.createTime ?? "",

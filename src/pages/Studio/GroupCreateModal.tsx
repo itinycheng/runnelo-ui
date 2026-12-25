@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { getJobGroups, LEGACY_DEFINITIONS_ROOT_ID } from "@/api/job";
+import { DEFINITIONS_ROOT_ID, getJobGroups } from "@/api/job";
 import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";
 import { useJobStore } from "@/stores/jobStore";
@@ -35,7 +35,7 @@ export default function GroupCreateModal({ open, initialParentId, onCreated, onC
     queryClient,
   );
   const roots = (data ?? treeData).filter(
-    (node) => node.kind === "group" && !node.pid && node.id !== LEGACY_DEFINITIONS_ROOT_ID,
+    (node) => node.kind === "group" && !node.pid && node.id !== DEFINITIONS_ROOT_ID,
   );
   const options = [
     { value: "", label: t("workflow.topLevelFolder") },

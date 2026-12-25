@@ -1,4 +1,4 @@
-import { adaptLegacyTimestamps, type LegacyTimestampFields } from "@/api/legacy/contracts";
+import { adaptBackendTimestamps, type BackendTimestampFields } from "@/api/legacy/contracts";
 import type { AlertRule } from "@/types/alert";
 import type { IPage, PaginatedResponse, PaginationParams } from "@/types/common";
 import { ipageToPaginated, toPageParams } from "@/types/common";
@@ -6,8 +6,8 @@ import { http } from "@/utils/request";
 
 export function getAlertRules(params?: PaginationParams): Promise<PaginatedResponse<AlertRule>> {
   return http
-    .get<IPage<AlertRule & LegacyTimestampFields>>("/alert/page", { params: toPageParams(params) })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
+    .get<IPage<AlertRule & BackendTimestampFields>>("/alert/page", { params: toPageParams(params) })
+    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
 }
 
 /** Full list (unpaginated) for binding selectors. */

@@ -1,5 +1,5 @@
-import { adaptLegacyTimestamps, type LegacyTimestampFields } from "@/api/legacy/contracts";
-import { formatLegacyDateTime } from "@/api/legacy/date";
+import { adaptBackendTimestamps, type BackendTimestampFields } from "@/api/legacy/contracts";
+import { formatBackendDateTime } from "@/api/legacy/date";
 import type { Status } from "@/constants/enums";
 import type {
   AuditLog,
@@ -77,13 +77,13 @@ export function deleteResource(id: number): Promise<boolean> {
 
 // ---- User Management ---- (backend: /user/*)
 
-type LegacyManagedUser = Omit<ManagedUser, "id"> & LegacyTimestampFields & { id: number | string };
+type BackendManagedUser = Omit<ManagedUser, "id"> & BackendTimestampFields & { id: number | string };
 
 export function getUsers(params?: PaginationParams): Promise<PaginatedResponse<ManagedUser>> {
-  return http.get<IPage<LegacyManagedUser>>("/user/page", { params: toPageParams(params) }).then((page) =>
+  return http.get<IPage<BackendManagedUser>>("/user/page", { params: toPageParams(params) }).then((page) =>
     ipageToPaginated({
       ...page,
-      records: page.records.map((user) => ({ ...adaptLegacyTimestamps(user), id: String(user.id) })),
+      records: page.records.map((user) => ({ ...adaptBackendTimestamps(user), id: String(user.id) })),
     }),
   );
 }
@@ -127,10 +127,10 @@ export type DataSourcePageParams = PaginationParams & { type?: DataSourceType | 
 
 export function getDataSources(params?: DataSourcePageParams): Promise<PaginatedResponse<DataSource>> {
   return http
-    .get<IPage<DataSource & LegacyTimestampFields>>("/datasource/page", {
+    .get<IPage<DataSource & BackendTimestampFields>>("/datasource/page", {
       params: { ...toPageParams(params), type: params?.type },
     })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
+    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
 }
 
 type DataSourceCreate = Omit<DataSource, "id" | "createdAt" | "updatedAt"> & Required<Pick<DataSource, "params">>;
@@ -156,8 +156,8 @@ export function testDataSourceConnection(id: string): Promise<boolean> {
 
 export function getCatalogs(params?: PaginationParams): Promise<PaginatedResponse<Catalog>> {
   return http
-    .get<IPage<Catalog & LegacyTimestampFields>>("/catalog/page", { params: toPageParams(params) })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
+    .get<IPage<Catalog & BackendTimestampFields>>("/catalog/page", { params: toPageParams(params) })
+    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
 }
 
 export function createCatalog(data: Omit<Catalog, "id" | "createdAt" | "updatedAt">): Promise<number> {
@@ -179,8 +179,8 @@ export function deleteCatalog(id: string): Promise<boolean> {
 
 export function getWorkers(params?: PaginationParams): Promise<PaginatedResponse<Worker>> {
   return http
-    .get<IPage<Worker & LegacyTimestampFields>>("/worker/page", { params: toPageParams(params) })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
+    .get<IPage<Worker & BackendTimestampFields>>("/worker/page", { params: toPageParams(params) })
+    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
 }
 
 export function createWorker(data: Omit<Worker, "id" | "createdAt" | "updatedAt">): Promise<number> {
@@ -202,8 +202,8 @@ export function deleteWorker(id: string): Promise<boolean> {
 
 export function getTags(params?: PaginationParams): Promise<PaginatedResponse<Tag>> {
   return http
-    .get<IPage<Tag & LegacyTimestampFields>>("/tag/page", { params: toPageParams(params) })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
+    .get<IPage<Tag & BackendTimestampFields>>("/tag/page", { params: toPageParams(params) })
+    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
 }
 
 export function createTag(data: Omit<Tag, "id" | "createdAt" | "updatedAt">): Promise<number> {
@@ -227,10 +227,10 @@ export interface SysConfigQuery extends PaginationParams {
 
 export function getSysConfigs(params?: SysConfigQuery): Promise<PaginatedResponse<SysConfig>> {
   return http
-    .get<IPage<SysConfig & LegacyTimestampFields>>("/config/page", {
+    .get<IPage<SysConfig & BackendTimestampFields>>("/config/page", {
       params: { ...toPageParams(params), name: params?.name, status: params?.status },
     })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptLegacyTimestamps) }));
+    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
 }
 
 export function createSysConfig(data: Omit<SysConfig, "id" | "createdAt" | "updatedAt">): Promise<number> {
@@ -265,7 +265,7 @@ export interface AuditLogQuery extends PaginationParams {
   endTime?: string;
 }
 
-interface LegacyAuditLogDto {
+interface BackendAuditLogDto {
   id: number | string;
   entityId?: number | string;
   entityType?: string;
@@ -275,7 +275,7 @@ interface LegacyAuditLogDto {
   operateTime?: string;
 }
 
-function adaptAuditLog(row: LegacyAuditLogDto): AuditLog {
+function adaptAuditLog(row: BackendAuditLogDto): AuditLog {
   return {
     id: String(row.id),
     operator: row.operatorId == null ? "system" : String(row.operatorId),
@@ -290,15 +290,15 @@ function adaptAuditLog(row: LegacyAuditLogDto): AuditLog {
 
 export function getAuditLogs(params?: AuditLogQuery, signal?: AbortSignal): Promise<PaginatedResponse<AuditLog>> {
   return http
-    .get<IPage<LegacyAuditLogDto>>("/audit-logs", {
+    .get<IPage<BackendAuditLogDto>>("/audit-logs", {
       params: {
         ...toPageParams(params),
         operatorId: isNonEmptyString(params?.operator) && /^\d+$/.test(params.operator) ? params.operator : undefined,
         operation: params?.action,
         entityType: params?.module?.toUpperCase(),
         entityId: params?.target,
-        startTime: formatLegacyDateTime(params?.startTime),
-        endTime: formatLegacyDateTime(params?.endTime),
+        startTime: formatBackendDateTime(params?.startTime),
+        endTime: formatBackendDateTime(params?.endTime),
       },
       ...(signal === undefined ? {} : { signal }),
       suppressErrorToast: !!signal,

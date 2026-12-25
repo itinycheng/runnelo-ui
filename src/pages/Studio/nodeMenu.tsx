@@ -18,7 +18,7 @@ import type { MenuProps } from "antd";
 import type { TFunction } from "i18next";
 import type { MouseEvent } from "react";
 
-import { LEGACY_DEFINITIONS_ROOT_ID } from "@/api/job";
+import { DEFINITIONS_ROOT_ID } from "@/api/job";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import type { JobTreeNode } from "@/types/job";
 
@@ -34,7 +34,7 @@ function groupMenu(node: JobTreeNode, t: TFunction, canCreate: boolean): MenuIte
   const items: MenuItem[] = canCreate
     ? [{ key: "createDefinition", icon: <PlusOutlined />, label: t("studioCreate.byType") }]
     : [];
-  if (node.id === LEGACY_DEFINITIONS_ROOT_ID) return items;
+  if (node.id === DEFINITIONS_ROOT_ID) return items;
   if (canCreate && node.pid === "")
     items.push({ key: "addSubgroup", icon: <FolderAddOutlined />, label: t("workflow.addSubgroup") });
   items.push(

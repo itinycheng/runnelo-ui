@@ -6,7 +6,7 @@ import {
   type LegacyFlowRunDto,
   type LegacyJobRunDto,
 } from "@/api/legacy/contracts";
-import { formatLegacyDateTime } from "@/api/legacy/date";
+import { formatBackendDateTime } from "@/api/legacy/date";
 import { type IPage, ipageToPaginated, type PaginatedResponse, toPageParams } from "@/types/common";
 import type { FlowRun, FlowRunDetail, FlowRunListParams, RunLog } from "@/types/run";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
@@ -18,7 +18,7 @@ interface FlowRunRequestOptions {
   suppressErrorToast?: boolean;
 }
 
-function getLegacyFlowRunPage(params: FlowRunListParams, status = params.status, options?: FlowRunRequestOptions) {
+function getFlowRunPage(params: FlowRunListParams, status = params.status, options?: FlowRunRequestOptions) {
   const needsClientFiltering = Boolean(isNonEmptyString(params.flowId) || params.type);
   return http.get<IPage<LegacyFlowRunDto>>("/jobFlowRun/page", {
     suppressErrorToast: options?.suppressErrorToast,
@@ -29,8 +29,8 @@ function getLegacyFlowRunPage(params: FlowRunListParams, status = params.status,
       }),
       name: params.name,
       status,
-      startTime: formatLegacyDateTime(params.startFrom),
-      endTime: formatLegacyDateTime(params.startTo),
+      startTime: formatBackendDateTime(params.startFrom),
+      endTime: formatBackendDateTime(params.startTo),
       sort: "-id",
     },
   });
@@ -59,7 +59,7 @@ export function getFlowRuns(
   if (statuses && statuses.length > 1) {
     // Fetch the prefix required for this page from each status before merging the results.
     const mergedPage = { ...params, page: 1, pageSize: params.page * params.pageSize };
-    return Promise.all([...new Set(statuses)].map((status) => getLegacyFlowRunPage(mergedPage, status, options))).then(
+    return Promise.all([...new Set(statuses)].map((status) => getFlowRunPage(mergedPage, status, options))).then(
       (pages) => {
         const all = clientFilter(pages.flatMap((page) => page.records.map(adaptFlowRun)).sort(newestRunFirst), params);
         const start = (params.page - 1) * params.pageSize;
@@ -76,7 +76,7 @@ export function getFlowRuns(
     );
   }
 
-  return getLegacyFlowRunPage(params, statuses?.[0], options).then((page) => {
+  return getFlowRunPage(params, statuses?.[0], options).then((page) => {
     const mapped = clientFilter(page.records.map(adaptFlowRun), params);
     if (isNonEmptyString(params.flowId) || isNonEmptyString(params.type)) {
       const start = (params.page - 1) * params.pageSize;

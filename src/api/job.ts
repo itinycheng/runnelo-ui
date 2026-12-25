@@ -8,15 +8,15 @@ import type { JobTreeNode } from "@/types/job";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { http } from "@/utils/request";
 
-export const LEGACY_DEFINITIONS_ROOT_ID = "legacy:definitions";
-export const LEGACY_DEFINITIONS_ROOT_NAME = "Definitions";
-const LEGACY_DEFINITION_LIMIT = 1_000;
+export const DEFINITIONS_ROOT_ID = "legacy:definitions";
+export const DEFINITIONS_ROOT_NAME = "Definitions";
+const DEFINITION_PAGE_LIMIT = 1_000;
 /** Backend folder id 0 is the Explorer root. */
 const FOLDER_ROOT_ID = 0;
 /** UI group node id prefix; group nodes keep the numeric folder id in `refId`. */
 const FOLDER_NODE_PREFIX = "group:";
 
-interface LegacyJobDetailsDto extends JobInfo {
+interface BackendJobDetailsDto extends JobInfo {
   jobRunStatus?: ExecutionStatus;
 }
 
@@ -50,7 +50,7 @@ function runStatus(status?: ExecutionStatus): JobTreeNode["status"] {
   return "pending";
 }
 
-function flowNode(flow: JobFlow, pid: string = LEGACY_DEFINITIONS_ROOT_ID): JobTreeNode {
+function flowNode(flow: JobFlow, pid: string = DEFINITIONS_ROOT_ID): JobTreeNode {
   if (flow.id == null) throw new Error("Missing flow definition ID");
   return {
     id: definitionId("flow", flow.id),
@@ -63,7 +63,7 @@ function flowNode(flow: JobFlow, pid: string = LEGACY_DEFINITIONS_ROOT_ID): JobT
   };
 }
 
-function jobNode(job: JobInfo, pid: string = LEGACY_DEFINITIONS_ROOT_ID): JobTreeNode {
+function jobNode(job: JobInfo, pid: string = DEFINITIONS_ROOT_ID): JobTreeNode {
   if (job.id == null) throw new Error("Missing job definition ID");
   return {
     id: definitionId("job", job.id),
@@ -83,7 +83,7 @@ function folderNodeId(folderId: number): string {
 /** Map a UI group node id to the backend folder id; the Definitions root maps to folder 0. */
 export function folderIdFromNodeId(nodeId?: string): number | undefined {
   if (!isNonEmptyString(nodeId)) return undefined;
-  if (nodeId === LEGACY_DEFINITIONS_ROOT_ID) return FOLDER_ROOT_ID;
+  if (nodeId === DEFINITIONS_ROOT_ID) return FOLDER_ROOT_ID;
   if (!nodeId.startsWith(FOLDER_NODE_PREFIX)) return undefined;
   const folderId = Number(nodeId.slice(FOLDER_NODE_PREFIX.length));
   return Number.isInteger(folderId) ? folderId : undefined;
@@ -121,8 +121,8 @@ export async function getFolderPath(folderId?: number): Promise<string[]> {
 async function listDefinitions(keyword?: string, includeJobRuns = false): Promise<JobTreeNode[]> {
   const params = { name: isNonEmptyString(keyword) ? keyword : undefined };
   const [flows, jobs] = await Promise.all([
-    allLegacyPages<JobFlow>("/jobFlow/page", params),
-    allLegacyPages<LegacyJobDetailsDto>("/jobInfo/page", { ...params, includeJobRuns: includeJobRuns || undefined }),
+    fetchAllPages<JobFlow>("/jobFlow/page", params),
+    fetchAllPages<BackendJobDetailsDto>("/jobInfo/page", { ...params, includeJobRuns: includeJobRuns || undefined }),
   ]);
   const tasks = jobs.map((job) => ({
     ...jobNode(job),
@@ -131,8 +131,8 @@ async function listDefinitions(keyword?: string, includeJobRuns = false): Promis
   return [...flows.map((flow) => flowNode(flow)), ...tasks].filter((node) => node.lifecycleStatus !== "DELETE");
 }
 
-async function allLegacyPages<T>(path: string, extraParams: Record<string, unknown> = {}): Promise<T[]> {
-  const params = { ...extraParams, size: LEGACY_DEFINITION_LIMIT, sort: "-id" };
+async function fetchAllPages<T>(path: string, extraParams: Record<string, unknown> = {}): Promise<T[]> {
+  const params = { ...extraParams, size: DEFINITION_PAGE_LIMIT, sort: "-id" };
   const first = await http.get<IPage<T>>(path, { params: { ...params, page: 1 } });
   const remaining = await Promise.all(
     Array.from({ length: Math.max(0, first.pages - 1) }, (_, index) =>
@@ -148,8 +148,8 @@ export async function getDeletedDefinitions(): Promise<JobTreeNode[]> {
   // full page client-side would always return an empty trash.
   const deletedOnly = { status: "DELETE" };
   const [flows, jobs, folders] = await Promise.all([
-    allLegacyPages<JobFlow>("/jobFlow/page", deletedOnly),
-    allLegacyPages<JobInfo>("/jobInfo/page", deletedOnly),
+    fetchAllPages<JobFlow>("/jobFlow/page", deletedOnly),
+    fetchAllPages<JobInfo>("/jobInfo/page", deletedOnly),
     http.get<FolderDto[]>("/job-folders/deleted").catch(() => [] as FolderDto[]),
   ]);
   return [
@@ -161,8 +161,8 @@ export async function getDeletedDefinitions(): Promise<JobTreeNode[]> {
 
 function root(children?: JobTreeNode[]): JobTreeNode {
   return {
-    id: LEGACY_DEFINITIONS_ROOT_ID,
-    name: LEGACY_DEFINITIONS_ROOT_NAME,
+    id: DEFINITIONS_ROOT_ID,
+    name: DEFINITIONS_ROOT_NAME,
     kind: "group",
     pid: "",
     children,
@@ -185,12 +185,12 @@ export async function getJobGroups(): Promise<JobTreeNode[]> {
 /** 获取指定分组下的直接成员（子分组 + 叶子节点） */
 export async function getJobsByGroup(groupId: string): Promise<JobTreeNode[]> {
   if (USE_MOCK_DEFINITION_GROUPS) return http.get<JobTreeNode[]>("/jobTree/children", { params: { groupId } });
-  if (groupId === LEGACY_DEFINITIONS_ROOT_ID) {
+  if (groupId === DEFINITIONS_ROOT_ID) {
     // The virtual group holds root workflows and legacy tasks, which have no folder column.
     try {
       const [children, tasks] = await Promise.all([
         http.get<FolderChildrenDto>("/job-folders/children"),
-        allLegacyPages<JobInfo>("/jobInfo/page"),
+        fetchAllPages<JobInfo>("/jobInfo/page"),
       ]);
       return [
         ...children.flows.map((flow) => flowNode(flow)),
