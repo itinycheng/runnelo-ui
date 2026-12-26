@@ -19,7 +19,7 @@ function HistoryRowLabel({ row }: { row: AuditLog }) {
         {t(row.action === "INSERT" ? "studioHistory.created" : "studioHistory.updated")}
       </Typography.Text>
       <Typography.Text type="secondary" className="app-meta-text">
-        {[row.createdAt, t("studioHistory.operator", { operator: row.operator })].filter(Boolean).join(" · ")}
+        {[row.operateTime, t("studioHistory.operator", { operator: row.operator })].filter(Boolean).join(" · ")}
       </Typography.Text>
     </Flex>
   );

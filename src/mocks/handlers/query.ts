@@ -72,8 +72,8 @@ export const queryHandlers: RequestHandler[] = [
       name: "mock-mysql",
       type: "MYSQL",
       params: { url: "jdbc:mysql://localhost/mock" },
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createTime: new Date().toISOString(),
+      updateTime: new Date().toISOString(),
     }),
   ),
   http.post("/api/reactive/execJob", async ({ request }) => {

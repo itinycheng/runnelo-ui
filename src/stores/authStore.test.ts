@@ -14,7 +14,7 @@ const workspace = (id: number) => ({
   id,
   name: `ws-${String(id)}`,
   status: "ENABLE" as const,
-  createdAt: "2026-01-01",
+  createTime: "2026-01-01",
 });
 const user = { username: "user", roles: {}, avatar: null };
 
@@ -154,7 +154,7 @@ describe("authStore", () => {
     localStorage.setItem(STORAGE_KEYS.workspaceId, "2");
     useWorkspaceStore.setState({
       currentId: 2,
-      workspaces: [{ id: 2, name: "ws-2", status: "ENABLE", createdAt: "2026-01-01" }],
+      workspaces: [{ id: 2, name: "ws-2", status: "ENABLE", createTime: "2026-01-01" }],
     });
     vi.mocked(authApi.logout).mockResolvedValue({ redirectUrl: "" });
 
@@ -178,7 +178,7 @@ describe("authStore", () => {
     localStorage.setItem(STORAGE_KEYS.workspaceId, "2");
     useWorkspaceStore.setState({
       currentId: 2,
-      workspaces: [{ id: 2, name: "ws-2", status: "ENABLE", createdAt: "2026-01-01" }],
+      workspaces: [{ id: 2, name: "ws-2", status: "ENABLE", createTime: "2026-01-01" }],
     });
     vi.mocked(authApi.logout).mockRejectedValue(new Error("network"));
 

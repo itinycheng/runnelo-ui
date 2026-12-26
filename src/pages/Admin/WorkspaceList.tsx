@@ -225,11 +225,11 @@ function useWorkspaceColumns(
         render: (_, row) => <WorkspaceStatusTag status={row.status} />,
       },
       {
-        title: t("common.createdAt"),
-        dataIndex: "createdAt",
-        key: "createdAt",
+        title: t("common.createTime"),
+        dataIndex: "createTime",
+        key: "createTime",
         width: 180,
-        render: (_, row) => new Date(row.createdAt).toLocaleString(),
+        render: (_, row) => new Date(row.createTime).toLocaleString(),
       },
       {
         title: t("common.operation"),

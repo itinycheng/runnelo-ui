@@ -27,7 +27,7 @@ function generateAuditLogs(count: number): AuditLog[] {
       detail: withDiff
         ? JSON.stringify({ before: { name: faker.word.noun() }, after: { name: faker.word.noun() } }, null, 2)
         : "",
-      createdAt: faker.date.recent({ days: 30 }).toISOString(),
+      operateTime: faker.date.recent({ days: 30 }).toISOString(),
     };
   });
 }
@@ -44,7 +44,7 @@ export function recordMockTaskChange(workspaceId: string | null, task: JobInfo, 
     target: String(task.id),
     result: "success",
     detail: JSON.stringify({ ...task, workspaceId }),
-    createdAt: new Date().toISOString(),
+    operateTime: new Date().toISOString(),
   });
 }
 
@@ -56,8 +56,8 @@ function matchesAuditFilters(
   const actionMatch = !f.action || log.action === f.action;
   const moduleMatch = !f.module || log.module === f.module;
   const resultMatch = !f.result || log.result === f.result;
-  const startTimeMatch = !f.startTime || log.createdAt >= f.startTime;
-  const endTimeMatch = !f.endTime || log.createdAt <= f.endTime;
+  const startTimeMatch = !f.startTime || log.operateTime >= f.startTime;
+  const endTimeMatch = !f.endTime || log.operateTime <= f.endTime;
 
   return operatorMatch && actionMatch && moduleMatch && resultMatch && startTimeMatch && endTimeMatch;
 }
@@ -88,7 +88,7 @@ export const auditHandlers: RequestHandler[] = [
           endTime,
         }),
       )
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => b.operateTime.localeCompare(a.operateTime));
 
     return ok(
       ipage(
@@ -99,7 +99,7 @@ export const auditHandlers: RequestHandler[] = [
           operation: log.action,
           snapshot: log.detail,
           operatorId: log.operator,
-          operateTime: log.createdAt,
+          operateTime: log.operateTime,
         })),
         page,
         size,

@@ -28,7 +28,7 @@ function generateUsers(count: number): ManagedUser[] {
     email: faker.internet.email(),
     roles: { global: faker.helpers.arrayElement(["ADMIN", "DEVELOPER", "OPERATOR", "VIEWER"] as const) },
     status: faker.helpers.arrayElement(["NORMAL", "LOCKED"] as const),
-    createdAt: faker.date.past({ years: 2 }).toISOString(),
+    createTime: faker.date.past({ years: 2 }).toISOString(),
   }));
 }
 
@@ -68,8 +68,8 @@ function generateDataSources(count: number): DataSource[] {
         properties: { useSSL: "false", connectTimeout: "5000" },
       },
       description: faker.lorem.sentence({ min: 3, max: 8 }),
-      createdAt: now,
-      updatedAt: now,
+      createTime: now,
+      updateTime: now,
     };
   });
 }
@@ -86,8 +86,8 @@ function generateCatalogs(count: number): Catalog[] {
       type,
       createSql: `CREATE CATALOG ${name} WITH (\n  'type' = '${type}'\n);`,
       description: faker.lorem.sentence({ min: 3, max: 8 }),
-      createdAt: now,
-      updatedAt: now,
+      createTime: now,
+      updateTime: now,
     };
   });
 }
@@ -104,8 +104,8 @@ function generateWorkers(count: number): Worker[] {
       role: faker.helpers.arrayElement(["ACTIVE", "INACTIVE", "DELETED"] as const),
       desc: faker.lorem.sentence({ min: 3, max: 8 }),
       environments: [{ name: "JAVA_HOME", value: "/usr/lib/jvm/java-11" }],
-      createdAt: now,
-      updatedAt: now,
+      createTime: now,
+      updateTime: now,
     };
   });
 }
@@ -119,8 +119,8 @@ function generateTags(count: number): Tag[] {
       name: faker.word.noun(),
       type: "JOB_FLOW",
       status: faker.helpers.arrayElement(["ENABLE", "DISABLE", "DELETED"] as const),
-      createdAt: now,
-      updatedAt: now,
+      createTime: now,
+      updateTime: now,
     };
   });
 }
@@ -143,8 +143,8 @@ function generateSysConfigs(count: number): SysConfig[] {
         libDirs: "/opt/flink/lib",
       },
       description: faker.lorem.sentence({ min: 3, max: 8 }),
-      createdAt: now,
-      updatedAt: now,
+      createTime: now,
+      updateTime: now,
     };
   });
 }
@@ -156,7 +156,7 @@ const mockUsers: ManagedUser[] = [
     email: "member@example.test",
     status: "NORMAL",
     roles: { workspaces: { 1: "VIEWER", 103: "DEVELOPER" } },
-    createdAt: "2026-01-01T00:00:00Z",
+    createTime: "2026-01-01T00:00:00Z",
   },
   ...generateUsers(4),
 ];
@@ -180,10 +180,10 @@ export const adminHandlers: RequestHandler[] = [
 
   http.post("/api/user/create", async ({ request }) => {
     await delay(300);
-    const body = (await request.json()) as Omit<ManagedUser, "id" | "createdAt">;
+    const body = (await request.json()) as Omit<ManagedUser, "id" | "createTime">;
     const id = ++userSeq;
     const personalId = nextWorkspaceId();
-    const createdAt = new Date().toISOString();
+    const createTime = new Date().toISOString();
     mockWorkspaces.push({
       id: personalId,
       type: "PERSONAL",
@@ -191,10 +191,10 @@ export const adminHandlers: RequestHandler[] = [
       name: "Personal",
       status: "ENABLE",
       config: {},
-      createdAt,
+      createTime,
     });
     const roles = { ...body.roles, workspaces: { ...body.roles.workspaces, [personalId]: "DEVELOPER" as const } };
-    mockUsers.push({ ...body, roles, id: String(id), createdAt });
+    mockUsers.push({ ...body, roles, id: String(id), createTime });
     return ok(id, { status: 201 });
   }),
 
@@ -268,9 +268,9 @@ export const adminHandlers: RequestHandler[] = [
 
   http.post("/api/datasource/create", async ({ request }) => {
     await delay(300);
-    const body = (await request.json()) as Omit<DataSource, "id" | "createdAt" | "updatedAt">;
+    const body = (await request.json()) as Omit<DataSource, "id" | "createTime" | "updateTime">;
     const now = new Date().toISOString();
-    const ds: DataSource = { ...body, id: `ds-${faker.string.nanoid(6)}`, createdAt: now, updatedAt: now };
+    const ds: DataSource = { ...body, id: `ds-${faker.string.nanoid(6)}`, createTime: now, updateTime: now };
     mockDataSources.push(ds);
     return ok(mockDataSources.length, { status: 201 });
   }),
@@ -280,7 +280,7 @@ export const adminHandlers: RequestHandler[] = [
     const body = (await request.json()) as Partial<DataSource> & { id: string };
     const ds = mockDataSources.find((d) => d.id === body.id);
     if (!ds) return ok(0);
-    Object.assign(ds, body, { updatedAt: new Date().toISOString() });
+    Object.assign(ds, body, { updateTime: new Date().toISOString() });
     return ok(1);
   }),
 
@@ -307,9 +307,9 @@ export const adminHandlers: RequestHandler[] = [
 
   http.post("/api/catalog/create", async ({ request }) => {
     await delay(300);
-    const body = (await request.json()) as Omit<Catalog, "id" | "createdAt" | "updatedAt">;
+    const body = (await request.json()) as Omit<Catalog, "id" | "createTime" | "updateTime">;
     const now = new Date().toISOString();
-    mockCatalogs.push({ ...body, id: `cat-${faker.string.nanoid(6)}`, createdAt: now, updatedAt: now });
+    mockCatalogs.push({ ...body, id: `cat-${faker.string.nanoid(6)}`, createTime: now, updateTime: now });
     return ok(mockCatalogs.length, { status: 201 });
   }),
 
@@ -318,7 +318,7 @@ export const adminHandlers: RequestHandler[] = [
     const body = (await request.json()) as Partial<Catalog> & { id: string };
     const cat = mockCatalogs.find((c) => c.id === body.id);
     if (!cat) return ok(0);
-    Object.assign(cat, body, { updatedAt: new Date().toISOString() });
+    Object.assign(cat, body, { updateTime: new Date().toISOString() });
     return ok(1);
   }),
 
@@ -340,9 +340,9 @@ export const adminHandlers: RequestHandler[] = [
 
   http.post("/api/worker/create", async ({ request }) => {
     await delay(300);
-    const body = (await request.json()) as Omit<Worker, "id" | "createdAt" | "updatedAt">;
+    const body = (await request.json()) as Omit<Worker, "id" | "createTime" | "updateTime">;
     const now = new Date().toISOString();
-    mockWorkers.push({ ...body, id: `wk-${faker.string.nanoid(6)}`, createdAt: now, updatedAt: now });
+    mockWorkers.push({ ...body, id: `wk-${faker.string.nanoid(6)}`, createTime: now, updateTime: now });
     return ok(mockWorkers.length, { status: 201 });
   }),
 
@@ -351,7 +351,7 @@ export const adminHandlers: RequestHandler[] = [
     const body = (await request.json()) as Partial<Worker> & { id: string };
     const wk = mockWorkers.find((w) => w.id === body.id);
     if (!wk) return ok(0);
-    Object.assign(wk, body, { updatedAt: new Date().toISOString() });
+    Object.assign(wk, body, { updateTime: new Date().toISOString() });
     return ok(1);
   }),
 
@@ -373,9 +373,9 @@ export const adminHandlers: RequestHandler[] = [
 
   http.post("/api/tag/create", async ({ request }) => {
     await delay(300);
-    const body = (await request.json()) as Omit<Tag, "id" | "createdAt" | "updatedAt">;
+    const body = (await request.json()) as Omit<Tag, "id" | "createTime" | "updateTime">;
     const now = new Date().toISOString();
-    mockTags.push({ ...body, id: `tag-${faker.string.nanoid(6)}`, createdAt: now, updatedAt: now });
+    mockTags.push({ ...body, id: `tag-${faker.string.nanoid(6)}`, createTime: now, updateTime: now });
     return ok(mockTags.length, { status: 201 });
   }),
 
@@ -384,7 +384,7 @@ export const adminHandlers: RequestHandler[] = [
     const body = (await request.json()) as Partial<Tag> & { id: string };
     const tag = mockTags.find((t) => t.id === body.id);
     if (!tag) return ok(0);
-    Object.assign(tag, body, { updatedAt: new Date().toISOString() });
+    Object.assign(tag, body, { updateTime: new Date().toISOString() });
     return ok(1);
   }),
 
@@ -412,9 +412,9 @@ export const adminHandlers: RequestHandler[] = [
 
   http.post("/api/config/create", async ({ request }) => {
     await delay(300);
-    const body = (await request.json()) as Omit<SysConfig, "id" | "createdAt" | "updatedAt">;
+    const body = (await request.json()) as Omit<SysConfig, "id" | "createTime" | "updateTime">;
     const now = new Date().toISOString();
-    mockSysConfigs.push({ ...body, id: `cfg-${faker.string.nanoid(6)}`, createdAt: now, updatedAt: now });
+    mockSysConfigs.push({ ...body, id: `cfg-${faker.string.nanoid(6)}`, createTime: now, updateTime: now });
     return ok(mockSysConfigs.length, { status: 201 });
   }),
 
@@ -423,7 +423,7 @@ export const adminHandlers: RequestHandler[] = [
     const body = (await request.json()) as Partial<SysConfig> & { id: string };
     const cfg = mockSysConfigs.find((c) => c.id === body.id);
     if (!cfg) return ok(0);
-    Object.assign(cfg, body, { updatedAt: new Date().toISOString() });
+    Object.assign(cfg, body, { updateTime: new Date().toISOString() });
     return ok(1);
   }),
 
@@ -434,7 +434,7 @@ export const adminHandlers: RequestHandler[] = [
     const cfg = mockSysConfigs.find((c) => c.id === id);
     if (!cfg) return ok(false);
     cfg.status = "DELETED";
-    cfg.updatedAt = new Date().toISOString();
+    cfg.updateTime = new Date().toISOString();
     return ok(true);
   }),
 

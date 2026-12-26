@@ -32,7 +32,7 @@ export const workspaceHandlers: RequestHandler[] = [
       ...body,
       id: nextWorkspaceId(),
       type: "SHARED",
-      createdAt: new Date().toISOString(),
+      createTime: new Date().toISOString(),
     };
     mockWorkspaces.push(workspace);
     return ok(workspace, { status: 201 });

@@ -19,7 +19,7 @@ const USER: ManagedUser = {
   email: "a@x.com",
   roles: { workspaces: { 1: "OPERATOR", 2: "DEVELOPER", 99: "VIEWER" } },
   status: "NORMAL",
-  createdAt: "",
+  createTime: "",
 };
 
 beforeEach(() => {
@@ -27,9 +27,9 @@ beforeEach(() => {
   useWorkspaceStore.setState({
     currentId: 1,
     workspaces: [
-      { id: 1, name: "Legacy Shared", status: "ENABLE", createdAt: "" },
-      { id: 2, name: "Personal", type: "PERSONAL", status: "ENABLE", createdAt: "" },
-      { id: 3, name: "Another Shared", type: "SHARED", status: "ENABLE", createdAt: "" },
+      { id: 1, name: "Legacy Shared", status: "ENABLE", createTime: "" },
+      { id: 2, name: "Personal", type: "PERSONAL", status: "ENABLE", createTime: "" },
+      { id: 3, name: "Another Shared", type: "SHARED", status: "ENABLE", createTime: "" },
     ],
   });
   vi.mocked(adminApi.getUsers).mockResolvedValue({ data: [USER], total: 1, page: 1, pageSize: 10 });

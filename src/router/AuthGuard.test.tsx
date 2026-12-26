@@ -62,8 +62,8 @@ describe("AuthGuard", () => {
     useWorkspaceStore.getState().reset();
     useWorkspaceStore.setState({
       workspaces: [
-        { id: 1, name: "Shared", type: "SHARED", createdAt: "", status: "ENABLE" },
-        { id: 2, name: "Personal", type: "PERSONAL", createdAt: "", status: "ENABLE" },
+        { id: 1, name: "Shared", type: "SHARED", createTime: "", status: "ENABLE" },
+        { id: 2, name: "Personal", type: "PERSONAL", createTime: "", status: "ENABLE" },
       ],
     });
     vi.mocked(useAuthPermissions).mockReturnValue([]);

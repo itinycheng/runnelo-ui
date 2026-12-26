@@ -15,7 +15,7 @@ import type { SysConfig } from "@/types/admin";
 import { hasPermission } from "@/utils/permission";
 import { enumColor, statusColor } from "@/utils/statusColor";
 
-type SysConfigFormValue = Omit<SysConfig, "id" | "createdAt" | "updatedAt">;
+type SysConfigFormValue = Omit<SysConfig, "id" | "createTime" | "updateTime">;
 
 function SysConfigTypeTag() {
   const { t } = useTranslation();
@@ -242,8 +242,8 @@ function useSysConfigColumns(
       },
       { title: t("common.description"), dataIndex: "description", width: 220, search: false, ellipsis: true },
       {
-        title: t("common.updatedAt"),
-        dataIndex: "updatedAt",
+        title: t("common.updateTime"),
+        dataIndex: "updateTime",
         valueType: "dateTime",
         width: 180,
         search: false,

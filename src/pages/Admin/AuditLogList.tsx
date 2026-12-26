@@ -61,7 +61,7 @@ function AuditDetailDrawer({ record, onClose }: { record: AuditLog | null; onClo
     <Drawer title={t("audit.detailTitle")} size={520} open={!!record} onClose={onClose} destroyOnHidden>
       {record && (
         <Descriptions column={1} bordered size="small">
-          <Descriptions.Item label={t("audit.time")}>{new Date(record.createdAt).toLocaleString()}</Descriptions.Item>
+          <Descriptions.Item label={t("audit.time")}>{new Date(record.operateTime).toLocaleString()}</Descriptions.Item>
           <Descriptions.Item label={t("audit.operator")}>{record.operator}</Descriptions.Item>
           <Descriptions.Item label={t("audit.action")}>
             <AuditActionTag action={record.action} />
@@ -96,12 +96,12 @@ function useAuditColumns(t: ReturnType<typeof useTranslation>["t"], setDetail: (
     () => [
       {
         title: t("audit.time"),
-        dataIndex: "createdAt",
-        key: "createdAt",
+        dataIndex: "operateTime",
+        key: "operateTime",
         width: 200,
         ellipsis: true,
         valueType: "dateTimeRange",
-        render: (_, r) => new Date(r.createdAt).toLocaleString(),
+        render: (_, r) => new Date(r.operateTime).toLocaleString(),
         search: {
           transform: (value: [string, string] | undefined) => ({
             startTime: isNonEmptyString(value?.[0]) ? new Date(value[0]).toISOString() : undefined,

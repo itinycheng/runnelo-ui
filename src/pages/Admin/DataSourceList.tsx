@@ -33,7 +33,7 @@ const connectionOutcomes = {
   unavailable: { status: "warning", label: "datasource.testUnavailable" },
 } as const;
 type ConnectionOutcome = keyof typeof connectionOutcomes;
-type ConnectionResult = { updatedAt: string; check?: { outcome: ConnectionOutcome; time: number } };
+type ConnectionResult = { updateTime: string; check?: { outcome: ConnectionOutcome; time: number } };
 
 function connectionAddress(url?: string) {
   if (!isNonEmptyString(url)) return "-";
@@ -55,14 +55,14 @@ function useConnectionTests() {
     const time = Date.now();
     setResults((previous) => {
       if (!previous[record.id]) return previous;
-      return { ...previous, [record.id]: { updatedAt: record.updatedAt, check: { outcome, time } } };
+      return { ...previous, [record.id]: { updateTime: record.updateTime, check: { outcome, time } } };
     });
   };
   const mutation = useMutation(
     {
       mutationFn: (record: DataSource) => testDataSourceConnection(record.id),
       onMutate: (record) => {
-        setResults((previous) => ({ ...previous, [record.id]: { updatedAt: record.updatedAt } }));
+        setResults((previous) => ({ ...previous, [record.id]: { updateTime: record.updateTime } }));
       },
       onSuccess: (passed, record) => {
         complete(record, passed ? "passed" : "rejected");
@@ -161,12 +161,12 @@ function useDataSourceColumns(crud: DataSourceCrud, tests: ConnectionTests): Pro
         return (
           <ConnectionResultBadge
             testing={pendingId === record.id}
-            check={result?.updatedAt === record.updatedAt ? result.check : undefined}
+            check={result && result.updateTime === record.updateTime ? result.check : undefined}
           />
         );
       },
     },
-    { title: t("common.updatedAt"), dataIndex: "updatedAt", valueType: "dateTime", width: 158 },
+    { title: t("common.updateTime"), dataIndex: "updateTime", valueType: "dateTime", width: 158 },
     {
       title: t("common.operation"),
       key: "action",

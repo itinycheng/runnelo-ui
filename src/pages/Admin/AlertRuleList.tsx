@@ -146,7 +146,7 @@ export default function AlertRuleList() {
         render: (_, r) => <AlertChannelTag type={r.type} />,
       },
       { title: t("common.description"), dataIndex: "description", key: "description", ellipsis: true },
-      { title: t("common.updatedAt"), dataIndex: "updatedAt", key: "updatedAt", width: 180 },
+      { title: t("common.updateTime"), dataIndex: "updateTime", key: "updateTime", width: 180 },
       {
         title: t("common.operation"),
         key: "action",

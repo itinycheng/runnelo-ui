@@ -26,7 +26,7 @@ function clickButton(name: string) {
 
 it("clears a cancelled tag edit before creating a new tag", async () => {
   vi.mocked(getTags).mockResolvedValue({
-    data: [{ id: "t1", name: "Batch", type: "JOB_FLOW", status: "ENABLE", createdAt: "", updatedAt: "" }],
+    data: [{ id: "t1", name: "Batch", type: "JOB_FLOW", status: "ENABLE", createTime: "", updateTime: "" }],
     page: 1,
     pageSize: 10,
     total: 1,
@@ -96,7 +96,7 @@ it("keeps workflow parameter values through validation and a failed save so they
 
 it("keeps the current dialog open and submits only once while a save is pending", async () => {
   vi.mocked(getTags).mockResolvedValue({
-    data: [{ id: "t1", name: "Batch", type: "JOB_FLOW", status: "ENABLE", createdAt: "", updatedAt: "" }],
+    data: [{ id: "t1", name: "Batch", type: "JOB_FLOW", status: "ENABLE", createTime: "", updateTime: "" }],
     page: 1,
     pageSize: 10,
     total: 1,

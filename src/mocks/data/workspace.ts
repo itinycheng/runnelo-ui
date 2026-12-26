@@ -18,7 +18,7 @@ export const mockWorkspaces: Workspace[] = [
     ownerId: 1,
     status: "ENABLE",
     config: { workers: [2] },
-    createdAt: "2026-01-01T00:00:00Z",
+    createTime: "2026-01-01T00:00:00Z",
   },
   {
     id: 102,
@@ -27,7 +27,7 @@ export const mockWorkspaces: Workspace[] = [
     ownerId: 2,
     status: "ENABLE",
     config: {},
-    createdAt: "2026-01-01T00:00:00Z",
+    createTime: "2026-01-01T00:00:00Z",
   },
   {
     id: 103,
@@ -36,7 +36,7 @@ export const mockWorkspaces: Workspace[] = [
     ownerId: 3,
     status: "ENABLE",
     config: {},
-    createdAt: "2026-01-01T00:00:00Z",
+    createTime: "2026-01-01T00:00:00Z",
   },
   {
     id: 1,
@@ -46,7 +46,7 @@ export const mockWorkspaces: Workspace[] = [
     isDefault: true,
     type: "SHARED",
     config: { workers: [1, 3, 99] },
-    createdAt: faker.date.past({ years: 1 }).toISOString(),
+    createTime: faker.date.past({ years: 1 }).toISOString(),
   },
   ...Array.from({ length: 3 }, () => ({
     id: nextWorkspaceId(),
@@ -54,6 +54,6 @@ export const mockWorkspaces: Workspace[] = [
     description: faker.lorem.sentence({ min: 3, max: 8 }),
     type: "SHARED" as const,
     status: faker.helpers.arrayElement(["ENABLE", "DISABLE"] as const),
-    createdAt: faker.date.past({ years: 1 }).toISOString(),
+    createTime: faker.date.past({ years: 1 }).toISOString(),
   })),
 ];

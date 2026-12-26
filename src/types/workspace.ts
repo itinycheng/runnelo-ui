@@ -12,5 +12,5 @@ export interface Workspace {
   config?: { workers?: number[] | null } | null;
   /** The system default workspace — its display name is localized instead of using `name`. */
   isDefault?: boolean;
-  createdAt: string;
+  createTime: string;
 }

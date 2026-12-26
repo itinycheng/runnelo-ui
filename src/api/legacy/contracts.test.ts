@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  adaptBackendTimestamps,
   adaptFlowRun,
   adaptFlowRunDetail,
   adaptRunLog,
@@ -63,11 +62,5 @@ describe("legacy backend adapters", () => {
     ["plain log", "plain log"],
   ])("handles legacy backInfo text %s", (backInfo, content) => {
     expect(adaptRunLog({ ...job, backInfo })).toEqual({ id: "21", content });
-  });
-
-  it("normalizes legacy timestamp field names", () => {
-    expect(adaptBackendTimestamps({ id: 1, createTime: "created", updateTime: "updated" })).toEqual(
-      expect.objectContaining({ createdAt: "created", updatedAt: "updated" }),
-    );
   });
 });

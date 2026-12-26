@@ -14,21 +14,6 @@ export interface BackendStatusCountDto {
   count: number | string;
 }
 
-export interface BackendTimestampFields {
-  createTime?: string;
-  updateTime?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export function adaptBackendTimestamps<T extends BackendTimestampFields>(row: T) {
-  return {
-    ...row,
-    createdAt: row.createdAt ?? row.createTime ?? "",
-    updatedAt: row.updatedAt ?? row.updateTime ?? row.createTime ?? "",
-  };
-}
-
 export interface LegacyJobFlowDagDto {
   vertices?: Array<{ id: number; jobId: number; jobRunId?: number; jobRunStatus?: string }>;
   edges?: Array<{ fromVId: number; toVId: number; expectStatus?: string }>;

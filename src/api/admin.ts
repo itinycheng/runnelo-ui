@@ -1,4 +1,3 @@
-import { adaptBackendTimestamps, type BackendTimestampFields } from "@/api/legacy/contracts";
 import { formatBackendDateTime } from "@/api/legacy/date";
 import type { Status } from "@/constants/enums";
 import type {
@@ -77,24 +76,24 @@ export function deleteResource(id: number): Promise<boolean> {
 
 // ---- User Management ---- (backend: /user/*)
 
-type BackendManagedUser = Omit<ManagedUser, "id"> & BackendTimestampFields & { id: number | string };
+type BackendManagedUser = Omit<ManagedUser, "id"> & { id: number | string };
 
 export function getUsers(params?: PaginationParams): Promise<PaginatedResponse<ManagedUser>> {
   return http.get<IPage<BackendManagedUser>>("/user/page", { params: toPageParams(params) }).then((page) =>
     ipageToPaginated({
       ...page,
-      records: page.records.map((user) => ({ ...adaptBackendTimestamps(user), id: String(user.id) })),
+      records: page.records.map((user) => ({ ...user, id: String(user.id) })),
     }),
   );
 }
 
-export function createUser(data: Omit<ManagedUser, "id" | "createdAt">): Promise<number> {
+export function createUser(data: Omit<ManagedUser, "id" | "createTime">): Promise<number> {
   return http.post<number>("/user/create", data);
 }
 
 export function updateUser(
   id: string,
-  profile: Partial<Omit<ManagedUser, "id" | "createdAt" | "roles">>,
+  profile: Partial<Omit<ManagedUser, "id" | "createTime" | "roles">>,
 ): Promise<number> {
   return http.post<number>("/user/update", { ...profile, id });
 }
@@ -127,13 +126,13 @@ export type DataSourcePageParams = PaginationParams & { type?: DataSourceType | 
 
 export function getDataSources(params?: DataSourcePageParams): Promise<PaginatedResponse<DataSource>> {
   return http
-    .get<IPage<DataSource & BackendTimestampFields>>("/datasource/page", {
+    .get<IPage<DataSource>>("/datasource/page", {
       params: { ...toPageParams(params), type: params?.type },
     })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
+    .then(ipageToPaginated);
 }
 
-type DataSourceCreate = Omit<DataSource, "id" | "createdAt" | "updatedAt"> & Required<Pick<DataSource, "params">>;
+type DataSourceCreate = Omit<DataSource, "id" | "createTime" | "updateTime"> & Required<Pick<DataSource, "params">>;
 
 export function createDataSource(data: DataSourceCreate): Promise<number> {
   return http.post<number>("/datasource/create", data);
@@ -155,18 +154,16 @@ export function testDataSourceConnection(id: string): Promise<boolean> {
 // ---- Catalogs ---- (backend: /catalog/*)
 
 export function getCatalogs(params?: PaginationParams): Promise<PaginatedResponse<Catalog>> {
-  return http
-    .get<IPage<Catalog & BackendTimestampFields>>("/catalog/page", { params: toPageParams(params) })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
+  return http.get<IPage<Catalog>>("/catalog/page", { params: toPageParams(params) }).then(ipageToPaginated);
 }
 
-export function createCatalog(data: Omit<Catalog, "id" | "createdAt" | "updatedAt">): Promise<number> {
+export function createCatalog(data: Omit<Catalog, "id" | "createTime" | "updateTime">): Promise<number> {
   return http.post<number>("/catalog/create", data);
 }
 
 export function updateCatalog(
   id: string,
-  data: Partial<Omit<Catalog, "id" | "createdAt" | "updatedAt">>,
+  data: Partial<Omit<Catalog, "id" | "createTime" | "updateTime">>,
 ): Promise<number> {
   return http.post<number>("/catalog/update", { ...data, id });
 }
@@ -178,18 +175,16 @@ export function deleteCatalog(id: string): Promise<boolean> {
 // ---- Workers ---- (backend: /worker/*)
 
 export function getWorkers(params?: PaginationParams): Promise<PaginatedResponse<Worker>> {
-  return http
-    .get<IPage<Worker & BackendTimestampFields>>("/worker/page", { params: toPageParams(params) })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
+  return http.get<IPage<Worker>>("/worker/page", { params: toPageParams(params) }).then(ipageToPaginated);
 }
 
-export function createWorker(data: Omit<Worker, "id" | "createdAt" | "updatedAt">): Promise<number> {
+export function createWorker(data: Omit<Worker, "id" | "createTime" | "updateTime">): Promise<number> {
   return http.post<number>("/worker/create", data);
 }
 
 export function updateWorker(
   id: string,
-  data: Partial<Omit<Worker, "id" | "createdAt" | "updatedAt">>,
+  data: Partial<Omit<Worker, "id" | "createTime" | "updateTime">>,
 ): Promise<number> {
   return http.post<number>("/worker/update", { ...data, id });
 }
@@ -201,16 +196,14 @@ export function deleteWorker(id: string): Promise<boolean> {
 // ---- Tags ---- (backend: /tag/*)
 
 export function getTags(params?: PaginationParams): Promise<PaginatedResponse<Tag>> {
-  return http
-    .get<IPage<Tag & BackendTimestampFields>>("/tag/page", { params: toPageParams(params) })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
+  return http.get<IPage<Tag>>("/tag/page", { params: toPageParams(params) }).then(ipageToPaginated);
 }
 
-export function createTag(data: Omit<Tag, "id" | "createdAt" | "updatedAt">): Promise<number> {
+export function createTag(data: Omit<Tag, "id" | "createTime" | "updateTime">): Promise<number> {
   return http.post<number>("/tag/create", data);
 }
 
-export function updateTag(id: string, data: Partial<Omit<Tag, "id" | "createdAt" | "updatedAt">>): Promise<number> {
+export function updateTag(id: string, data: Partial<Omit<Tag, "id" | "createTime" | "updateTime">>): Promise<number> {
   return http.post<number>("/tag/update", { ...data, id });
 }
 
@@ -227,19 +220,19 @@ export interface SysConfigQuery extends PaginationParams {
 
 export function getSysConfigs(params?: SysConfigQuery): Promise<PaginatedResponse<SysConfig>> {
   return http
-    .get<IPage<SysConfig & BackendTimestampFields>>("/config/page", {
+    .get<IPage<SysConfig>>("/config/page", {
       params: { ...toPageParams(params), name: params?.name, status: params?.status },
     })
-    .then((page) => ipageToPaginated({ ...page, records: page.records.map(adaptBackendTimestamps) }));
+    .then(ipageToPaginated);
 }
 
-export function createSysConfig(data: Omit<SysConfig, "id" | "createdAt" | "updatedAt">): Promise<number> {
+export function createSysConfig(data: Omit<SysConfig, "id" | "createTime" | "updateTime">): Promise<number> {
   return http.post<number>("/config/create", data);
 }
 
 export function updateSysConfig(
   id: string,
-  data: Partial<Omit<SysConfig, "id" | "createdAt" | "updatedAt">>,
+  data: Partial<Omit<SysConfig, "id" | "createTime" | "updateTime">>,
 ): Promise<number> {
   return http.post<number>("/config/update", { ...data, id });
 }
@@ -284,7 +277,7 @@ function adaptAuditLog(row: BackendAuditLogDto): AuditLog {
     target: row.entityId == null ? undefined : String(row.entityId),
     result: "success",
     detail: row.snapshot,
-    createdAt: row.operateTime ?? "",
+    operateTime: row.operateTime ?? "",
   };
 }
 

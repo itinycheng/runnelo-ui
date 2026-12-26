@@ -135,7 +135,7 @@ export default function TagList() {
         width: 100,
         render: (_, r) => <TagStatusTag status={r.status} />,
       },
-      { title: t("common.createdAt"), dataIndex: "createdAt", key: "createdAt", width: 180 },
+      { title: t("common.createTime"), dataIndex: "createTime", key: "createTime", width: 180 },
       {
         title: t("common.operation"),
         key: "action",

@@ -41,7 +41,7 @@ describe("Studio deep links", () => {
     vi.clearAllMocks();
     useWorkspaceStore.setState({
       currentId: 2,
-      workspaces: [{ id: 2, name: "Workspace", status: "ENABLE", createdAt: "2026-01-01T00:00:00Z" }],
+      workspaces: [{ id: 2, name: "Workspace", status: "ENABLE", createTime: "2026-01-01T00:00:00Z" }],
     });
     useJobStore.setState({ openTabs: [], activeTabKey: null, selectedNode: null, treeData: [] });
   });

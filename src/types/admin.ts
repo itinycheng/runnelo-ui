@@ -19,7 +19,7 @@ export interface ManagedUser {
   password?: string;
   roles: UserRoles;
   status: UserStatus;
-  createdAt: string;
+  createTime: string;
 }
 
 /** Role updates merge into the stored map. A null entry revokes a workspace grant. */
@@ -52,8 +52,8 @@ export interface DataSource {
   /** Structured connection parameters (mirrors backend DatasourceParam). */
   params?: DatasourceParam;
   description?: string | undefined;
-  createdAt: string;
-  updatedAt: string;
+  createTime: string;
+  updateTime: string;
 }
 
 // ---- Catalog (Flink SQL Catalog) ----
@@ -65,8 +65,8 @@ export interface Catalog {
   /** DDL used to register the catalog. */
   createSql: string;
   description?: string;
-  createdAt: string;
-  updatedAt: string;
+  createTime: string;
+  updateTime: string;
 }
 
 // ---- Worker Node ----
@@ -81,8 +81,8 @@ export interface Worker {
   role: WorkerStatus;
   desc?: string;
   environments?: EnvironmentSpec[];
-  createdAt: string;
-  updatedAt: string;
+  createTime: string;
+  updateTime: string;
 }
 
 // ---- Tag ----
@@ -93,8 +93,8 @@ export interface Tag {
   name: string;
   type: TagType;
   status: Status;
-  createdAt: string;
-  updatedAt: string;
+  createTime: string;
+  updateTime: string;
 }
 
 // ---- Runtime Config ----
@@ -118,8 +118,8 @@ export interface SysConfig {
   status: SysConfigStatus;
   config: FlinkRuntimeConfig;
   description?: string;
-  createdAt: string;
-  updatedAt: string;
+  createTime: string;
+  updateTime: string;
 }
 
 // ---- Audit Log ----
@@ -135,5 +135,5 @@ export interface AuditLog {
   result: AuditResult;
   ip?: string;
   detail?: string | undefined; // change detail, typically before/after JSON string
-  createdAt: string; // ISO timestamp
+  operateTime: string;
 }

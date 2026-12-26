@@ -209,7 +209,7 @@ function isFormValidationError(error: unknown): boolean {
 }
 
 /** One row of the `workspaceRoles` Form.List (see `WorkspaceRoleRow`). */
-type UserFormValues = Omit<ManagedUser, "id" | "createdAt" | "roles" | "status" | "email"> & {
+type UserFormValues = Omit<ManagedUser, "id" | "createTime" | "roles" | "status" | "email"> & {
   email?: string | undefined;
   globalRole?: Role | undefined;
   workspaceRoles?: WorkspaceRoleEntry[];
@@ -368,9 +368,9 @@ function useUserColumns(
         render: (_, row) => <UserStatusTag status={row.status} />,
       },
       {
-        title: t("common.createdAt"),
-        dataIndex: "createdAt",
-        key: "createdAt",
+        title: t("common.createTime"),
+        dataIndex: "createTime",
+        key: "createTime",
         width: 180,
         valueType: "dateTime",
         sorter: true,

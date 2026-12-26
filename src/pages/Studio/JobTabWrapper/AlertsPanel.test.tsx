@@ -7,7 +7,7 @@ import { useJobStore } from "@/stores/jobStore";
 import AlertsPanel from "./AlertsPanel";
 
 vi.mock("@/api/alert", () => ({
-  getAllAlertRules: vi.fn().mockResolvedValue([{ id: 1, name: "a", type: "EMAIL", createdAt: "", updatedAt: "" }]),
+  getAllAlertRules: vi.fn().mockResolvedValue([{ id: 1, name: "a", type: "EMAIL", createTime: "", updateTime: "" }]),
 }));
 
 it("loads the alerts and saves only alert bindings after a removal", async () => {

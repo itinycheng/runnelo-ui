@@ -27,8 +27,8 @@ function generateAlertRules(count: number): AlertRule[] {
       type,
       config: configFor(type),
       description: faker.lorem.sentence({ min: 3, max: 8 }),
-      createdAt: now,
-      updatedAt: now,
+      createTime: now,
+      updateTime: now,
     };
   });
 }
@@ -49,10 +49,10 @@ export const alertRuleHandlers: RequestHandler[] = [
 
   http.post("/api/alert/create", async ({ request }) => {
     await delay(300);
-    const body = (await request.json()) as Omit<AlertRule, "id" | "createdAt" | "updatedAt">;
+    const body = (await request.json()) as Omit<AlertRule, "id" | "createTime" | "updateTime">;
     const now = new Date().toISOString();
     const id = ++alertSeq;
-    mockAlertRules.push({ ...body, id, createdAt: now, updatedAt: now });
+    mockAlertRules.push({ ...body, id, createTime: now, updateTime: now });
     return ok(id, { status: 201 });
   }),
 
@@ -61,7 +61,7 @@ export const alertRuleHandlers: RequestHandler[] = [
     const body = (await request.json()) as Partial<AlertRule> & { id: number };
     const rule = mockAlertRules.find((r) => r.id === body.id);
     if (!rule) return ok(0);
-    Object.assign(rule, body, { updatedAt: new Date().toISOString() });
+    Object.assign(rule, body, { updateTime: new Date().toISOString() });
     return ok(1);
   }),
 
