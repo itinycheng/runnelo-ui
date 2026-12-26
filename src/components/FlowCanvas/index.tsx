@@ -22,7 +22,7 @@ import { useId, useMemo } from "react";
 
 import { compactMenuTheme } from "@/theme";
 
-import { DEFAULT_FLOW_EDGE } from "./constants";
+import { DEFAULT_FLOW_EDGE, type FlowDirection } from "./constants";
 import { StatusEdge, TaskNode } from "./nodes";
 import { routeCanvasEdges } from "./routing";
 
@@ -82,6 +82,8 @@ export interface FlowCanvasProps {
   edges: Edge[];
   style?: React.CSSProperties;
   colorMode?: ColorMode;
+  /** Fixed source and target port direction used for the workflow layout. */
+  connectionDirection?: FlowDirection;
   /** Read-only mode disables dragging, connecting, and context menus in the run graph. */
   readOnly?: boolean;
   onNodeClick?: NodeMouseHandler;
@@ -151,6 +153,7 @@ export function FlowCanvas({
   nodes,
   edges,
   style,
+  connectionDirection = "TB",
   readOnly = false,
   showMiniMap = true,
   showControls = true,
@@ -165,7 +168,10 @@ export function FlowCanvas({
 }: FlowCanvasProps) {
   // React Flow uses the canvas ID to scope its grid pattern and edge markers.
   const canvasId = useId();
-  const routedEdges = useMemo(() => routeCanvasEdges(nodes, edges), [nodes, edges]);
+  const routedEdges = useMemo(
+    () => routeCanvasEdges(nodes, edges, connectionDirection),
+    [connectionDirection, edges, nodes],
+  );
 
   return (
     <div style={{ flex: 1, position: "relative", minHeight: 0 }} ref={flowRef}>

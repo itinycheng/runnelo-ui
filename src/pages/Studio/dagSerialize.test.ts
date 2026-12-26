@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { requireDefined } from "@/test/requireDefined";
 
-import { deserializeFlow, serializeFlow } from "./dagSerialize";
+import { deserializeFlow, findNodeWithoutSavedJob, serializeFlow } from "./dagSerialize";
 
 describe("serializeFlow (new-UI FlowGraph)", () => {
   const nodes: Node[] = [
@@ -48,7 +48,7 @@ describe("serializeFlow (new-UI FlowGraph)", () => {
     const g = serializeFlow(nodes, edges);
     expect(g.edges).toEqual([{ id: "e1", source: "wf-1-task1", target: "wf-1-task2", status: "SUCCESS" }]);
     const g2 = serializeFlow(nodes, [{ id: "e2", source: "wf-1-task1", target: "wf-1-task2" } as Edge]);
-    expect(requireDefined(g2.edges[0]).status).toBe("default");
+    expect(requireDefined(g2.edges[0]).status).toBe("SUCCESS");
   });
 
   it("round-trips inline per-node config + subject", () => {
@@ -67,5 +67,14 @@ describe("serializeFlow (new-UI FlowGraph)", () => {
     const restored = deserializeFlow(graph);
     expect(requireDefined(restored.nodes[0]).data["config"]).toEqual({ dsId: 7, retryTimes: 0 });
     expect(requireDefined(restored.nodes[0]).data["subject"]).toBe("SELECT 1");
+  });
+
+  it("identifies nodes without a persisted positive job id", () => {
+    expect(findNodeWithoutSavedJob([{ id: "n1", taskType: "SHELL", label: "Draft", x: 0, y: 0 }])).toEqual(
+      expect.objectContaining({ id: "n1" }),
+    );
+    expect(
+      findNodeWithoutSavedJob([{ id: "n1", jobId: 42, taskType: "SHELL", label: "Saved", x: 0, y: 0 }]),
+    ).toBeUndefined();
   });
 });

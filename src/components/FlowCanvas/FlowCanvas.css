@@ -78,12 +78,15 @@
 
 .flow-edge-condition {
   position: absolute;
-  padding-inline: 4px;
+  padding-block: 1px;
+  padding-inline: 6px;
+  border: 1px solid var(--ant-color-border-secondary);
   border-radius: var(--ant-border-radius-sm);
   background: var(--ant-color-bg-container);
   color: var(--ant-color-text-secondary);
   font-size: var(--ant-font-size);
-  line-height: 20px;
+  line-height: 18px;
+  pointer-events: none;
   white-space: nowrap;
 }
 

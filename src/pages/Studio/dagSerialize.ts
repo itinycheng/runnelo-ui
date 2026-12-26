@@ -8,6 +8,14 @@ function str(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+function normalizedEdgeStatus(value: unknown): "SUCCESS" | "FAILURE" {
+  return typeof value === "string" && value.toUpperCase() === "FAILURE" ? "FAILURE" : "SUCCESS";
+}
+
+export function findNodeWithoutSavedJob(nodes: FlowNode[]): FlowNode | undefined {
+  return nodes.find((node) => !Number.isSafeInteger(node.jobId) || (node.jobId ?? 0) <= 0);
+}
+
 /** Serialize canvas state for the graph API adapter. */
 export function serializeFlow(nodes: Node[], edges: Edge[]): FlowGraph {
   const flowNodes: FlowNode[] = nodes.map((n) => {
@@ -29,13 +37,16 @@ export function serializeFlow(nodes: Node[], edges: Edge[]): FlowGraph {
     };
   });
 
-  const flowEdges: FlowEdge[] = edges.map((e) => ({
-    id: e.id,
-    source: e.source,
-    target: e.target,
-    status: str(e.data?.["status"], "default"),
-    expectedStatus: EXECUTION_STATUSES.find((status) => status === e.data?.["expectedStatus"]),
-  }));
+  const flowEdges: FlowEdge[] = edges.map((e) => {
+    const expectedStatus = EXECUTION_STATUSES.find((status) => status === e.data?.["expectedStatus"]);
+    return {
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      status: expectedStatus ?? normalizedEdgeStatus(e.data?.["status"]),
+      expectedStatus,
+    };
+  });
 
   return { nodes: flowNodes, edges: flowEdges };
 }
@@ -79,7 +90,7 @@ export function deserializeFlow(graph: FlowGraph): { nodes: Node[]; edges: Edge[
     type: "status",
     source: e.source,
     target: e.target,
-    data: { status: e.status, expectedStatus: e.expectedStatus },
+    data: { status: e.expectedStatus ?? normalizedEdgeStatus(e.status), expectedStatus: e.expectedStatus },
   }));
 
   return { nodes, edges };

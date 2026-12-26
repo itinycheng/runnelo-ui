@@ -20,7 +20,7 @@ import type { JobFlow, JobInfo } from "@/types/entities";
 import type { FlowNode } from "@/types/flow";
 import { hasPermission } from "@/utils/permission";
 
-import { deserializeFlow, graphFingerprint, serializeFlow } from "./dagSerialize";
+import { deserializeFlow, findNodeWithoutSavedJob, graphFingerprint, serializeFlow } from "./dagSerialize";
 import { useTrackTabChange } from "./studioTabChanges";
 
 interface UseFlowPersistenceOpts {
@@ -90,7 +90,7 @@ export function useFlowPersistence(options: UseFlowPersistenceOpts) {
       void messageApi.info(t("taskForm.noChanges"));
       return true;
     }
-    const pending = flow.nodes.find((node) => node.jobId == null);
+    const pending = findNodeWithoutSavedJob(flow.nodes);
     if (pending) {
       void messageApi.warning(t("dag.saveTaskBeforeCanvas", { name: pending.label }));
       return false;
@@ -221,7 +221,7 @@ export function useContextMenu({ flowRef, setNodes, setEdges, messageApi, t, onO
         void messageApi.success(t("dag.edgeDeleted"));
         return;
       }
-      const status: EdgeStatus = key === "reset" ? "default" : (key as EdgeStatus);
+      const status: EdgeStatus = key === "reset" ? "success" : (key as EdgeStatus);
       applyEdgeStatus(setEdges, id, status);
     },
     [contextMenu, closeContextMenu, onOpenNodeEdit, setNodes, setEdges, messageApi, t],

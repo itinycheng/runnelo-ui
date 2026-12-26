@@ -57,8 +57,11 @@ function flowGraphToLegacy(flow: FlowGraph): JobFlowDag {
   };
   return {
     vertices: flow.nodes.map((node) => {
-      if (node.jobId == null) throw new Error(`Task "${node.label}" has no saved definition`);
-      return { id: vertexId(node.id), jobId: node.jobId, precondition: node.precondition ?? "ALL_MATCHED" };
+      const jobId = node.jobId;
+      if (typeof jobId !== "number" || !Number.isSafeInteger(jobId) || jobId <= 0) {
+        throw new Error(`Task "${node.label}" has no saved definition`);
+      }
+      return { id: vertexId(node.id), jobId, precondition: node.precondition ?? "ALL_MATCHED" };
     }),
     edges: flow.edges.map((edge) => ({
       fromVId: vertexId(edge.source),

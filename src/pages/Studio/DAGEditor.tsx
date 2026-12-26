@@ -24,6 +24,7 @@ import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { useContextMenu, useFlowPersistence, useNodePlacement, withTaskDefinition } from "./DAGEditor.hooks";
 import { DAGToolbar } from "./DAGEditor.panels";
 import { TaskSidebar } from "./DAGEditor.sidebar";
+import { arrangeFlowNodes, type DagLayoutDirection } from "./dagLayout";
 import { useWorkflowTaskEditors } from "./useWorkflowTaskEditors";
 import WorkflowTaskEditor from "./WorkflowTaskEditor";
 import WorkflowTaskPicker from "./WorkflowTaskPicker";
@@ -75,6 +76,7 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
   const [taskListOpen, setTaskListOpen] = useState(true);
+  const [layoutDirection, setLayoutDirection] = useState<DagLayoutDirection>("TB");
   const editing = useWorkflowTaskEditors(nodes, setNodes);
   const canvasId = useId();
   const workspaceId = useWorkspaceStore((state) => state.currentId);
@@ -146,6 +148,17 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
     },
     [setEdges],
   );
+  const autoArrange = useCallback(
+    (direction: DagLayoutDirection = layoutDirection) => {
+      if (nodes.length < 2) return;
+      setLayoutDirection(direction);
+      setNodes((current) => arrangeFlowNodes(current, edges, direction));
+      window.requestAnimationFrame(() => {
+        void reactFlowInstance?.fitView({ padding: 0.2, maxZoom: 1 });
+      });
+    },
+    [edges, layoutDirection, nodes.length, reactFlowInstance, setNodes],
+  );
 
   return (
     <div className="workflow-canvas-stage" onClick={ctx.closeContextMenu}>
@@ -169,6 +182,9 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
           onToggleTaskList={() => {
             setTaskListOpen((open) => !open);
           }}
+          onAutoArrange={autoArrange}
+          canAutoArrange={canSave && nodes.length > 1}
+          layoutDirection={layoutDirection}
           addExistingTask={addExistingTask}
         />
         <Flex style={{ flex: 1, minHeight: 0 }}>
@@ -178,6 +194,7 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
               key={`${workflowId}-${isLoading ? "loading" : "loaded"}`}
               flowRef={flowRef}
               colorMode={dark ? APP_APPEARANCE.DARK : APP_APPEARANCE.LIGHT}
+              connectionDirection={layoutDirection}
               style={{ backgroundColor: "var(--xy-background-color, var(--ant-color-bg-container))" }}
               nodes={nodes}
               edges={edges}

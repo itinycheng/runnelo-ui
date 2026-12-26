@@ -39,9 +39,24 @@ function edgeCondition(data: EdgeProps["data"]) {
   return EXECUTION_STATUSES.find((value) => value === status);
 }
 
+function edgeLane(data: EdgeProps["data"]) {
+  const laneOffset = typeof data?.["flowLaneOffset"] === "number" ? data["flowLaneOffset"] : 0;
+  const laneIndex = typeof data?.["flowLaneIndex"] === "number" ? data["flowLaneIndex"] : 0;
+  const laneCount = typeof data?.["flowLaneCount"] === "number" ? data["flowLaneCount"] : 1;
+  const stepPosition = laneCount > 1 ? 0.35 + (laneIndex / (laneCount - 1)) * 0.3 : 0.5;
+  return { laneOffset, stepPosition };
+}
+
+function edgeStatusStyle(condition: string | undefined, style: EdgeProps["style"]) {
+  if (condition === "FAILURE") return { ...style, stroke: "var(--ant-color-error)", strokeDasharray: "6 4" };
+  if (condition === "SUCCESS") return { ...style, stroke: "var(--ant-color-success)" };
+  return style;
+}
+
 export function StatusEdge(props: EdgeProps) {
   const { t } = useTranslation();
   const { sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, style, markerEnd, data } = props;
+  const { laneOffset, stepPosition } = edgeLane(data);
   const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
@@ -49,21 +64,28 @@ export function StatusEdge(props: EdgeProps) {
     targetY,
     sourcePosition,
     targetPosition,
-    borderRadius: 0,
-    offset: 8,
+    borderRadius: 8,
+    offset: 12 + Math.abs(laneOffset),
+    stepPosition,
   });
   const condition = edgeCondition(data);
+  const isVertical = sourcePosition === Position.Top || sourcePosition === Position.Bottom;
+  const labelXOffset = isVertical ? laneOffset : 0;
+  const labelYOffset = isVertical ? 0 : laneOffset;
   const labelOffset = Math.abs(sourceX - targetX) < 8 ? "translate(6px, -50%)" : "translate(-50%, calc(-100% - 4px))";
+  const edgeStyle = edgeStatusStyle(condition, style);
 
   return (
     <>
-      <BaseEdge path={edgePath} style={style} {...(markerEnd === undefined ? {} : { markerEnd: markerEnd })} />
+      <BaseEdge path={edgePath} style={edgeStyle} {...(markerEnd === undefined ? {} : { markerEnd: markerEnd })} />
       {condition && (
         <EdgeLabelRenderer>
           <div
             className="flow-edge-condition"
             data-condition={condition}
-            style={{ transform: `translate(${String(labelX)}px, ${String(labelY)}px) ${labelOffset}` }}
+            style={{
+              transform: `translate(${String(labelX + labelXOffset)}px, ${String(labelY + labelYOffset)}px) ${labelOffset}`,
+            }}
           >
             {t("dag.branchWhen", { status: t(`enums.ExecutionStatus.${condition}`) })}
           </div>

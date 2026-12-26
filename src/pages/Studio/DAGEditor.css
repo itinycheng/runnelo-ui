@@ -55,6 +55,25 @@
   margin-inline-start: auto;
 }
 
+.workflow-canvas-controls {
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-sm);
+  overflow: hidden;
+}
+
+.workflow-canvas-controls .studio-panel-toggle {
+  border-radius: 0;
+}
+
+.workflow-canvas-controls .studio-panel-toggle + .studio-panel-toggle {
+  border-inline-start: 1px solid var(--ant-color-border-secondary);
+}
+
+.workflow-canvas-controls .studio-panel-toggle:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 .workflow-task-editor-body {
   flex: 1;
   min-height: 0;

@@ -1,6 +1,7 @@
 import { MarkerType, Position } from "@xyflow/react";
 
 export type EdgeStatus = "default" | "success" | "failure";
+export type FlowDirection = "TB" | "LR";
 
 export const TASK_NODE_MAX_WIDTH = 160;
 export const TASK_NODE_HEIGHT = 40;
