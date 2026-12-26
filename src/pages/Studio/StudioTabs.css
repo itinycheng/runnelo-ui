@@ -36,6 +36,7 @@
   font-weight: 400;
 }
 
+.studio-empty-editor,
 .studio-tab-panel {
   flex: 1;
   min-height: 0;

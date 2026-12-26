@@ -156,7 +156,7 @@ const EDITOR_OPTIONS: editor.IStandaloneEditorConstructionOptions = {
   // still accept.
   acceptSuggestionOnCommitCharacter: false,
   wordWrap: "on",
-  scrollbar: { alwaysConsumeMouseWheel: false },
+  scrollbar: { verticalScrollbarSize: 6, horizontalScrollbarSize: 6, alwaysConsumeMouseWheel: false },
   overviewRulerLanes: 0,
 };
 

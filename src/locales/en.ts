@@ -259,6 +259,7 @@ const en = {
   },
 
   dag: {
+    palette: { flink: "Flink", dependOn: "Depend On" },
     addExistingTask: "Add Existing Task",
     selectExistingTask: "Search saved tasks in this workflow",
     noUnplacedTasks: "No saved tasks are waiting to be added. Save a task assigned to this workflow in Explorer.",
@@ -383,6 +384,7 @@ const en = {
   },
 
   sidePanel: {
+    resize: "Resize right panel",
     settingsLoadFailed: "Could not load settings.",
     saveSchedule: "Save Schedule",
     saveParameters: "Save Parameters",

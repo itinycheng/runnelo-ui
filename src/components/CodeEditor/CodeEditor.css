@@ -13,6 +13,11 @@
   border-color: var(--ant-color-text-quaternary);
 }
 
+/* Monaco's scrollbar options set its size and colors, but not its shape. */
+.code-editor .monaco-scrollable-element > .scrollbar > .slider {
+  border-radius: 999px;
+}
+
 .code-editor--fill {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;

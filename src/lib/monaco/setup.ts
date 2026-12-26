@@ -31,12 +31,21 @@ self.MonacoEnvironment = {
   },
 };
 
+function scrollbarColors(palette: (typeof appThemes)[keyof typeof appThemes]["palette"]) {
+  return {
+    "scrollbarSlider.background": palette.inkQuaternary,
+    "scrollbarSlider.hoverBackground": palette.inkTertiary,
+    "scrollbarSlider.activeBackground": palette.inkTertiary,
+  };
+}
+
 const lightPalette = appThemes[APP_APPEARANCE.LIGHT].palette;
 monaco.editor.defineTheme(APP_APPEARANCE.LIGHT, {
   base: "vs",
   inherit: true,
   rules: [],
   colors: {
+    ...scrollbarColors(lightPalette),
     // Match the editor container surface so the editor and canvas share one color.
     "editor.background": lightPalette.surface,
     "editor.lineHighlightBackground": lightPalette.surfaceSubtle,
@@ -49,6 +58,7 @@ monaco.editor.defineTheme(APP_APPEARANCE.DARK, {
   inherit: true,
   rules: [],
   colors: {
+    ...scrollbarColors(darkPalette),
     "editor.background": darkPalette.canvas,
     "editor.lineHighlightBackground": darkPalette.surfaceSubtle,
   },

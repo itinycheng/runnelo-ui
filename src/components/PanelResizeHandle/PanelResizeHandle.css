@@ -1,0 +1,42 @@
+.panel-resize-boundary {
+  --panel-resize-border-color: var(--ant-color-border-secondary);
+}
+
+.panel-resize-boundary:has(> .panel-resize-handle:is(:hover, :active, :focus-visible, [data-dragging])) {
+  --panel-resize-border-color: var(--app-selection-indicator, var(--ant-color-primary));
+}
+
+.panel-resize-boundary:has(> .panel-resize-handle[data-dragging]) {
+  transition: none;
+}
+
+/* Place the hit area inside the panel, starting at the visible border. */
+.panel-resize-handle {
+  position: absolute;
+  z-index: 1;
+  pointer-events: auto;
+  outline: none;
+  user-select: none;
+}
+
+.panel-resize-handle:is([data-edge="left"], [data-edge="right"]) {
+  inset-block: 0;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.panel-resize-handle[data-edge="left"] {
+  left: -1px;
+}
+
+.panel-resize-handle[data-edge="right"] {
+  right: -1px;
+}
+
+.panel-resize-handle[data-edge="top"] {
+  inset-inline: 0;
+  top: -4px;
+  height: 8px;
+  cursor: row-resize;
+}

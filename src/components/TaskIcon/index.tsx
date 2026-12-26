@@ -3,13 +3,15 @@
    is a leaf module, so losing Fast Refresh for it (full reload on edit) is fine. */
 import React from "react";
 
+import flinkIcon from "@/assets/apacheflink.svg";
 import shellIcon from "@/assets/command.svg";
+import conditionIcon from "@/assets/condition.svg";
 import dependIcon from "@/assets/depend.svg";
-import flinkIcon from "@/assets/flink.svg";
 import flowIcon from "@/assets/flow.svg";
 import hiveIcon from "@/assets/hive.svg";
 import joinIcon from "@/assets/join.svg";
 import sqlIcon from "@/assets/sql.svg";
+import subFlowIcon from "@/assets/sub-flow.svg";
 import { TASK_TYPE_ICON_COLORS, TASK_TYPE_ICON_FALLBACK_COLOR } from "@/constants/taskTypeIconColors";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 
@@ -31,9 +33,9 @@ export const TASK_ICON_REGISTRY: Record<string, TaskIconDef> = {
   MYSQL_SQL: { color: TASK_TYPE_ICON_COLORS.MYSQL_SQL, src: sqlIcon },
   HIVE_SQL: { color: TASK_TYPE_ICON_COLORS.HIVE_SQL, src: hiveIcon },
   SHELL: { color: TASK_TYPE_ICON_COLORS.SHELL, src: shellIcon },
-  CONDITION: { color: TASK_TYPE_ICON_COLORS.CONDITION, src: joinIcon },
+  CONDITION: { color: TASK_TYPE_ICON_COLORS.CONDITION, src: conditionIcon },
   DEPENDENT: { color: TASK_TYPE_ICON_COLORS.DEPENDENT, src: dependIcon },
-  SUB_FLOW: { color: TASK_TYPE_ICON_COLORS.SUB_FLOW, src: flowIcon },
+  SUB_FLOW: { color: TASK_TYPE_ICON_COLORS.SUB_FLOW, src: subFlowIcon },
   workflow: { color: TASK_TYPE_ICON_COLORS.workflow, src: flowIcon },
   group: { color: TASK_TYPE_ICON_COLORS.group, src: flowIcon },
 };

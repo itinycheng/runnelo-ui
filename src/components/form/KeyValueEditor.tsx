@@ -1,5 +1,5 @@
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Flex, Input, Space } from "antd";
+import { Button, Flex, Input } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -14,6 +14,8 @@ interface Props {
   keyPlaceholder?: string;
   valuePlaceholder?: string;
 }
+
+const fieldStyle = { flex: 1, minWidth: 0 };
 
 function toRows(value?: Record<string, string>): Row[] {
   return Object.entries(value ?? {}).map(([k, v]) => ({ k, v }));
@@ -55,8 +57,9 @@ export default function KeyValueEditor({ value, onChange, keyPlaceholder, valueP
     <Flex vertical gap={8}>
       {rows.map((row, i) => (
         // eslint-disable-next-line react/no-array-index-key
-        <Space key={i} align="baseline">
+        <Flex key={i} align="start" gap="small">
           <Input
+            style={fieldStyle}
             placeholder={keyPlaceholder ?? t("common.key")}
             value={row.k}
             onChange={(e) => {
@@ -64,6 +67,7 @@ export default function KeyValueEditor({ value, onChange, keyPlaceholder, valueP
             }}
           />
           <Input
+            style={fieldStyle}
             placeholder={valuePlaceholder ?? t("common.value")}
             value={row.v}
             onChange={(e) => {
@@ -73,11 +77,12 @@ export default function KeyValueEditor({ value, onChange, keyPlaceholder, valueP
           <Button
             type="text"
             icon={<DeleteOutlined />}
+            aria-label={t("common.delete")}
             onClick={() => {
               update(rows.filter((_, j) => j !== i));
             }}
           />
-        </Space>
+        </Flex>
       ))}
       <Button
         type="dashed"

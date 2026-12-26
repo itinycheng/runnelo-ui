@@ -1,26 +1,20 @@
 import { Button, Flex, Tooltip } from "antd";
-import React from "react";
 import { useTranslation } from "react-i18next";
 
 import { TaskIcon } from "@/components/TaskIcon";
-import { JOB_TYPES, type JobType } from "@/constants/enums";
+import type { JobType } from "@/constants/enums";
+import { SIDEBAR_ITEM_SIZE, SIDEBAR_RAIL_WIDTH } from "@/constants/layout";
 
-const SIDEBAR_ICON_SIZE = 24;
+const TASK_PALETTE_ICON_SIZE = 28;
 
-/** SVG task icon for the palette, colored via the shared registry. */
-function paletteIcon(type: string): React.ReactNode {
-  return <TaskIcon type={type} size={SIDEBAR_ICON_SIZE} />;
-}
-
-interface SidebarTaskType {
-  type: JobType;
-  icon: React.ReactNode;
-}
-
-const SIDEBAR_TASK_TYPES: SidebarTaskType[] = JOB_TYPES.map((type) => ({
-  type,
-  icon: paletteIcon(type),
-}));
+const PALETTE_TASKS = [
+  { type: "FLINK_SQL", labelKey: "dag.palette.flink" },
+  { type: "MYSQL_SQL", labelKey: "enums.DbType.MYSQL" },
+  { type: "SUB_FLOW", labelKey: "enums.JobType.SUB_FLOW" },
+  { type: "SHELL", labelKey: "enums.JobType.SHELL" },
+  { type: "DEPENDENT", labelKey: "dag.palette.dependOn" },
+  { type: "CONDITION", labelKey: "enums.JobType.CONDITION" },
+] as const satisfies readonly { type: JobType; labelKey: string }[];
 
 export function TaskSidebar() {
   const { t } = useTranslation();
@@ -30,35 +24,34 @@ export function TaskSidebar() {
       align="center"
       className="workflow-task-palette"
       style={{
-        width: "var(--workflow-task-palette-width)",
+        width: SIDEBAR_RAIL_WIDTH,
         flexShrink: 0,
         background: "var(--ant-color-bg-container)",
         borderInlineEnd: "1px solid var(--ant-color-border-secondary)",
         overflowY: "auto",
-        scrollbarWidth: "none",
         paddingBlock: "var(--ant-padding-xs)",
         gap: 4,
       }}
     >
-      {SIDEBAR_TASK_TYPES.map((item) => {
-        const label = t(`enums.JobType.${item.type}`);
+      {PALETTE_TASKS.map(({ type, labelKey }) => {
+        const label = t(labelKey);
         return (
-          <Tooltip key={item.type} title={label} placement="right">
+          <Tooltip key={type} title={label} placement="right">
             <Button
               aria-label={label}
-              icon={item.icon}
+              icon={<TaskIcon type={type} size={TASK_PALETTE_ICON_SIZE} />}
               draggable
               onDragStart={(e) => {
-                e.dataTransfer.setData("application/reactflow-type", item.type);
-                e.dataTransfer.setData("application/reactflow-label", label);
+                e.dataTransfer.setData("application/reactflow-type", type);
+                e.dataTransfer.setData("application/reactflow-label", t(`enums.JobType.${type}`));
                 e.dataTransfer.effectAllowed = "move";
               }}
               style={{
-                width: 36,
-                height: 36,
+                width: SIDEBAR_ITEM_SIZE,
+                height: SIDEBAR_ITEM_SIZE,
+                flexShrink: 0,
                 padding: 0,
                 cursor: "grab",
-                fontSize: 18,
               }}
             />
           </Tooltip>

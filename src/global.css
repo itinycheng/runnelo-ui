@@ -71,12 +71,24 @@
   }
 }
 
-/* Scrollbar — always thin, color visible on hover */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
+/* Native scrollbars use the platform styling in forced colors. */
+@media not all and (forced-colors: active) {
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ant-color-text-quaternary, GrayText) transparent;
+  }
 }
 
-*:hover {
-  scrollbar-color: var(--ant-color-border) transparent;
+/* Tree, TreeSelect and Select expose no thumb size or color tokens. Keep the library's 8px drag target. */
+:is(.ant-tree-list-scrollbar-thumb, .ant-select-tree-list-scrollbar-thumb, .rc-virtual-list-scrollbar-thumb) {
+  --rc-virtual-list-scrollbar-bg: var(--ant-color-text-quaternary) padding-box;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+}
+
+:is(.ant-tree-list-scrollbar-thumb, .ant-select-tree-list-scrollbar-thumb, .rc-virtual-list-scrollbar-thumb):is(
+  :hover,
+  [class*="-scrollbar-thumb-moving"]
+) {
+  --rc-virtual-list-scrollbar-bg: var(--ant-color-text-tertiary) padding-box;
 }

@@ -107,7 +107,7 @@
   position: relative;
   flex: none;
   max-height: 36%;
-  border-top: 1px solid var(--ant-color-border-secondary);
+  border-top: 1px solid var(--panel-resize-border-color);
 }
 
 .task-editor-output-tabs {
@@ -122,20 +122,6 @@
 
 .task-editor-output-collapsed > .task-editor-output-tabs > .ant-tabs-content-holder {
   display: none;
-}
-
-/* Overlay the resize hit-area on the panel's top border. */
-.task-editor-output-resizer {
-  position: absolute;
-  inset-inline: 0;
-  top: -4px;
-  height: 8px;
-  cursor: row-resize;
-  outline: none;
-}
-
-.task-editor-output:has(.task-editor-output-resizer:is(:hover, :active, :focus-visible)) {
-  border-top-color: var(--app-selection-indicator, var(--ant-color-primary));
 }
 
 .task-editor-run-summary,

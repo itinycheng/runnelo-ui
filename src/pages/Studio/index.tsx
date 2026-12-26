@@ -96,7 +96,7 @@ export default function StudioPage() {
           openTabs={openTabs}
           activeTabKey={activeTabKey}
           emptyState={
-            <Flex vertical align="center" justify="center" style={{ flex: 1 }}>
+            <Flex vertical align="center" justify="center" className="studio-empty-editor">
               <InboxOutlined style={{ fontSize: 32, color: "var(--ant-color-text-quaternary)" }} />
               <Typography.Text type="secondary" style={{ marginTop: 8 }}>
                 {selectedNode?.kind === "group" ? t("workflow.selectGroupHint") : t("workflow.selectWorkflowHint")}

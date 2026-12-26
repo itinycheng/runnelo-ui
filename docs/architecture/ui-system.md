@@ -98,6 +98,19 @@ The horizontal Header menu uses a theme-specific selection line. Scoped
 Header styles supplement the active bar disabled by ProLayout and preserve
 its color when the browser automatically darkens the surrounding page.
 
+## Icon sizing
+
+Studio's activity rail, the collapsed Admin navigation, and the workflow
+task palette use a 56 px rail and 40 px square item targets from
+`src/constants/layout.ts`. Use 18 px glyphs for icon-only navigation and
+28 px task glyphs in the palette so their shapes are easy to distinguish
+before dragging. Keep compact task glyphs at 16 px in tabs and menus,
+18 px in the definition tree, and 20 px on canvas nodes. Use the shared
+`TaskIcon` registry for task shapes and colors and Ant Design outlined
+icons for navigation and generic actions.
+
+## Studio
+
 In Studio, the Header, activity rail, explorer, and tab strip share the
 layout background. The activity rail has a divider against its neighboring
 region. The explorer has its own divider against the editor when open.
@@ -174,7 +187,11 @@ and workflow-level Parameters keep their own save actions, enabled when
 their fields change. Task and workflow tabs show these settings in the
 right rail. The rail and the task editor's Basic, Changes, and AI Review
 panels open in the same shared right-side drawer over the editor, one at a
-time. Escape closes the open panel, and the drawer keeps its form content
+time. Drag the drawer's left edge to resize it, or use Left, Right, Home,
+and End on the focused separator. The drawer keeps its width when reopened
+and fits within the editor area. The drawer, Explorer, and output panel
+highlight their existing divider when the resize handle is active.
+Escape closes the open panel, and the drawer keeps its form content
 mounted while closed so required fields inside it still validate on save.
 The editor side panel loads Change History for a saved task
 with the current workspace's viewing permissions. The legacy adapter
@@ -185,8 +202,10 @@ state while the review service is unavailable.
 
 The plus button beside the object tabs and the Explorer creation dialog
 offer searchable standalone task types from the registry and a workflow
-option. Condition, Dependent, and Sub-flow are available for creation in
-the workflow canvas. The creation dialog requires a directory and starts
+option. The workflow canvas palette offers Flink, MySQL, Sub-flow, Shell,
+Depend On, and Condition. Dragging Flink starts a Flink SQL draft. Basic
+Properties offers the Flink Jar type. Dragging MySQL starts a MySQL SQL
+draft. The creation dialog requires a directory and starts
 from the current Explorer selection when available. Mock uses the Explorer
 group hierarchy. The legacy definitions adapter uses its virtual Definitions
 root and the backend folder endpoints, falling back to the flat listing when
@@ -241,7 +260,12 @@ inset to the pages it scrolls. Dashboard and the workbenches use the layout
 surface. Other pages use the container surface. Studio and Query manage their
 own spacing and scrolling.
 `src/global.css` holds shared typography, table, focus, motion, and scrollbar
-rules. Text weights stay on three steps: 400 for body copy and options, 500
+rules. Native scrollbars use the browser's thin size with a neutral thumb
+from the active palette and a transparent track. Monaco uses rounded 6 px
+scrollbars. Ant Design virtual lists show 6 px thumbs within 8 px drag
+targets. Monaco and virtual lists use their own visibility timing.
+
+Text weights stay on three steps: 400 for body copy and options, 500
 for interactive emphasis, and 600 for headings, table headers, and metric
 numbers. CSS and inline styles read 600 from the `fontWeightStrong` token
 (`var(--ant-font-weight-strong)`). Select options keep 400 when selected,

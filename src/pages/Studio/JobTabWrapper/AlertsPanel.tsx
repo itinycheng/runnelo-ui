@@ -1,6 +1,6 @@
-import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import type { FormListFieldData } from "antd";
-import { Button, Form, Select, Space } from "antd";
+import { Button, Flex, Form, Select } from "antd";
 import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,27 +17,28 @@ interface AlertRowProps {
   onRemove: () => void;
 }
 
+const fieldStyle = { flex: 1, minWidth: 0, marginBottom: 0 };
+
 /** One JobFlow.alerts row: alert select + trigger-statuses multi-select. */
 function AlertRow({ field, alertOptions, t, onRemove }: AlertRowProps) {
   return (
-    <Space align="baseline" style={{ display: "flex", marginBottom: 8 }}>
+    <Flex align="start" gap="small" style={{ marginBottom: "var(--ant-margin-xs)" }}>
       <Form.Item
         name={[field.name, "alertId"]}
         rules={[{ required: true, message: t("sidePanel.alertSelectRequired") }]}
-        style={{ marginBottom: 0 }}
+        style={fieldStyle}
       >
-        <Select placeholder={t("sidePanel.selectAlert")} options={alertOptions} style={{ minWidth: 140 }} />
+        <Select placeholder={t("sidePanel.selectAlert")} options={alertOptions} />
       </Form.Item>
-      <Form.Item name={[field.name, "statuses"]} style={{ marginBottom: 0 }}>
+      <Form.Item name={[field.name, "statuses"]} style={fieldStyle}>
         <Select
           mode="multiple"
           placeholder={t("sidePanel.alertStatuses")}
           options={enumOptions(EXECUTION_STATUSES, "ExecutionStatus", t)}
-          style={{ minWidth: 160 }}
         />
       </Form.Item>
-      <MinusCircleOutlined onClick={onRemove} />
-    </Space>
+      <Button type="text" icon={<DeleteOutlined />} aria-label={t("common.delete")} onClick={onRemove} />
+    </Flex>
   );
 }
 

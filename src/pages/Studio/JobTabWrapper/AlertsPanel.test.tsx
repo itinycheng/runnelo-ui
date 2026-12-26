@@ -29,7 +29,7 @@ it("loads the alerts and saves only alert bindings after a removal", async () =>
 
   const save = screen.getByRole("button", { name: "Save Alerts" });
   expect(save).toBeDisabled();
-  fireEvent.click(screen.getByRole("img", { name: "minus-circle" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
   fireEvent.click(save);
   await waitFor(() => {
     expect(saveJobFlow).toHaveBeenCalledExactlyOnceWith("5", { alerts: [] });

@@ -1,5 +1,4 @@
 .workflow-canvas-stage {
-  --workflow-task-palette-width: 48px;
   position: relative;
   height: 100%;
 }

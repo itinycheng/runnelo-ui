@@ -257,6 +257,7 @@ const zh = {
   },
 
   dag: {
+    palette: { flink: "Flink", dependOn: "依赖" },
     addExistingTask: "添加已有任务",
     selectExistingTask: "搜索当前工作流的已保存任务",
     noUnplacedTasks: "没有待添加的任务。可在资源管理器保存一个归属当前工作流的任务。",
@@ -380,6 +381,7 @@ const zh = {
   },
 
   sidePanel: {
+    resize: "调整右侧面板宽度",
     settingsLoadFailed: "无法加载设置。",
     saveSchedule: "保存调度",
     saveParameters: "保存参数",

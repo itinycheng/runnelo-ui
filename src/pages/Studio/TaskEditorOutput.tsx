@@ -1,3 +1,5 @@
+import "@/components/PanelResizeHandle/PanelResizeHandle.css";
+
 import { DownOutlined, ReloadOutlined, UpOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Empty, Flex, Pagination, Spin, Tabs, Tooltip, Typography } from "antd";
@@ -241,12 +243,13 @@ export default function TaskEditorOutput({ workspaceId, taskId, submission, show
   return (
     <div
       ref={panelRef}
-      className={open ? "task-editor-output" : "task-editor-output task-editor-output-collapsed"}
+      className={`task-editor-output panel-resize-boundary${open ? "" : " task-editor-output-collapsed"}`}
       style={style}
     >
       {open && (
         <div
-          className="task-editor-output-resizer"
+          className="panel-resize-handle"
+          data-edge="top"
           role="separator"
           tabIndex={0}
           aria-label={t("taskEditor.resizeOutput")}

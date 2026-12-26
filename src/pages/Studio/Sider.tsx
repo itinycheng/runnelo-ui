@@ -12,6 +12,7 @@ import { Badge, Button, Flex, Input, Popover, Tag, Tooltip, Typography } from "a
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import PanelResizeHandle from "@/components/PanelResizeHandle/PanelResizeHandle";
 import { SIDEBAR_RAIL_WIDTH, SIDEBAR_WIDTH } from "@/constants/layout";
 import JobTree from "@/pages/Studio/JobTree";
 import { useAuthPermissions } from "@/stores/authStore";
@@ -56,51 +57,7 @@ const MAX_PANEL_WIDTH = 480;
 /** The activity rail plus this panel make up the shared left column width. */
 export const DEFAULT_PANEL_WIDTH = SIDEBAR_WIDTH - SIDEBAR_RAIL_WIDTH;
 
-/** Panel width with a drag-to-resize handler (resets to default on refresh). */
-function usePanelWidth() {
-  const [width, setWidth] = useState(DEFAULT_PANEL_WIDTH);
-
-  const resizeWithKey = useCallback((e: React.KeyboardEvent) => {
-    const step = e.shiftKey ? 20 : 10;
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      e.preventDefault();
-      setWidth((current) =>
-        Math.min(MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, current + (e.key === "ArrowRight" ? step : -step))),
-      );
-    } else if (e.key === "Home" || e.key === "End") {
-      e.preventDefault();
-      setWidth(e.key === "Home" ? MIN_PANEL_WIDTH : MAX_PANEL_WIDTH);
-    }
-  }, []);
-
-  const startResize = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      const startX = e.clientX;
-      const startWidth = width;
-      const onMove = (ev: MouseEvent) => {
-        const next = Math.min(MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, startWidth + ev.clientX - startX));
-        setWidth(next);
-      };
-      const onUp = () => {
-        document.removeEventListener("mousemove", onMove);
-        document.removeEventListener("mouseup", onUp);
-        document.body.style.cursor = "";
-        document.body.style.userSelect = "";
-      };
-      document.addEventListener("mousemove", onMove);
-      document.addEventListener("mouseup", onUp);
-      document.body.style.cursor = "col-resize";
-      document.body.style.userSelect = "none";
-    },
-    [width],
-  );
-
-  return { width, startResize, resizeWithKey };
-}
-
 export default function SiderPanel() {
-  const { t } = useTranslation();
   const [activePanel, setActivePanel] = useState<PanelKey | null>(() =>
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
@@ -108,7 +65,7 @@ export default function SiderPanel() {
       ? null
       : "tree",
   );
-  const { width, startResize, resizeWithKey } = usePanelWidth();
+  const [width, setWidth] = useState(DEFAULT_PANEL_WIDTH);
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -129,23 +86,7 @@ export default function SiderPanel() {
   return (
     <Flex className="studio-sider" style={{ height: "100%" }}>
       <ActivityBar activePanel={activePanel} onPanelClick={handlePanelClick} />
-      {activePanel && (
-        <>
-          <PanelContent activePanel={activePanel} width={width} />
-          <div
-            className="sider-resizer"
-            role="separator"
-            tabIndex={0}
-            aria-label={t("sider.resizeExplorer")}
-            aria-orientation="vertical"
-            aria-valuemin={MIN_PANEL_WIDTH}
-            aria-valuemax={MAX_PANEL_WIDTH}
-            aria-valuenow={width}
-            onMouseDown={startResize}
-            onKeyDown={resizeWithKey}
-          />
-        </>
-      )}
+      {activePanel && <PanelContent activePanel={activePanel} width={width} onResize={setWidth} />}
     </Flex>
   );
 }
@@ -188,22 +129,30 @@ function ActivityBar({
   );
 }
 
-function PanelContent({ activePanel, width }: { activePanel: PanelKey; width: number }) {
+function PanelContent({
+  activePanel,
+  width,
+  onResize,
+}: {
+  activePanel: PanelKey;
+  width: number;
+  onResize: (width: number) => void;
+}) {
+  const { t } = useTranslation();
   return (
-    <Flex
-      vertical
-      className="studio-sider-panel"
-      style={{
-        width,
-        flexShrink: 0,
-        overflow: "hidden",
-        borderRight: "1px solid var(--ant-color-border-secondary)",
-      }}
-    >
+    <Flex vertical className="studio-sider-panel panel-resize-boundary" style={{ width }}>
       {activePanel === "tree" && <TreePanel />}
       {activePanel === "search" && <SearchPanel />}
       {activePanel === "errors" && <ErrorsPanel />}
       {activePanel === "trash" && <TrashPanel />}
+      <PanelResizeHandle
+        edge="right"
+        label={t("sider.resizeExplorer")}
+        width={width}
+        min={MIN_PANEL_WIDTH}
+        max={MAX_PANEL_WIDTH}
+        onResize={onResize}
+      />
     </Flex>
   );
 }
