@@ -4,12 +4,7 @@ import { getJobInfo } from "@/api/job";
 import { getJobFlow } from "@/api/jobFlow";
 import { requireDefined } from "@/test/requireDefined";
 
-import {
-  parseDefinitionLink,
-  resolveDefinitionLink,
-  studioDefinitionPath,
-  studioDefinitionUrl,
-} from "./definitionLink";
+import { parseDefinitionLink, resolveDefinitionLink, studioDefinitionPath } from "./definitionLink";
 
 vi.mock("@/api/job", () => ({ getJobInfo: vi.fn() }));
 vi.mock("@/api/jobFlow", () => ({ getJobFlow: vi.fn() }));
@@ -25,12 +20,10 @@ describe("Studio definition links", () => {
     expect(parseDefinitionLink(requireDefined(studioDefinitionPath(flow).split("?")[1]))).toEqual(flow);
     expect(parseDefinitionLink("definition=job%3A0")).toBeNull();
     expect(parseDefinitionLink("definition=group%3A12")).toBeNull();
-    expect(studioDefinitionUrl(task, "https://runnelo.example/app/#/studio")).toBe(
-      "https://runnelo.example/app/#/w/7/studio?definition=job%3A123",
-    );
+    expect(studioDefinitionPath(task)).toBe("/w/7/studio?definition=job%3A123");
   });
 
-  it("does not reopen a deleted definition from a saved detail link", async () => {
+  it("opens deleted definitions with their deleted status intact", async () => {
     vi.mocked(getJobInfo).mockResolvedValue({
       id: 123,
       name: "Deleted task",
@@ -39,7 +32,15 @@ describe("Studio definition links", () => {
       routeUrl: [1],
       status: "DELETE",
     });
-    await expect(resolveDefinitionLink({ kind: "task", refId: 123 })).rejects.toThrow("Deleted task");
+    await expect(resolveDefinitionLink({ kind: "task", refId: 123 })).resolves.toMatchObject({
+      id: "job:123",
+      lifecycleStatus: "DELETE",
+    });
+    vi.mocked(getJobFlow).mockResolvedValue({ id: 45, name: "Deleted flow", type: "JOB_FLOW", status: "DELETE" });
+    await expect(resolveDefinitionLink({ kind: "workflow", refId: 45 })).resolves.toMatchObject({
+      id: "flow:45",
+      lifecycleStatus: "DELETE",
+    });
   });
 
   it("loads a workflow through the existing authenticated API", async () => {

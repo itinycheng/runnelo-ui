@@ -1,14 +1,17 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { getJobGroups, getJobsByGroup } from "@/api/job";
+import { getJobGroups, getJobsByGroup, hasDefinitionFilters, restoreTreeNode, searchJobs } from "@/api/job";
+import { useAuthStore } from "@/stores/authStore";
+import { useJobStore } from "@/stores/jobStore";
 import type { JobTreeNode } from "@/types/job";
 
 import JobTree from "./JobTree";
 
 vi.mock("@/api/job");
 
-vi.hoisted(() => {
+beforeEach(() => {
+  vi.resetAllMocks();
   // Let Ant Design keep its transition rows mounted between clicks in jsdom.
   vi.stubGlobal("AnimationEvent", Event);
   vi.stubGlobal("TransitionEvent", Event);
@@ -17,6 +20,33 @@ vi.hoisted(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+it("opens a deleted workflow and restores it from the filtered Explorer", async () => {
+  const flow: JobTreeNode = {
+    id: "flow:19",
+    refId: 19,
+    name: "Deleted flow",
+    kind: "workflow",
+    pid: "root",
+    lifecycleStatus: "DELETE",
+  };
+  const group: JobTreeNode = { id: "root", name: "Definitions", kind: "group", pid: "", children: [flow] };
+  vi.mocked(hasDefinitionFilters).mockReturnValue(true);
+  vi.mocked(searchJobs).mockResolvedValueOnce([group]).mockResolvedValueOnce([]);
+  vi.mocked(restoreTreeNode).mockResolvedValue(undefined);
+  useAuthStore.setState({ user: { username: "editor", roles: { global: "DEVELOPER" }, avatar: null } });
+  useJobStore.setState({ treeData: [], selectedNode: null, openTabs: [], activeTabKey: null });
+
+  render(<JobTree filters={{ status: "DELETE" }} />);
+  fireEvent.click(await screen.findByText(flow.name));
+  expect(useJobStore.getState().activeTabKey).toBe(flow.id);
+
+  fireEvent.click(screen.getByLabelText("Actions: Deleted flow"));
+  fireEvent.click(await screen.findByText("Restore"));
+  await waitFor(() => expect(screen.queryByText(flow.name)).not.toBeInTheDocument());
+  expect(restoreTreeNode).toHaveBeenCalledWith(flow.id);
+  expect(useJobStore.getState().openTabs[0]?.node.lifecycleStatus).toBe("OFFLINE");
 });
 
 it("renders each visible row once when a nested folder is toggled during a quick reopen", async () => {

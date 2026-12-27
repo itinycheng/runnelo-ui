@@ -3,7 +3,7 @@ import { isCancel } from "axios";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import type { IPage } from "@/types/common";
 import type { JobFlow, JobInfo } from "@/types/entities";
-import type { JobTreeNode } from "@/types/job";
+import type { DefinitionSearchFilters, DefinitionSearchParams, JobTreeNode } from "@/types/job";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { http } from "@/utils/request";
 
@@ -92,12 +92,6 @@ export async function getFolderPath(folderId?: number): Promise<string[]> {
   return names;
 }
 
-async function listDefinitions(keyword?: string): Promise<JobTreeNode[]> {
-  const params = { name: isNonEmptyString(keyword) ? keyword : undefined };
-  const flows = await fetchAllPages<JobFlow>("/jobFlow/page", params);
-  return flows.map((flow) => flowNode(flow)).filter((node) => node.lifecycleStatus !== "DELETE");
-}
-
 async function fetchAllPages<T>(path: string, extraParams: Record<string, unknown> = {}): Promise<T[]> {
   const params = { ...extraParams, size: DEFINITION_PAGE_LIMIT, sort: "-id" };
   const first = await http.get<IPage<T>>(path, { params: { ...params, page: 1 } });
@@ -169,35 +163,21 @@ export async function getJobsByGroup(groupId: string): Promise<JobTreeNode[]> {
     ]);
 }
 
-/** 搜索 Job（服务端，跨所有分组）。数组参数拼成逗号串，避免 axios 默认的 `key[]=` 序列化。 */
-export function searchJobs(params: {
-  keyword?: string;
-  types?: string[];
-  statuses?: string[] | undefined;
-}): Promise<JobTreeNode[]> {
+export function hasDefinitionFilters({ keyword, type, status }: DefinitionSearchFilters): boolean {
+  return isNonEmptyString(keyword?.trim()) || type !== undefined || status !== undefined;
+}
+
+/** Search workflow definitions using the legacy Definitions page's fields. */
+export async function searchJobs({ keyword, status, type }: DefinitionSearchFilters): Promise<JobTreeNode[]> {
+  const value = keyword?.trim() ?? "";
+  const params: DefinitionSearchParams = { status, type };
+  if (/^\d+$/.test(value)) params.id = value.replace(/^0+(?=\d)/, "");
+  else if (isNonEmptyString(value)) params.name = value;
   if (USE_MOCK_DEFINITION_GROUPS) {
-    return http.get<JobTreeNode[]>("/jobTree/search", {
-      params: {
-        keyword: isNonEmptyString(params.keyword) ? params.keyword : undefined,
-        types: params.types != null && params.types.length > 0 ? params.types.join(",") : undefined,
-        statuses: params.statuses != null && params.statuses.length > 0 ? params.statuses.join(",") : undefined,
-      },
-    });
+    return http.get<JobTreeNode[]>("/jobTree/search", { params });
   }
-  const selectedStatuses = new Set(params.statuses ?? []);
-  return listDefinitions(params.keyword).then((nodes) => {
-    const selectedTypes = new Set(params.types ?? []);
-    const filtered = nodes.filter((node) => {
-      const typeMatch =
-        selectedTypes.size === 0 ||
-        (node.kind === "workflow" && selectedTypes.has("workflow")) ||
-        (node.jobType !== undefined && selectedTypes.has(node.jobType));
-      return (
-        typeMatch && (selectedStatuses.size === 0 || (node.status !== undefined && selectedStatuses.has(node.status)))
-      );
-    });
-    return filtered.length ? [root(filtered)] : [];
-  });
+  const workflows = await fetchAllPages<JobFlow>("/jobFlow/page", { ...params });
+  return workflows.length ? [root(workflows.map((flow) => flowNode(flow)))] : [];
 }
 
 // ---- Group writes (create/rename/delete) ----

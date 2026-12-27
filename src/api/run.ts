@@ -16,12 +16,14 @@ const LEGACY_CLIENT_FILTER_LIMIT = 1_000;
 
 interface FlowRunRequestOptions {
   suppressErrorToast?: boolean;
+  signal?: AbortSignal;
 }
 
 function getFlowRunPage(params: FlowRunListParams, status = params.status, options?: FlowRunRequestOptions) {
   const needsClientFiltering = Boolean(isNonEmptyString(params.flowId) || params.type);
   return http.get<IPage<LegacyFlowRunDto>>("/jobFlowRun/page", {
     suppressErrorToast: options?.suppressErrorToast,
+    ...(options?.signal === undefined ? {} : { signal: options.signal }),
     params: {
       ...toPageParams({
         page: needsClientFiltering ? 1 : params.page,

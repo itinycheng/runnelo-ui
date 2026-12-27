@@ -18,11 +18,40 @@ describe("buildNodeMenuItems subgroup gating", () => {
   });
 });
 
-describe("definition detail links", () => {
-  it("offers a link for persisted tasks and workflows only", () => {
-    expect(keys({ id: "task-1", refId: 1, name: "Task", kind: "task", pid: "g" })).toContain("copyDetailLink");
-    expect(keys({ id: "flow-2", refId: 2, name: "Flow", kind: "workflow", pid: "g" })).toContain("copyDetailLink");
-    expect(keys({ id: "draft", name: "Draft", kind: "task", pid: "g" })).not.toContain("copyDetailLink");
+describe("workflow menu", () => {
+  const workflow = { id: "flow:2", refId: 2, name: "Flow", kind: "workflow" as const, pid: "g" };
+
+  it("groups execution controls, workflow actions, and deletion in order", () => {
+    expect(keys({ ...workflow, lifecycleStatus: "ONLINE" })).toEqual([
+      "runOnce",
+      undefined,
+      "offline",
+      "startSchedule",
+      undefined,
+      "copy",
+      "move",
+      "copyShareCard",
+      undefined,
+      "delete",
+    ]);
+  });
+
+  it("keeps stop scheduling available and hides delete while scheduling", () => {
+    const actions = keys({ ...workflow, lifecycleStatus: "SCHEDULING" });
+    expect(actions.slice(0, 3)).toEqual(["runOnce", undefined, "stopSchedule"]);
+    expect(actions).not.toContain("delete");
+  });
+
+  it("starts with Online for an offline flow", () => {
+    const actions = keys({ ...workflow, lifecycleStatus: "OFFLINE" });
+    expect(actions[0]).toBe("online");
+    expect(actions).not.toContain("runOnce");
+  });
+
+  it("offers restore and copy for deleted workflows with edit permission", () => {
+    const deleted = { ...workflow, lifecycleStatus: "DELETE" as const };
+    expect(keys(deleted)).toEqual(["restore", "copy"]);
+    expect(buildNodeMenuItems(deleted, t, false)).toEqual([]);
   });
 });
 
@@ -36,7 +65,7 @@ describe("task lifecycle menu", () => {
     expect(keys({ ...task, lifecycleStatus: "SCHEDULING" })).not.toContain("delete");
   });
 
-  it("has no tree actions after soft deletion", () => {
-    expect(keys({ ...task, lifecycleStatus: "DELETE" })).toEqual([]);
+  it("offers restore after soft deletion", () => {
+    expect(keys({ ...task, lifecycleStatus: "DELETE" })).toEqual(["restore"]);
   });
 });

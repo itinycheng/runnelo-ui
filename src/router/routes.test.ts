@@ -18,6 +18,7 @@ describe("getRoutePermission", () => {
     expect(getRoutePermission("/audit-logs")).toBe("WORKSPACE_VIEW");
     expect(getRoutePermission("/studio")).toBe("TASK_VIEW");
     expect(getRoutePermission("/studio/list")).toBe("TASK_VIEW");
+    expect(getRoutePermission("/share-card/workflow/19")).toBe("TASK_VIEW");
     expect(getRoutePermission("/query")).toBe("TASK_VIEW");
     expect(getRoutePermission("/RUNS/run-1")).toBe("TASK_VIEW");
     expect(getRoutePermission("/monitor")).toBe("TASK_VIEW");

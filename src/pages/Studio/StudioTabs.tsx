@@ -43,6 +43,7 @@ const closeButtonStyle: CSSProperties = {
   justifyContent: "center",
   width: 24,
   height: 24,
+  flexShrink: 0,
   marginInlineStart: 2,
   padding: 0,
   color: "var(--ant-color-text-secondary)",
@@ -235,7 +236,7 @@ export function StudioTabs({
           size="small"
           styles={{
             header: { background: "var(--ant-color-bg-layout)", paddingInlineEnd: 12 },
-            item: { paddingBlock: 5, paddingInline: "8px 3px" },
+            item: { paddingBlock: 5, paddingInline: "var(--ant-padding-xs)" },
             indicator: { display: "none" },
           }}
         />

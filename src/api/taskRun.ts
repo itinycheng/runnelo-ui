@@ -1,4 +1,6 @@
+import { getJobInfo } from "@/api/job";
 import { getJobFlow } from "@/api/jobFlow";
+import { isRunnableFlowStatus } from "@/constants/enums";
 import type { JobFlow, JobInfo } from "@/types/entities";
 import { isRecord } from "@/utils/isRecord";
 import { http } from "@/utils/request";
@@ -10,9 +12,15 @@ export interface CanvasTaskRunContext {
 }
 
 export class TaskRunUnavailable extends Error {
-  constructor(readonly reason: "runNeedsPlacement" | "runNeedsOnline") {
+  constructor(readonly reason: "runNeedsPlacement" | "runNeedsOnline" | "runNeedsRestore" | "runTaskNeedsOnline") {
     super(reason);
   }
+}
+
+async function checkPersistedTaskStatus(id: number) {
+  const current = await getJobInfo(id);
+  if (current.status === "DELETE") throw new TaskRunUnavailable("runNeedsRestore");
+  if (current.status !== "ONLINE") throw new TaskRunUnavailable("runTaskNeedsOnline");
 }
 
 export async function resolveTaskRunTarget(task: JobInfo, canvas?: CanvasTaskRunContext) {
@@ -20,9 +28,12 @@ export async function resolveTaskRunTarget(task: JobInfo, canvas?: CanvasTaskRun
   if (id == null || flowId == null || (canvas && (canvas.pendingPlacement || canvas.workflowId !== flowId))) {
     throw new TaskRunUnavailable("runNeedsPlacement");
   }
+  if (task.status === "DELETE" || task.status === "OFFLINE") {
+    await checkPersistedTaskStatus(id);
+  }
   const flow = await getJobFlow(flowId, { suppressErrorToast: true });
   if (!isRecord(flow) || flow.id !== flowId) throw new TaskRunUnavailable("runNeedsPlacement");
-  if (flow.status !== "ONLINE" && flow.status !== "SCHEDULING") {
+  if (!isRunnableFlowStatus(flow.status)) {
     throw new TaskRunUnavailable("runNeedsOnline");
   }
   return { flowId, startJobId: resolveStartId(flow, id, canvas) };

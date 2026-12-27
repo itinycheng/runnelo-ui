@@ -1,6 +1,6 @@
 import { delay, http, type RequestHandler } from "msw";
 
-import type { JobType } from "@/constants/enums";
+import { JOB_FLOW_STATUSES, type JobType, WORKFLOW_SEARCH_TYPES } from "@/constants/enums";
 import {
   createGroupRow,
   deleteGroupSubtree,
@@ -24,6 +24,7 @@ import { ipage, parsePageSize } from "@/mocks/lib/page";
 import { fail, ok } from "@/mocks/lib/response";
 import type { JobInfo } from "@/types/entities";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
+import { isOneOf } from "@/utils/isOneOf";
 
 // ---- Seed data generated with faker ----
 // Tree seeding (job_group + job_tree stores) now lives in `@/mocks/data/jobTree`.
@@ -33,10 +34,6 @@ import { isNonEmptyString } from "@/utils/isNonEmptyString";
 type StoredJobInfo = JobInfo & { id: number };
 
 const jobInfoStore = new Map<number, StoredJobInfo>();
-
-function searchTypes(value: string | null) {
-  return isNonEmptyString(value) ? value.split(",") : undefined;
-}
 
 function defaultConfig(type: JobType) {
   const base = { type, retryTimes: 0, retryInterval: "5s" };
@@ -170,11 +167,14 @@ export const workflowHandlers: RequestHandler[] = [
   http.get("/api/jobTree/search", async ({ request }) => {
     await delay(200);
     const p = new URL(request.url).searchParams;
+    const status = p.get("status");
+    const type = p.get("type");
     return ok(
       searchTree({
-        keyword: p.get("keyword") ?? undefined,
-        types: searchTypes(p.get("types")),
-        statuses: searchTypes(p.get("statuses")),
+        name: p.get("name") ?? undefined,
+        id: p.get("id") ?? undefined,
+        status: isOneOf(JOB_FLOW_STATUSES, status) ? status : undefined,
+        type: isOneOf(WORKFLOW_SEARCH_TYPES, type) ? type : undefined,
       }),
     );
   }),

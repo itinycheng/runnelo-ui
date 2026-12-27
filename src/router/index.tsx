@@ -19,6 +19,7 @@ import {
   NO_WORKSPACE_PATH,
   QUERY_PATH,
   RUNS_PATH,
+  SHARE_CARD_PATH,
   STUDIO_PATH,
   WORKSPACE_ROUTE,
 } from "./paths";
@@ -50,6 +51,16 @@ const adminPages = {
   params: lazy(() => import("../pages/Admin/CustomParamList")),
 } satisfies Record<AdminRouteSegment, ComponentType>;
 
+function WorkspaceShareCard() {
+  return (
+    <AuthGuard>
+      <WorkspaceRoute>
+        <ShareCardPage />
+      </WorkspaceRoute>
+    </AuthGuard>
+  );
+}
+
 export default function AppRouter() {
   const location = useLocation();
   useLayoutEffect(() => {
@@ -73,6 +84,7 @@ export default function AppRouter() {
         />
         <Route path={FORBIDDEN_PATH} element={<Forbidden />} />
         {USE_MOCK_DEFINITION_GROUPS && <Route path="/share-preview/:kind/:id" element={<ShareCardPage />} />}
+        <Route path={`${WORKSPACE_ROUTE}${SHARE_CARD_PATH}/:kind/:id`} element={<WorkspaceShareCard />} />
 
         <Route
           path={WORKSPACE_ROUTE}

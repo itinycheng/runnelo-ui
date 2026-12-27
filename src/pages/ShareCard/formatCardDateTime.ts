@@ -1,6 +1,6 @@
-/** Display a run timestamp in the card's declared schedule time zone. */
+/** Display a timestamp in the card's time zone. Backend wall times have no offset. */
 export function formatCardDateTime(value: string, timeZone: string): string {
-  const date = new Date(value);
+  const date = new Date(value.replace(" ", "T"));
   if (Number.isNaN(date.getTime())) return "—";
   try {
     const parts = new Intl.DateTimeFormat("en-US", {

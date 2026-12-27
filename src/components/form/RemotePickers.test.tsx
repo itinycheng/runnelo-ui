@@ -34,12 +34,12 @@ it("recovers from a non-array response without clearing the selected workflow", 
 
   render(<FlowSelect value={3} onChange={onChange} />);
 
-  expect(await screen.findByText("Couldn't load workflows.")).toBeInTheDocument();
+  expect(await screen.findByText("Couldn't load flows.")).toBeInTheDocument();
   expect(screen.getByRole("combobox")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
   expect(await screen.findByText("Nightly workflow (#3)")).toBeInTheDocument();
-  expect(screen.queryByText("Couldn't load workflows.")).not.toBeInTheDocument();
+  expect(screen.queryByText("Couldn't load flows.")).not.toBeInTheDocument();
   expect(onChange).not.toHaveBeenCalled();
 });
 

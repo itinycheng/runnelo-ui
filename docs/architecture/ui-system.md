@@ -100,16 +100,18 @@ its color when the browser automatically darkens the surrounding page.
 
 ## Icon sizing
 
-Studio's activity rail, the collapsed Admin navigation, and the workflow
-task palette use a 56 px rail and 40 px square item targets from
-`src/constants/layout.ts`. Use 18 px glyphs for icon-only navigation and
-28 px task glyphs in the palette so their shapes are easy to distinguish
-before dragging. Keep compact task glyphs at 16 px in tabs and menus,
-18 px in the definition tree, and 20 px on canvas nodes. Use the shared
-`TaskIcon` registry for task shapes and colors and Ant Design outlined
-icons for navigation and generic actions.
+Studio's activity rail and the collapsed Admin navigation are 56 px wide.
+The workflow task palette is 48 px wide. All three use 40 px square item
+targets from `src/constants/layout.ts`. Use 18 px glyphs for icon-only
+navigation and 28 px task glyphs in the palette so their shapes are easy
+to distinguish before dragging. Keep compact task glyphs at 16 px in tabs
+and menus, 18 px in the definition tree, and 20 px on canvas nodes. Use
+the shared `TaskIcon` registry for task shapes and colors and Ant Design
+outlined icons for navigation and generic actions.
 
 ## Studio
+
+English UI labels use Flow for an orchestration definition.
 
 In Studio, the Header, activity rail, explorer, and tab strip share the
 layout background. The activity rail has a divider against its neighboring
@@ -122,8 +124,18 @@ start after the branch guides and expand arrow. Top-level folder names use
 medium weight. Each ancestor folder contributes one vertical guide and a
 compact indent. Leaf rows start with their type icon.
 Task and workflow icons use their type colors. The trailing icon shows the
-definition's scheduling status. The legacy adapter requests latest-run data
-when a run-status filter is active.
+definition's scheduling status. Explorer and Search use one field for workflow
+names and exact IDs. Digits search by ID, and text searches by name. The filter
+popover shows workflow types and lifecycle statuses as toggle buttons. Deleted
+results appear when explicitly filtered by status. Open a deleted definition
+to edit its details and use Restore in its menu or in Trash to return it to
+offline status. Deleted workflows can also be copied.
+The address bar links to the active saved definition. Explorer groups
+workflow actions into Run Now, status actions, and the duplicate, move, and
+Copy card link actions. Run Now appears for flows that are online or scheduling.
+Delete appears last for offline and online workflows.
+The copied card link includes the workspace ID. Recipients with task-view
+access can open it to see a summary from the definition and run-history APIs.
 
 The Studio tab strip starts at the editor's left edge and reserves the same
 minimum height with or without open tabs. The active definition tab uses quiet
@@ -202,9 +214,9 @@ state while the review service is unavailable.
 
 The plus button beside the object tabs and the Explorer creation dialog
 offer searchable standalone task types from the registry and a workflow
-option. The workflow canvas palette offers Flink, MySQL, Sub-flow, Shell,
+option. The workflow canvas palette offers Flink, SQL, Sub-flow, Shell,
 Depend On, and Condition. Dragging Flink starts a Flink SQL draft. Basic
-Properties offers the Flink Jar type. Dragging MySQL starts a MySQL SQL
+Properties offers the Flink Jar type. Dragging SQL starts a MySQL SQL
 draft. The creation dialog requires a directory and starts
 from the current Explorer selection when available. Mock uses the Explorer
 group hierarchy. The legacy definitions adapter uses its virtual Definitions

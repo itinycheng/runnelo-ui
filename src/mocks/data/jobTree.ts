@@ -2,7 +2,7 @@ import { en, Faker } from "@faker-js/faker";
 
 import type { ExecutionStatus, JobType } from "@/constants/enums";
 import { STORAGE_KEYS } from "@/constants/storage";
-import type { JobStatus, JobTreeNode, WorkflowLifecycleStatus } from "@/types/job";
+import type { DefinitionSearchParams, JobStatus, JobTreeNode, WorkflowLifecycleStatus } from "@/types/job";
 
 /**
  * Shared in-memory mock store mirroring the backend's `job_group` (folders) and
@@ -163,46 +163,20 @@ export function listTrash(): JobTreeNode[] {
   return [...jobTreeStore.values()].filter((node) => node.lifecycleStatus === "DELETE");
 }
 
-type SearchFilter = { keyword: string; types: string[]; statuses: string[] };
-
-function matchesKeyword(leaf: JobTreeNode, keyword: string): boolean {
-  return !keyword || leaf.name.toLowerCase().includes(keyword) || leaf.id.toLowerCase().includes(keyword);
-}
-
-function matchesType(leaf: JobTreeNode, types: string[]): boolean {
-  // Workflow leaves carry no `jobType` (that's a task-only concept); fall back
-  // to `kind` so the "FLOW" filter (value "workflow") can still match them.
-  const typeKey = leaf.jobType ?? leaf.kind;
-  return types.length === 0 || types.includes(typeKey);
-}
-
-function matchesStatus(leaf: JobTreeNode, statuses: string[]): boolean {
-  return statuses.length === 0 || (leaf.status ? statuses.includes(leaf.status) : false);
-}
-
-function matchesLeaf(leaf: JobTreeNode, filter: SearchFilter): boolean {
+function matchesWorkflow(leaf: JobTreeNode, { name, id, status }: DefinitionSearchParams): boolean {
   return (
-    matchesKeyword(leaf, filter.keyword) && matchesType(leaf, filter.types) && matchesStatus(leaf, filter.statuses)
+    leaf.kind === "workflow" &&
+    (id === undefined || id === String(leaf.refId)) &&
+    leaf.name.toLowerCase().includes(name?.toLowerCase().trim() ?? "") &&
+    (status === undefined ? leaf.lifecycleStatus !== "DELETE" : status === leaf.lifecycleStatus)
   );
 }
 
-export function searchTree(p: {
-  keyword?: string | undefined;
-  types?: string[] | undefined;
-  statuses?: string[] | undefined;
-}): JobTreeNode[] {
-  const filter: SearchFilter = {
-    keyword: (p.keyword ?? "").toLowerCase().trim(),
-    // Task types are backend JobType values (e.g. FLINK_SQL) and are matched
-    // case-sensitively — unlike keyword/status, they must not be lowercased.
-    types: p.types ?? [],
-    statuses: (p.statuses ?? []).map((s) => s.toLowerCase()),
-  };
-
+export function searchTree(filters: DefinitionSearchParams): JobTreeNode[] {
+  if (filters.type !== undefined && filters.type !== "JOB_FLOW") return [];
   const matchedByParent = new Map<string, JobTreeNode[]>();
   for (const leaf of jobTreeStore.values()) {
-    if (leaf.lifecycleStatus === "DELETE") continue;
-    if (!matchesLeaf(leaf, filter)) continue;
+    if (!matchesWorkflow(leaf, filters)) continue;
     const list = matchedByParent.get(leaf.pid) ?? [];
     list.push(leaf);
     matchedByParent.set(leaf.pid, list);
@@ -212,7 +186,7 @@ export function searchTree(p: {
   for (const [pid, leaves] of matchedByParent) {
     const group = jobGroupStore.get(pid);
     if (!group) continue;
-    results.push({ ...groupToNode(group), children: leaves });
+    results.push({ ...groupToNode(group), children: leaves, childCount: leaves.length });
   }
   return results;
 }

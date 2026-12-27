@@ -8,6 +8,7 @@ export const NO_WORKSPACE_PATH = "/no-workspace";
 export const FORBIDDEN_PATH = "/403";
 export const DASHBOARD_PATH = "/dashboard";
 export const STUDIO_PATH = "/studio";
+export const SHARE_CARD_PATH = "/share-card";
 export const QUERY_PATH = "/query";
 export const RUNS_PATH = "/runs";
 export const AUDIT_LOGS_PATH = "/audit-logs";

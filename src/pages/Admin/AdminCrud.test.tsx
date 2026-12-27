@@ -44,7 +44,7 @@ it("clears a cancelled tag edit before creating a new tag", async () => {
   expect(name).toHaveValue("");
   fireEvent.change(name, { target: { value: "Daily" } });
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Type" }));
-  fireEvent.click(await screen.findByTitle("Workflow"));
+  fireEvent.click(await screen.findByTitle("Flow"));
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Status" }));
   fireEvent.click(await screen.findByTitle("Enabled"));
 
@@ -74,7 +74,7 @@ it("keeps workflow parameter values through validation and a failed save so they
   expect(flowId).toHaveValue("17");
   fireEvent.change(flowId, { target: { value: "" } });
   clickButton("OK");
-  await screen.findByText("Enter the workflow id this param belongs to");
+  await screen.findByText("Enter the flow ID for this parameter");
   expect(updateParam).not.toHaveBeenCalled();
 
   fireEvent.change(flowId, { target: { value: "23" } });
@@ -86,7 +86,7 @@ it("keeps workflow parameter values through validation and a failed save so they
   expect(flowId).toHaveValue("23");
   expect(getParams).toHaveBeenCalledTimes(1);
 
-  clickButton("OK");
+  fireEvent.click(await screen.findByRole("button", { name: "OK" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(updateParam).toHaveBeenCalledTimes(2);
   await waitFor(() => {

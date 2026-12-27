@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next";
 
 import { TaskIcon } from "@/components/TaskIcon";
 import type { JobType } from "@/constants/enums";
-import { SIDEBAR_ITEM_SIZE, SIDEBAR_RAIL_WIDTH } from "@/constants/layout";
+import { SIDEBAR_ITEM_SIZE } from "@/constants/layout";
 
+const TASK_PALETTE_WIDTH = 48;
 const TASK_PALETTE_ICON_SIZE = 28;
 
 const PALETTE_TASKS = [
   { type: "FLINK_SQL", labelKey: "dag.palette.flink" },
-  { type: "MYSQL_SQL", labelKey: "enums.DbType.MYSQL" },
+  { type: "MYSQL_SQL", labelKey: "dag.palette.sql" },
   { type: "SUB_FLOW", labelKey: "enums.JobType.SUB_FLOW" },
   { type: "SHELL", labelKey: "enums.JobType.SHELL" },
   { type: "DEPENDENT", labelKey: "dag.palette.dependOn" },
@@ -24,7 +25,7 @@ export function TaskSidebar() {
       align="center"
       className="workflow-task-palette"
       style={{
-        width: SIDEBAR_RAIL_WIDTH,
+        width: TASK_PALETTE_WIDTH,
         flexShrink: 0,
         background: "var(--ant-color-bg-container)",
         borderInlineEnd: "1px solid var(--ant-color-border-secondary)",

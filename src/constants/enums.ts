@@ -59,8 +59,15 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 export const JOB_FLOW_TYPES = ["JOB_FLOW"] as const;
 export type JobFlowType = (typeof JOB_FLOW_TYPES)[number];
 
+/** The definitions page also supports filtering existing legacy workflow types. */
+export const WORKFLOW_SEARCH_TYPES = [...JOB_FLOW_TYPES, "JOB_LIST", "FLINK"] as const;
+
 export const JOB_FLOW_STATUSES = ["DELETE", "OFFLINE", "ONLINE", "SCHEDULING"] as const;
 export type JobFlowStatus = (typeof JOB_FLOW_STATUSES)[number];
+
+export function isRunnableFlowStatus(status: JobFlowStatus | undefined): boolean {
+  return status === "ONLINE" || status === "SCHEDULING";
+}
 
 export const EXECUTION_STATUSES = [
   "SUBMITTED",

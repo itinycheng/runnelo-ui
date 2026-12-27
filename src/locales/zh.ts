@@ -195,7 +195,7 @@ const zh = {
 
   workflow: {
     title: "工作流",
-    searchPlaceholder: "搜索工作流或任务...",
+    searchPlaceholder: "ID 或名称",
     filterType: "按类型筛选",
     addGroup: "新建目录",
     renameGroup: "重命名目录",
@@ -257,7 +257,7 @@ const zh = {
   },
 
   dag: {
-    palette: { flink: "Flink", dependOn: "依赖" },
+    palette: { flink: "Flink", sql: "SQL", dependOn: "依赖" },
     addExistingTask: "添加已有任务",
     selectExistingTask: "搜索当前工作流的已保存任务",
     noUnplacedTasks: "没有待添加的任务。可在资源管理器保存一个归属当前工作流的任务。",
@@ -375,8 +375,7 @@ const zh = {
     restored: "已恢复到定义列表",
     trashLoadFailed: "无法加载垃圾箱",
     filter: "筛选",
-    filterType: "类型",
-    filterStatus: "最近运行状态",
+    filterStatus: "状态",
     clearFilter: "清除筛选",
   },
 
@@ -788,10 +787,7 @@ const zh = {
     moveTarget: "目标目录",
     moveSuccess: "已移动",
     moveFailed: "移动失败，请重试",
-    copyDetailLink: "复制详情链接",
-    detailLinkCopied: "已复制详情链接",
-    detailLinkCopyFailed: "无法复制详情链接",
-    previewShareCard: "预览分享卡片",
+    shareCard: "复制卡片链接",
     purge: "清理",
     editTags: "编辑标签",
     deleteConfirm: "确认删除该工作流定义？",
@@ -831,6 +827,8 @@ const zh = {
     checkedAt: "更新于 {{time}}",
     viewDetails: "查看详情",
     copyLink: "复制预览链接",
+    copyShareLink: "复制分享链接",
+    shareLinkCopied: "已复制分享链接",
     copied: "已复制预览链接",
     copyFailed: "无法复制预览链接",
     invalid: "分享卡片链接无效。",
@@ -905,6 +903,8 @@ const zh = {
     runHint: "运行当前任务",
     runNeedsPlacement: "请先保存任务，并将它保存到工作流中。",
     runNeedsOnline: "请先上线工作流，再运行此任务。",
+    runTaskNeedsOnline: "请先上线此任务，再运行。",
+    runNeedsRestore: "请先恢复此任务，再运行。",
     runPermission: "缺少运行任务或保存改动的权限。",
     invalidTaskConfig: "任务配置包含无效值，请检查任务属性后重试。",
     saveBeforeRunFailed: "保存任务失败，未提交运行。",
@@ -1080,7 +1080,7 @@ const zh = {
     DependentRelation: { AND: "且", OR: "或" },
     ParamTransferMode: { ALLOW: "全部允许", DENY: "全部拒绝", CUSTOM: "自定义" },
     JobStatus: { ONLINE: "已上线", OFFLINE: "已下线", DELETE: "已删除" },
-    JobFlowType: { JOB_FLOW: "工作流" },
+    JobFlowType: { JOB_FLOW: "工作流", JOB_LIST: "任务列表", FLINK: "Flink" },
     JobFlowStatus: { DELETE: "已删除", OFFLINE: "已下线", ONLINE: "已上线", SCHEDULING: "调度中" },
     ExecutionStatus: {
       SUBMITTED: "已提交",

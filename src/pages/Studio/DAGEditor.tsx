@@ -112,6 +112,7 @@ export default function DAGEditor({ workflowId: refId, workflowName }: DAGEditor
   // Loads a persisted FlowGraph onto the canvas on mount + serializes/saves on demand.
   const { handleSave, folderPath, isLoading, loadFailed, retry, saving, canSave, isDag, dirty } = useFlowPersistence({
     workflowId,
+    workspaceId,
     nodes,
     edges,
     setNodes,

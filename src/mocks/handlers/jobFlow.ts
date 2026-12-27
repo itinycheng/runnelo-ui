@@ -1,5 +1,6 @@
 import { delay, http as mswHttp, type RequestHandler } from "msw";
 
+import { isRunnableFlowStatus } from "@/constants/enums";
 import { jobGroupStore, jobTreeStore, nextDefinitionRef, recordPlacement } from "@/mocks/data/jobTree";
 import { ensureMockJobsForFlow, findStoredMockJobInfo } from "@/mocks/handlers/job";
 import { recordMockTaskRun } from "@/mocks/handlers/run";
@@ -86,7 +87,7 @@ function runSelectedMockTask(workspaceId: string | null, flowId: number, startJo
     return fail(1001, "任务未保存到工作流");
   }
   const flow = ensureFlow(flowId, true);
-  if (flow.status !== "ONLINE" && flow.status !== "SCHEDULING") {
+  if (!isRunnableFlowStatus(flow.status)) {
     return fail(1001, "工作流未上线");
   }
   const jobId =
@@ -95,6 +96,7 @@ function runSelectedMockTask(workspaceId: string | null, flowId: number, startJo
       : undefined;
   const job = jobId == null ? undefined : findStoredMockJobInfo(jobId);
   if (!job || job.flowId !== flowId) return fail(1001, "任务未保存到工作流");
+  if (job.status === "OFFLINE" || job.status === "DELETE") return fail(1001, "任务未上线");
   recordMockTaskRun(workspaceId, flow, job);
   return ok(flowId);
 }
@@ -165,7 +167,7 @@ export const jobFlowHandlers: RequestHandler[] = [
     await delay(200);
     const src = ensureFlow(numId(params["id"]), true);
     const id = nextDefinitionRef();
-    store.set(id, { ...src, id, name: `${src.name}-copy` });
+    store.set(id, { ...src, id, name: `${src.name}-copy`, status: "OFFLINE" });
     return ok(id);
   }),
 
@@ -189,13 +191,15 @@ export const jobFlowHandlers: RequestHandler[] = [
 
   mswHttp.post("/api/jobFlow/schedule/runOnce/:id", async ({ params, request }) => {
     await delay(200);
+    const flowId = numId(params["id"]);
     const payload = await request.text();
     const body = (payload ? JSON.parse(payload) : null) as {
       config?: { strategy?: string; startJobId?: number };
     } | null;
     if (body?.config?.strategy === "ONLY_CUR_JOB") {
-      return runSelectedMockTask(request.headers.get("X-Workspace-Id"), numId(params["id"]), body.config.startJobId);
+      return runSelectedMockTask(request.headers.get("X-Workspace-Id"), flowId, body.config.startJobId);
     }
+    if (!isRunnableFlowStatus(ensureFlow(flowId).status)) return fail(1001, "工作流未上线");
     return ok(nextDefinitionRef()); // fake flowRunId
   }),
 

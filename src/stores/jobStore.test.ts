@@ -3,11 +3,40 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as jobApi from "@/api/job";
 import * as jobFlowApi from "@/api/jobFlow";
 import { requireDefined } from "@/test/requireDefined";
+import type { JobInfo } from "@/types/entities";
 
 import { findNodeById, useJobStore } from "./jobStore";
 
 vi.mock("@/api/job");
 vi.mock("@/api/jobFlow");
+
+it("keeps a restored task offline when its open draft is saved", async () => {
+  const node = { id: "job:19", refId: 19, name: "Task", kind: "task", pid: "", lifecycleStatus: "DELETE" } as const;
+  const draft: JobInfo = {
+    id: 19,
+    name: "Edited task",
+    type: "SHELL",
+    execMode: "BATCH",
+    routeUrl: [1],
+    status: "DELETE",
+  };
+  vi.mocked(jobApi.restoreTreeNode).mockResolvedValueOnce(undefined);
+  vi.mocked(jobApi.updateJobInfo).mockResolvedValueOnce({ ...draft, status: "OFFLINE" });
+  useJobStore.setState({
+    treeData: [node],
+    openTabs: [{ key: node.id, node }],
+    activeTabKey: node.id,
+    selectedNode: node,
+  });
+
+  const store = useJobStore.getState();
+  const restore = store.restoreNode(node);
+  await store.saveJobInfo(node.id, draft);
+  await restore;
+
+  expect(jobApi.updateJobInfo).toHaveBeenLastCalledWith({ ...draft, status: "OFFLINE" });
+  expect(useJobStore.getState().openTabs[0]?.node.lifecycleStatus).toBe("OFFLINE");
+});
 
 describe("jobStore jobInfo actions", () => {
   beforeEach(() => vi.clearAllMocks());

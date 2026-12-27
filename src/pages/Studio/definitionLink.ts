@@ -25,30 +25,22 @@ export function studioDefinitionPath(target: DefinitionLinkTarget): string {
   return `${workspacePath(target.workspaceId, STUDIO_PATH)}?${params.toString()}`;
 }
 
-export function studioDefinitionUrl(target: DefinitionLinkTarget, currentUrl: string): string {
-  const url = new URL(currentUrl);
-  url.hash = `#${studioDefinitionPath(target)}`;
-  return url.toString();
-}
-
 /** Resolve a deep link through the existing authenticated definition APIs. */
 export async function resolveDefinitionLink(target: DefinitionLinkTarget): Promise<JobTreeNode> {
   const id = `${target.kind === "task" ? "job" : "flow"}:${String(target.refId)}`;
   if (target.kind === "task") {
     const job = await getJobInfo(target.refId);
-    if (job.status === "DELETE") throw new Error("Deleted task");
     return {
       id,
       refId: target.refId,
       name: job.name,
       kind: "task",
       jobType: job.type,
-      lifecycleStatus: job.status === "ONLINE" ? "ONLINE" : "OFFLINE",
+      lifecycleStatus: job.status ?? "OFFLINE",
       pid: "",
     };
   }
   const flow = await getJobFlow(target.refId);
-  if (flow.status === "DELETE") throw new Error("Deleted workflow");
   return {
     id,
     refId: target.refId,

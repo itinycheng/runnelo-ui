@@ -15,6 +15,7 @@ import type { TFunction } from "i18next";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { hasDefinitionFilters } from "@/api/job";
 import { TaskIcon } from "@/components/TaskIcon";
 import { SIDEBAR_PADDING } from "@/constants/layout";
 import { LIFECYCLE_STATUS_COLORS } from "@/constants/lifecycleStatusColors";
@@ -22,12 +23,12 @@ import { useAuthPermissions } from "@/stores/authStore";
 import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { compactMenuTheme } from "@/theme";
-import type { JobTreeNode } from "@/types/job";
+import type { DefinitionSearchFilters, JobTreeNode } from "@/types/job";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { hasPermission } from "@/utils/permission";
 import { findNodeById } from "@/utils/tree";
 
-import { copyDetailLink } from "./copyDetailLink";
+import { copyShareCardLink } from "./copyShareCardLink";
 import DefinitionCreateDialog, { type DefinitionCreateRequest } from "./DefinitionCreateDialog";
 import GroupCreateModal from "./GroupCreateModal";
 import GroupRenameModal from "./GroupRenameModal";
@@ -171,31 +172,19 @@ interface ContextMenuState {
 
 const INITIAL_CTX: ContextMenuState = { visible: false, x: 0, y: 0, node: null };
 
-function useTreeFetching(searchKeyword: string, typeFilter: string[], statusFilter: string[]) {
+function useTreeFetching(filters: DefinitionSearchFilters) {
   const fetchTree = useJobStore((s) => s.fetchTree);
   const searchTree = useJobStore((s) => s.searchTree);
-  const hasSearch = searchKeyword.trim() !== "" || typeFilter.length > 0 || statusFilter.length > 0;
-
   useEffect(() => {
-    void fetchTree();
-  }, [fetchTree]);
-
-  useEffect(() => {
-    if (!hasSearch) return;
-    const timer = setTimeout(() => void searchTree(searchKeyword.trim(), typeFilter, statusFilter), 300);
+    if (!hasDefinitionFilters(filters)) {
+      void fetchTree();
+      return;
+    }
+    const timer = setTimeout(() => void searchTree(filters), 300);
     return () => {
       clearTimeout(timer);
     };
-  }, [searchKeyword, typeFilter, statusFilter, searchTree, hasSearch]);
-
-  const hadSearchRef = useRef(false);
-  useEffect(() => {
-    if (hasSearch) hadSearchRef.current = true;
-    else if (hadSearchRef.current) {
-      hadSearchRef.current = false;
-      void fetchTree();
-    }
-  }, [hasSearch, fetchTree]);
+  }, [filters, fetchTree, searchTree]);
 }
 
 function useContextMenu(treeData: JobTreeNode[]) {
@@ -225,19 +214,11 @@ function useContextMenu(treeData: JobTreeNode[]) {
   return { contextMenu, setContextMenu, handleRightClick };
 }
 
-function useJobTreeData({
-  searchKeyword,
-  typeFilter,
-  statusFilter,
-}: {
-  searchKeyword: string;
-  typeFilter: string[];
-  statusFilter: string[];
-}) {
+function useJobTreeData(filters: DefinitionSearchFilters) {
   const treeData = useJobStore((s) => s.treeData);
   const selectNode = useJobStore((s) => s.selectNode);
 
-  useTreeFetching(searchKeyword, typeFilter, statusFilter);
+  useTreeFetching(filters);
   const { expandedKeys, setExpandedKeys, loadedGroups, fetchGroupChildren, handleExpand, revealFolder } =
     useTreeExpansion();
   const { contextMenu, setContextMenu, handleRightClick } = useContextMenu(treeData);
@@ -378,9 +359,7 @@ function useMenuActions({
       else if (key === "rename") setRenameNode(node);
       else if (key === "move") handleMove(node);
       else if (key === "delete") handleDelete(node);
-      else if (key === "copyDetailLink") void copyDetailLink(node, workspaceId, messageApi, t);
-      else if (key === "previewShareCard" && node.kind !== "group" && node.refId != null && workspaceId != null)
-        window.location.hash = `#/share-preview/${node.kind}/${String(node.refId)}?workspace=${String(workspaceId)}`;
+      else if (key === "copyShareCard" && workspaceId != null) void copyShareCardLink(node, workspaceId, messageApi, t);
       else void handleLifecycle(key, node);
     },
     [
@@ -455,19 +434,15 @@ function useContainerHeight() {
 interface JobTreeProps {
   createFolderOpen?: boolean;
   onCloseCreateFolder?: () => void;
-  searchKeyword?: string;
-  typeFilter?: string[];
-  statusFilter?: string[];
+  filters?: DefinitionSearchFilters;
 }
 
-const EMPTY_FILTER: string[] = [];
+const EMPTY_FILTER: DefinitionSearchFilters = {};
 
 export default function JobTree({
   createFolderOpen = false,
   onCloseCreateFolder,
-  searchKeyword = "",
-  typeFilter = EMPTY_FILTER,
-  statusFilter = EMPTY_FILTER,
+  filters = EMPTY_FILTER,
 }: JobTreeProps) {
   const selectedNode = useJobStore((s) => s.selectedNode);
   const treeLoading = useJobStore((s) => s.treeLoading);
@@ -484,9 +459,9 @@ export default function JobTree({
     handleExpand,
     onMore,
     revealFolder,
-  } = useJobTreeData({ searchKeyword, typeFilter, statusFilter });
+  } = useJobTreeData(filters);
   const actions = useJobTreeActions({ messageApi, createFolderOpen, onCloseCreateFolder });
-  const lifecycle = useDefinitionLifecycle(messageApi);
+  const lifecycle = useDefinitionLifecycle(messageApi, filters);
   const [renameNode, setRenameNode] = useState<JobTreeNode | null>(null);
 
   const { getMenuItems, handleMenuAction } = useMenuActions({

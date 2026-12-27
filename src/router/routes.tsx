@@ -26,6 +26,7 @@ import {
   QUERY_PATH,
   ROOT_PATH,
   RUNS_PATH,
+  SHARE_CARD_PATH,
   STUDIO_PATH,
   workspacePath,
   workspaceRelativePath,
@@ -110,6 +111,7 @@ export const routeConfigs: RouteConfig[] = [
   { path: AUDIT_LOGS_PATH, permission: "WORKSPACE_VIEW" },
 
   { path: STUDIO_PATH, permission: "TASK_VIEW" },
+  { path: SHARE_CARD_PATH, permission: "TASK_VIEW" },
   { path: QUERY_PATH, permission: "TASK_VIEW" },
   { path: RUNS_PATH, permission: "TASK_VIEW" },
   { path: MONITOR_PATH, permission: "TASK_VIEW" },

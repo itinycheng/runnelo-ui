@@ -13,6 +13,8 @@ import type React from "react";
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 
 import { getWorkflowCanvas } from "@/api/jobFlow";
+import { queryKeys } from "@/api/queryKeys";
+import { queryClient } from "@/app/queryClient";
 import type { EdgeStatus } from "@/components/FlowCanvas/constants";
 import { useAuthPermissions } from "@/stores/authStore";
 import { useJobStore } from "@/stores/jobStore";
@@ -25,6 +27,7 @@ import { useTrackTabChange } from "./studioTabChanges";
 
 interface UseFlowPersistenceOpts {
   workflowId: string;
+  workspaceId: number | null;
   nodes: Node[];
   edges: Edge[];
   setNodes: Dispatch<SetStateAction<Node[]>>;
@@ -43,9 +46,18 @@ function markSavedPlacements(nodes: Node[], savedNodes: FlowNode[]): Node[] {
   );
 }
 
+function loadWorkflowCanvas(workspaceId: number | null, workflowId: string) {
+  return queryClient.query({
+    queryKey: queryKeys.definitions.flowCanvas(workspaceId, workflowId),
+    queryFn: () => getWorkflowCanvas(workflowId),
+    // Share pending loads while fetching fresh data when the canvas is reopened.
+    staleTime: 0,
+  });
+}
+
 /** Load a persisted FlowGraph onto the canvas on mount, and serialize+save it on demand. */
 export function useFlowPersistence(options: UseFlowPersistenceOpts) {
-  const { workflowId, nodes, edges, setNodes, setEdges, messageApi, t, nodesForSave } = options;
+  const { workflowId, workspaceId, nodes, edges, setNodes, setEdges, messageApi, t, nodesForSave } = options;
   const saveFlowGraph = useJobStore((s) => s.saveFlowGraph);
   const [loaded, setLoaded] = useState<{
     id: string;
@@ -60,7 +72,7 @@ export function useFlowPersistence(options: UseFlowPersistenceOpts) {
   useEffect(() => {
     if (!workflowId) return;
     let alive = true;
-    void getWorkflowCanvas(workflowId).then(
+    void loadWorkflowCanvas(workspaceId, workflowId).then(
       ({ type, graph, folderPath }) => {
         if (!alive) return;
         const restored = deserializeFlow(graph);
@@ -76,7 +88,7 @@ export function useFlowPersistence(options: UseFlowPersistenceOpts) {
     return () => {
       alive = false;
     };
-  }, [workflowId, setNodes, setEdges, attempt]);
+  }, [workflowId, workspaceId, setNodes, setEdges, attempt]);
 
   const canvas = loaded?.id === workflowId ? loaded : undefined;
   const canSave = canvas?.fingerprint != null;

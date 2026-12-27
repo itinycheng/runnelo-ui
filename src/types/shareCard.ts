@@ -1,14 +1,14 @@
 import type { ExecutionStatus } from "@/constants/enums";
 import type { WorkflowLifecycleStatus } from "@/types/job";
 
-/** Public-facing summary fields. Keep definition settings and run details out of this model. */
+/** Summary fields for a share card, without definition settings or run details. */
 export interface ShareCardSummary {
   kind: "task" | "workflow";
   refId: number;
   workspaceId: number;
   workspaceName: string;
   workspaceIsDefault: boolean;
-  /** IANA time zone used for every displayed timestamp and the schedule. */
+  /** IANA time zone used to display timestamps. */
   timeZone: string;
   name: string;
   creatorName: string | null;

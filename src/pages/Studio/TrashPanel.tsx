@@ -2,9 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Flex, List, message, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
-import { getDeletedDefinitions, restoreTreeNode } from "@/api/job";
+import { getDeletedDefinitions } from "@/api/job";
 import { queryKeys } from "@/api/queryKeys";
 import { TaskIcon } from "@/components/TaskIcon";
+import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { JobTreeNode } from "@/types/job";
 
@@ -19,7 +20,7 @@ export default function TrashPanel() {
     enabled: workspaceId != null,
   });
   const restore = useMutation({
-    mutationFn: (node: JobTreeNode) => restoreTreeNode(node.id),
+    mutationFn: (node: JobTreeNode) => useJobStore.getState().restoreNode(node),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(workspaceId) });
       void messageApi.success(t("sider.restored"));

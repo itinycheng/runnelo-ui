@@ -1,4 +1,15 @@
-import type { JobType } from "@/constants/enums";
+import type { JobFlowStatus, JobType, WORKFLOW_SEARCH_TYPES } from "@/constants/enums";
+
+export interface DefinitionSearchFilters {
+  keyword?: string | undefined;
+  type?: (typeof WORKFLOW_SEARCH_TYPES)[number] | undefined;
+  status?: JobFlowStatus | undefined;
+}
+
+export interface DefinitionSearchParams extends Omit<DefinitionSearchFilters, "keyword"> {
+  id?: string | undefined;
+  name?: string | undefined;
+}
 
 export type JobStatus = "success" | "failed" | "running" | "scheduling" | "stopped" | "pending";
 

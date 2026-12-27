@@ -63,21 +63,6 @@ describe("definition backend contract", () => {
     ]);
   });
 
-  it("keeps workflow data in the Studio definition search", async () => {
-    httpMock.get.mockImplementation((url: string) =>
-      Promise.resolve(
-        url === "/jobFlow/page" ? page([{ id: 42, name: "workflow", type: "JOB_FLOW", status: "ONLINE" }]) : page([]),
-      ),
-    );
-
-    await expect(searchJobs({ keyword: "" })).resolves.toEqual([
-      expect.objectContaining({
-        kind: "group",
-        children: [expect.objectContaining({ id: "flow:42", name: "workflow" })],
-      }),
-    ]);
-  });
-
   it("creates, renames, and deletes folders through /job-folders", async () => {
     httpMock.post.mockResolvedValue(11);
     httpMock.put.mockResolvedValue(11);
@@ -117,5 +102,23 @@ describe("definition backend contract", () => {
     await expect(moveTreeNode("job:42", "group:9")).resolves.toBe(false);
     await expect(moveTreeNode("flow:42", "draft:1")).resolves.toBe(false);
     expect(httpMock.post).toHaveBeenCalledTimes(1);
+  });
+});
+
+it.each([
+  [" 00042 ", { id: "42" }],
+  ["9007199254740993", { id: "9007199254740993" }],
+  [" workflow-42 ", { name: "workflow-42" }],
+])("searches for %s using the right workflow field", async (keyword, field) => {
+  httpMock.get.mockResolvedValueOnce(page([{ id: 42, name: "workflow-42", type: "JOB_FLOW", status: "ONLINE" }]));
+
+  await expect(searchJobs({ keyword, type: "JOB_FLOW", status: "ONLINE" })).resolves.toEqual([
+    expect.objectContaining({
+      kind: "group",
+      children: [expect.objectContaining({ id: "flow:42", name: "workflow-42" })],
+    }),
+  ]);
+  expect(httpMock.get).toHaveBeenCalledExactlyOnceWith("/jobFlow/page", {
+    params: { ...field, type: "JOB_FLOW", status: "ONLINE", size: 1_000, page: 1, sort: "-id" },
   });
 });

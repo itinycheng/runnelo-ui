@@ -8,7 +8,7 @@ it("offers six palette actions and drags their backend task types", () => {
 
   const expected = [
     ["Flink", "FLINK_SQL"],
-    ["MySQL", "MYSQL_SQL"],
+    ["SQL", "MYSQL_SQL"],
     ["Sub-flow", "SUB_FLOW"],
     ["Shell", "SHELL"],
     ["Depend On", "DEPENDENT"],

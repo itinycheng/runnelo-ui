@@ -11,6 +11,7 @@ import {
   getJobsByGroup,
   renameJobGroup,
   renameTreeNode,
+  restoreTreeNode,
   searchJobs,
   updateJobInfo,
   updateJobTags,
@@ -28,13 +29,14 @@ import {
 import { queryKeys } from "@/api/queryKeys";
 import { queryClient } from "@/app/queryClient";
 import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
-import { STORAGE_KEYS } from "@/constants/storage";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { JobFlow, JobInfo } from "@/types/entities";
 import type { FlowGraph } from "@/types/flow";
-import type { JobTreeNode, WorkflowLifecycleStatus } from "@/types/job";
+import type { DefinitionSearchFilters, JobTreeNode, WorkflowLifecycleStatus } from "@/types/job";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { collectSubtreeIds, findNodeById, insertChild, removeTreeNodeWithCount, updateNodeById } from "@/utils/tree";
+
+import { writeTask } from "./taskWrites";
 
 type MockTaskSettings = Pick<JobFlow, "cronExpr" | "config" | "priority" | "timeout" | "alerts">;
 type MockTaskJobInfo = JobInfo & { mockDefinitionSettings?: MockTaskSettings };
@@ -72,7 +74,7 @@ export interface WorkflowState {
 
   fetchTree: () => Promise<void>;
   fetchGroupChildren: (groupId: string) => Promise<void>;
-  searchTree: (keyword: string, types: string[], statuses?: string[]) => Promise<void>;
+  searchTree: (filters: DefinitionSearchFilters) => Promise<void>;
   selectNode: (node: JobTreeNode | null) => Promise<void>;
   addNode: (node: JobTreeNode) => void;
   updateNodeName: (nodeId: string, newName: string) => void;
@@ -82,6 +84,7 @@ export interface WorkflowState {
   createWorkflow: (name: string, pid: string) => Promise<void>;
   renameNode: (node: JobTreeNode, name: string) => Promise<void>;
   deleteNode: (node: JobTreeNode) => Promise<void>;
+  restoreNode: (node: JobTreeNode) => Promise<void>;
   runOnce: (nodeId: string) => Promise<string>;
   setLifecycleStatus: (nodeId: string, status: WorkflowLifecycleStatus) => Promise<void>;
   copyDefinition: (nodeId: string) => Promise<void>;
@@ -117,26 +120,6 @@ function activeWorkspaceId(): number | null {
 
 function invalidateDefinitions(): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: queryKeys.definitions.all(activeWorkspaceId()) });
-}
-
-const taskWrites = new Map<string, Promise<unknown>>();
-
-/** Settings read and merge the persisted task before writing, so serialize them with editor saves. */
-function writeTask<T>(workspaceId: number | null, taskId: number, save: () => Promise<T>): Promise<T> {
-  const key = `${String(workspaceId)}:${String(taskId)}`;
-  const token = localStorage.getItem(STORAGE_KEYS.token);
-  const { scopeSignal } = useWorkspaceStore.getState();
-  const perform = () => {
-    if (scopeSignal.aborted || token !== localStorage.getItem(STORAGE_KEYS.token)) {
-      throw new Error("The workspace or session changed before the task could be saved");
-    }
-    return save();
-  };
-  const write = (taskWrites.get(key) ?? Promise.resolve()).then(perform, perform);
-  taskWrites.set(key, write);
-  return write.finally(() => {
-    if (taskWrites.get(key) === write) taskWrites.delete(key);
-  });
 }
 
 async function saveTaskSettings(taskId: number, flow: Partial<JobFlow>, workspaceId: number | null) {
@@ -178,19 +161,23 @@ function newWorkflowDefinition(flow: Partial<JobFlow>): JobFlow | undefined {
   return undefined;
 }
 
+let latestTreeLoad = 0;
+
 async function loadTree(queryKey: QueryKey, queryFn: () => Promise<JobTreeNode[]>, isSearch = false) {
   const { scopeSignal } = useWorkspaceStore.getState();
+  const load = ++latestTreeLoad;
+  const isCurrent = () => !scopeSignal.aborted && load === latestTreeLoad;
   useJobStore.setState({ treeLoading: true });
   try {
     const result = await queryClient.query({ queryKey, queryFn });
-    if (scopeSignal.aborted) return;
+    if (!isCurrent()) return;
     const treeData = Array.isArray(result) ? result : [];
     const groups = isSearch ? treeData.map((group) => group.id) : [];
     useJobStore.setState({ treeData, loadedGroups: new Set(groups), searchExpandedKeys: isSearch ? groups : null });
   } catch (error) {
-    if (!scopeSignal.aborted) throw error;
+    if (isCurrent()) throw error;
   } finally {
-    if (!scopeSignal.aborted) useJobStore.setState({ treeLoading: false });
+    if (isCurrent()) useJobStore.setState({ treeLoading: false });
   }
 }
 
@@ -240,12 +227,8 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     }
   },
 
-  searchTree: (keyword, types, statuses) =>
-    loadTree(
-      queryKeys.definitions.search(activeWorkspaceId(), keyword, types, statuses ?? []),
-      () => searchJobs({ keyword, types, statuses }),
-      true,
-    ),
+  searchTree: (filters) =>
+    loadTree(queryKeys.definitions.search(activeWorkspaceId(), filters), () => searchJobs(filters), true),
 
   selectNode: (node) => {
     set({ selectedNode: node });
@@ -309,12 +292,13 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     const src = findNodeById(get().treeData, nodeId);
     const newId = await copyJobFlow(src ? persistedNodeId(src) : nodeId);
     await invalidateDefinitions();
-    if (src) {
+    if (src && src.lifecycleStatus !== "DELETE") {
       get().addNode({
         ...src,
         id: `flow:${String(newId)}`,
         refId: newId,
         name: `${src.name}-copy`,
+        lifecycleStatus: "OFFLINE",
         children: undefined,
       });
     }
@@ -409,6 +393,18 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     get().removeNode(node.id);
   },
 
+  restoreNode: async (node) => {
+    const workspaceId = activeWorkspaceId();
+    const { scopeSignal } = useWorkspaceStore.getState();
+    const restore = async () => {
+      await restoreTreeNode(node.id);
+      if (scopeSignal.aborted || node.kind === "group") return;
+      get().patchNode(node.id, { lifecycleStatus: "OFFLINE" });
+    };
+    if (node.kind === "task" && node.refId != null) await writeTask(workspaceId, node.refId, restore);
+    else await restore();
+  },
+
   openTaskDraft: (task, pid) => {
     const node: JobTreeNode = {
       id: `draft:${String(++nextTaskDraftId)}`,
@@ -489,7 +485,10 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     const saved =
       info.id == null
         ? await createJobInfo(info, node?.pid)
-        : await writeTask(workspaceId, info.id, () => updateJobInfo(info));
+        : await writeTask(workspaceId, info.id, () => {
+            const status = findTaskEditorNode(get(), nodeId)?.lifecycleStatus;
+            return updateJobInfo(info.status === "DELETE" && status === "OFFLINE" ? { ...info, status } : info);
+          });
     if (workspaceId !== activeWorkspaceId()) return saved;
     const patch: Partial<JobTreeNode> = {
       name: saved.name,

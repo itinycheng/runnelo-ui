@@ -6,13 +6,15 @@ import { Alert, Button, Card, Flex, message, Spin, Tag, Tooltip, Typography } fr
 import { useTranslation } from "react-i18next";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
-import { getShareCardPreview } from "@/api/shareCard";
+import { queryKeys } from "@/api/queryKeys";
+import { getShareCard, getShareCardPreview } from "@/api/shareCard";
 import BrandLogo from "@/components/BrandLogo";
 import { TaskIcon } from "@/components/TaskIcon";
 import { execIsRunning, execStatusSemantic, type RunSemantic } from "@/pages/Runs/runStatus";
 import { RunStatusTag } from "@/pages/Runs/RunStatusTag";
 import { studioDefinitionPath } from "@/pages/Studio/definitionLink";
 import { LIFECYCLE_LABEL_KEY } from "@/pages/Studio/lifecycle";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { ShareCardSummary } from "@/types/shareCard";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { executionStatusVisualColor } from "@/utils/statusColor";
@@ -224,14 +226,24 @@ function ShareCard({ summary }: { summary: ShareCardSummary }) {
   );
 }
 
-function SharePageHeader({ embedded, disabled, onCopy }: { embedded: boolean; disabled: boolean; onCopy: () => void }) {
+function SharePageHeader({
+  embedded,
+  preview,
+  disabled,
+  onCopy,
+}: {
+  embedded: boolean;
+  preview: boolean;
+  disabled: boolean;
+  onCopy: () => void;
+}) {
   const { t } = useTranslation();
   if (embedded) return null;
   return (
     <Flex justify="space-between" align="center" className="share-card-page-header">
       <Typography.Text strong>Runnelo</Typography.Text>
       <Button icon={<CopyOutlined aria-hidden />} onClick={onCopy} disabled={disabled}>
-        {t("shareCard.copyLink")}
+        {t(preview ? "shareCard.copyLink" : "shareCard.copyShareLink")}
       </Button>
     </Flex>
   );
@@ -247,13 +259,13 @@ function SharePageNote({ embedded }: { embedded: boolean }) {
   );
 }
 
-export default function ShareCardPage() {
-  const { t } = useTranslation();
-  const { kind, id } = useParams();
+function useShareCardQuery() {
+  const { kind, id, workspaceId: workspaceParam } = useParams();
   const [search] = useSearchParams();
-  const [messageApi, contextHolder] = message.useMessage();
   const refId = Number(id);
-  const workspaceId = Number(search.get("workspace"));
+  const preview = workspaceParam == null;
+  const workspaceId = Number(workspaceParam ?? search.get("workspace"));
+  const workspace = useWorkspaceStore((state) => state.workspaces.find((item) => item.id === workspaceId));
   const embedded = search.get("embed") === "1";
   const valid =
     (kind === "task" || kind === "workflow") &&
@@ -262,18 +274,31 @@ export default function ShareCardPage() {
     Number.isSafeInteger(workspaceId) &&
     workspaceId > 0;
   const query = useQuery({
-    queryKey: ["share-card-preview", kind, refId, workspaceId],
-    queryFn: () => getShareCardPreview(kind as "task" | "workflow", refId, workspaceId),
+    queryKey: preview
+      ? ["share-card-preview", kind, refId, workspaceId]
+      : queryKeys.definitions.shareCard(workspaceId, kind, refId),
+    queryFn: (context) => {
+      if (kind !== "task" && kind !== "workflow") throw new Error("Invalid share card type");
+      if (preview) return getShareCardPreview(kind, refId, workspaceId);
+      if (!workspace) throw new Error("Share card workspace is unavailable");
+      return getShareCard(kind, refId, workspace, context.signal);
+    },
     enabled: valid,
     refetchInterval: 30_000,
   });
+  return { preview, embedded, valid, query };
+}
 
+export default function ShareCardPage() {
+  const { t } = useTranslation();
+  const [messageApi, contextHolder] = message.useMessage();
+  const { preview, embedded, valid, query } = useShareCardQuery();
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      void messageApi.success(t("shareCard.copied"));
+      void messageApi.success(t(preview ? "shareCard.copied" : "shareCard.shareLinkCopied"));
     } catch {
-      void messageApi.error(t("shareCard.copyFailed"));
+      void messageApi.error(t(preview ? "shareCard.copyFailed" : "definitions.copyFailed"));
     }
   };
 
@@ -281,12 +306,12 @@ export default function ShareCardPage() {
     <main className="share-card-page" data-embedded={embedded}>
       {contextHolder}
       <div className="share-card-page-content">
-        <SharePageHeader embedded={embedded} disabled={!query.data} onCopy={() => void copyLink()} />
+        <SharePageHeader embedded={embedded} preview={preview} disabled={!query.data} onCopy={() => void copyLink()} />
         {!valid && <Alert type="error" showIcon title={t("shareCard.invalid")} />}
         {valid && query.isPending && <Spin className="share-card-loading" />}
         {valid && query.isError && <Alert type="error" showIcon title={t("shareCard.unavailable")} />}
         {query.data && <ShareCard summary={query.data} />}
-        <SharePageNote embedded={embedded} />
+        {preview && <SharePageNote embedded={embedded} />}
       </div>
     </main>
   );
