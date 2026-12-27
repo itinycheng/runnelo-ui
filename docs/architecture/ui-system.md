@@ -46,10 +46,11 @@ permissions. The mobile navigation uses the same menu. Query and Audit Log
 are available through their permission-guarded direct routes.
 
 The Runs list uses the shared content inset within a continuous surface below
-the Header. Status groups align to the left. The start time, name, and type
-filters share the right side with refresh and column settings. On narrow
-screens, the right-hand controls wrap and keep their right alignment, and the
-table columns scroll together.
+the Header. Status groups align to the left. Start Time opens a popover with
+the date-time range field. A selected range appears on the toolbar with a clear
+button. The Start Time, name, and type filters share the
+right side with refresh and column settings. On narrow screens, these
+controls wrap and keep their right alignment, and the table columns scroll together.
 Each row shows its exact execution status.
 
 Opening Admin lands on Overview, which shows counts, a Worker preview, and

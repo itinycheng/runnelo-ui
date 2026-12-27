@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -17,12 +17,15 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("@ant-design/pro-components", () => ({
   ProTable: ({
     locale,
+    toolbar,
     dataSource = [],
   }: {
     locale?: { emptyText?: ReactNode };
+    toolbar?: { search?: ReactNode };
     dataSource?: Array<{ id?: string; name?: string }>;
   }) => (
     <div data-testid="pro-table">
+      {toolbar?.search}
       {dataSource.map((row) => (
         <span key={row.id}>{row.name}</span>
       ))}
@@ -34,7 +37,15 @@ vi.mock("@/stores/workspaceStore", () => ({
   useWorkspaceStore: (selector: (state: { currentId: number }) => unknown) => selector({ currentId: 1 }),
 }));
 
-describe("RunList error states", () => {
+function renderRunList() {
+  return render(
+    <MemoryRouter>
+      <RunList />
+    </MemoryRouter>,
+  );
+}
+
+describe("RunList", () => {
   const refetch = vi.fn();
 
   beforeEach(async () => {
@@ -53,11 +64,7 @@ describe("RunList error states", () => {
       refetch,
     } as never);
 
-    render(
-      <MemoryRouter>
-        <RunList />
-      </MemoryRouter>,
-    );
+    renderRunList();
 
     expect(screen.getByRole("alert")).toHaveTextContent("Runs data may be out of date");
     expect(screen.getByTestId("pro-table")).toBeVisible();
@@ -75,14 +82,44 @@ describe("RunList error states", () => {
       refetch,
     } as never);
 
-    render(
-      <MemoryRouter>
-        <RunList />
-      </MemoryRouter>,
-    );
+    renderRunList();
 
     expect(screen.getByTestId("page-load-error")).toHaveTextContent("Failed to load runs");
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(refetch).toHaveBeenCalledOnce();
+  });
+  it("shows the time range field directly after clicking Start Time", async () => {
+    vi.mocked(useQuery).mockReturnValue({} as never);
+    renderRunList();
+
+    expect(screen.queryByPlaceholderText("From")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Start Time" }));
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText("From")).toBeVisible();
+      expect(screen.getByPlaceholderText("To")).toBeVisible();
+    });
+  });
+
+  it("shows the selected range on the toolbar and clears it in one click", async () => {
+    vi.mocked(useQuery).mockReturnValue({} as never);
+    renderRunList();
+
+    await userEvent.click(screen.getByRole("button", { name: "Start Time" }));
+    const from = await screen.findByPlaceholderText("From");
+    await userEvent.click(from);
+    fireEvent.change(from, { target: { value: "2026-12-27 08:00:00" } });
+    await userEvent.keyboard("{Enter}");
+
+    const to = screen.getByPlaceholderText("To");
+    await userEvent.click(to);
+    fireEvent.change(to, { target: { value: "2026-12-27 09:00:00" } });
+    await userEvent.keyboard("{Enter}");
+
+    expect(
+      await screen.findByRole("button", { name: "Start Time: 2026-12-27 08:00:00 – 2026-12-27 09:00:00" }),
+    ).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Clear start time range" }));
+    expect(screen.getByRole("button", { name: "Start Time" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Clear start time range" })).not.toBeInTheDocument();
   });
 });

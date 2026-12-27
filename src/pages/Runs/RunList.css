@@ -6,7 +6,7 @@
 .runs-list-toolbar .ant-pro-table-list-toolbar-container {
   flex-flow: row wrap;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: flex-end;
   gap: var(--ant-margin-xs);
   padding: 0;
   padding-block-end: var(--ant-padding-sm);
@@ -16,22 +16,40 @@
   margin-block-end: var(--ant-margin-sm);
 }
 
-/* ProTable's light filter has no content-width prop. Reserve the range field's width before it opens. */
-.ant-pro-field-light-wrapper-container.runs-start-range {
-  inline-size: min(512px, calc(100dvw - 4 * var(--ant-padding-sm)));
+.runs-status-filter {
+  margin-inline-end: auto;
+}
+
+.runs-start-time-filter {
+  display: flex;
+  align-items: center;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  border-radius: var(--ant-border-radius);
+}
+
+.runs-start-time-filter[data-active="true"] {
+  background: var(--ant-color-bg-text-hover);
+}
+
+.runs-start-time-filter .runs-start-time-label {
+  min-inline-size: 0;
+  padding-inline: var(--ant-padding-xs);
+}
+
+.runs-start-time-filter .runs-start-time-clear {
+  flex: none;
+  color: var(--ant-color-text-placeholder);
+}
+
+.runs-start-range {
+  inline-size: min(384px, calc(100dvw - 4 * var(--ant-padding-sm)));
+  min-inline-size: 0;
 }
 
 .runs-start-range .ant-picker-range {
   min-inline-size: 0;
   inline-size: 100%;
-}
-
-/* The light filter's placement can clip the left edge after the toolbar wraps. */
-@media (max-width: 960px) {
-  .ant-popover:has(.ant-pro-field-light-wrapper-container.runs-start-range) {
-    left: max(var(--ant-padding-sm), calc((100dvw - 544px) / 2)) !important;
-    right: auto !important;
-  }
 }
 
 /* The date picker has no stacked date/time layout option. */
@@ -54,6 +72,7 @@
 .runs-list-toolbar
   :is(
     .ant-pro-table-list-toolbar-left,
+    .ant-pro-table-list-toolbar-search,
     .ant-pro-table-list-toolbar-filter,
     .ant-pro-table-search,
     .ant-pro-form,
@@ -67,7 +86,6 @@
   flex: 0 1 auto;
   min-inline-size: 0;
   max-inline-size: 100%;
-  margin-inline-start: auto;
   align-items: center;
   justify-content: flex-end;
 }

@@ -1,9 +1,10 @@
 import "./RunList.css";
 
-import { SettingOutlined } from "@ant-design/icons";
+import { CloseCircleFilled, DownOutlined, SettingOutlined } from "@ant-design/icons";
 import { type ProColumns, ProTable } from "@ant-design/pro-components";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Flex, Space, Tag } from "antd";
+import { Alert, Button, DatePicker, Flex, Popover, Space, Tag } from "antd";
+import dayjs, { type Dayjs } from "dayjs";
 import type { TFunction } from "i18next";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,14 +27,11 @@ import { useKillFlowRun } from "./useKillFlowRun";
 type RunType = JobType | JobFlowType;
 
 function toParams(p: Record<string, unknown>) {
-  const range = p["startRange"] as [string, string] | undefined;
   const name = p["name"];
   const type = p["type"];
   return {
     name: typeof name === "string" && name.length > 0 ? name : undefined,
     type: JOB_FLOW_TYPES.find((value) => value === type) ?? JOB_TYPES.find((value) => value === type),
-    startFrom: range?.[0],
-    startTo: range?.[1],
   };
 }
 
@@ -81,7 +79,7 @@ function RunStatusFilter({
 }) {
   const { t } = useTranslation();
   return (
-    <Flex wrap gap="var(--ant-padding-xxs)" role="group" aria-label={t("common.status")}>
+    <Flex className="runs-status-filter" wrap gap="var(--ant-padding-xxs)" role="group" aria-label={t("common.status")}>
       {runStatusOptions.map(([value, label]) => (
         <Button
           key={value}
@@ -97,6 +95,97 @@ function RunStatusFilter({
         </Button>
       ))}
     </Flex>
+  );
+}
+
+type StartRange = Pick<FlowRunListParams, "startFrom" | "startTo">;
+
+function RunStartRange({ range, onChange }: { range: StartRange; onChange: (range: StartRange) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const { startFrom, startTo } = range;
+  const dates: [Dayjs, Dayjs] | null =
+    startFrom !== undefined && startTo !== undefined ? [dayjs(startFrom), dayjs(startTo)] : null;
+  const label = t("runs.startTime");
+  const summary = dates?.map((date) => date.format("YYYY-MM-DD HH:mm:ss")).join(" – ");
+  const text = summary === undefined ? label : `${label}: ${summary}`;
+  const commit = (next: StartRange) => {
+    onChange(next);
+    setOpen(false);
+  };
+  return (
+    <div className="runs-start-time-filter" data-active={open || dates !== null}>
+      <Popover
+        trigger="click"
+        placement="bottomRight"
+        open={open}
+        onOpenChange={setOpen}
+        destroyOnHidden
+        content={
+          <div className="runs-start-range" role="group" aria-label={label}>
+            <DatePicker.RangePicker
+              showTime
+              allowClear
+              value={dates}
+              placeholder={[t("runs.startRangeFrom"), t("runs.startRangeTo")]}
+              placement="bottomRight"
+              popupAlign={{ overflow: { adjustX: 1, adjustY: 1, shiftX: true, shiftY: true } }}
+              classNames={{ popup: { root: "runs-start-range-picker" } }}
+              onChange={(next) => {
+                commit({ startFrom: next?.[0]?.toISOString(), startTo: next?.[1]?.toISOString() });
+              }}
+            />
+          </div>
+        }
+      >
+        <Button
+          type="text"
+          className="runs-start-time-label"
+          styles={{ content: { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" } }}
+          icon={dates === null && <DownOutlined aria-hidden />}
+          iconPlacement="end"
+          title={text}
+          aria-expanded={open}
+        >
+          {text}
+        </Button>
+      </Popover>
+      {dates !== null && (
+        <Button
+          type="text"
+          size="small"
+          className="runs-start-time-clear"
+          icon={<CloseCircleFilled aria-hidden />}
+          aria-label={t("runs.clearStartRange")}
+          onClick={() => {
+            commit({ startFrom: undefined, startTo: undefined });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function RunListFilters({ runs }: { runs: ReturnType<typeof useRunsPage> }) {
+  return (
+    <>
+      <RunStatusFilter
+        selected={runs.statusGroup}
+        onChange={(choice) => {
+          runs.setParams((current) => ({
+            ...current,
+            page: 1,
+            ...getRunStatusFilter(choice === "all" ? undefined : choice),
+          }));
+        }}
+      />
+      <RunStartRange
+        range={runs.params}
+        onChange={(range) => {
+          runs.setParams((current) => ({ ...current, ...range, page: 1 }));
+        }}
+      />
+    </>
   );
 }
 
@@ -169,23 +258,10 @@ function RunActions({
   );
 }
 
-const startRangeColumn = {
-  dataIndex: "startRange",
-  valueType: "dateTimeRange",
-  hideInTable: true,
-  formItemProps: { lightProps: { placement: "bottomRight", className: "runs-start-range" } },
-  fieldProps: {
-    placement: "bottomRight",
-    popupAlign: { overflow: { adjustX: 1, adjustY: 1, shiftX: true, shiftY: true } },
-    classNames: { popup: { root: "runs-start-range-picker" } },
-  },
-} satisfies ProColumns<FlowRun>;
-
 function useRunColumns(openDetail: (id: string) => void, onKill: (id: string) => void) {
   const { t } = useTranslation();
   return useMemo<ProColumns<FlowRun>[]>(
     () => [
-      { ...startRangeColumn, title: t("runs.startTime") },
       {
         title: t("common.name"),
         dataIndex: "name",
@@ -307,18 +383,7 @@ export default function RunList({ active = true }: { active?: boolean }) {
         search={{ filterType: "light" }}
         toolbar={{
           className: "runs-list-toolbar",
-          search: (
-            <RunStatusFilter
-              selected={runs.statusGroup}
-              onChange={(choice) => {
-                runs.setParams((current) => ({
-                  ...current,
-                  page: 1,
-                  ...getRunStatusFilter(choice === "all" ? undefined : choice),
-                }));
-              }}
-            />
-          ),
+          search: <RunListFilters runs={runs} />,
         }}
         options={runTableOptions(t)}
         columnsState={{
