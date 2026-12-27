@@ -56,8 +56,9 @@ Each row shows its exact execution status.
 Opening Admin lands on Overview, which shows counts, a Worker preview, and
 configuration totals from the page APIs the user has permission to access.
 In ProLayout's sidebar, Overview sits above the permission-aware groups.
-The sidebar shares the Header's layout surface
-and can collapse to icons. The content uses the container surface. On narrow
+The sidebar shares the Header's layout surface and can collapse to icons.
+Admin pages use the container surface as the page background. The Overview
+cards and Workers table body use the layout surface. On narrow
 screens the shared navigation drawer links to Admin from the other sections
 and lists Overview and the Admin groups inside Admin.
 

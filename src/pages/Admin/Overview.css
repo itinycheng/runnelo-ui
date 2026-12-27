@@ -18,13 +18,8 @@
 }
 
 .admin-overview-metric-icon {
-  display: grid;
-  place-items: center;
-  width: var(--ant-control-height-sm);
-  height: var(--ant-control-height-sm);
-  border-radius: var(--ant-border-radius-sm);
-  background: var(--ant-color-primary-bg);
-  color: var(--ant-color-primary);
+  display: inline-flex;
+  color: var(--ant-color-text-secondary);
 }
 
 .admin-overview-arrow {

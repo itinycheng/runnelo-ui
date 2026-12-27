@@ -2,7 +2,21 @@ import "./Overview.css";
 
 import { RightOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Card, Col, Flex, Row, Skeleton, Statistic, Table, Tag, Typography } from "antd";
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  ConfigProvider,
+  Flex,
+  Row,
+  Skeleton,
+  Statistic,
+  Table,
+  Tag,
+  theme,
+  Typography,
+} from "antd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -61,12 +75,20 @@ function CountCard({ segment, title, icon }: { segment: MetricSegment; title: st
   return (
     <Link className="admin-overview-count" to={workspacePath(workspaceId, adminPath(segment))}>
       <Card size="small">
-        <Flex vertical gap={8}>
-          <Flex justify="space-between" align="center">
-            <span className="admin-overview-metric-icon">{icon}</span>
+        <Flex vertical gap="small">
+          <Flex justify="space-between" align="center" gap="small">
+            <Statistic
+              title={
+                <Flex align="center" gap="small">
+                  <span className="admin-overview-metric-icon">{icon}</span>
+                  {title}
+                </Flex>
+              }
+              value={query.data ?? "-"}
+              loading={query.isPending}
+            />
             <RightOutlined className="admin-overview-arrow" aria-hidden />
           </Flex>
-          <Statistic title={title} value={query.data ?? "-"} loading={query.isPending} />
           {query.isError && (
             <Typography.Text type="secondary" className="app-meta-text">
               {t("adminOverview.countUnavailable")}
@@ -168,6 +190,7 @@ function ConfigurationLink({
 
 export default function Overview() {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
   const permissions = useAuthPermissions();
   const available = adminRoutes.filter((route) => hasPermission(permissions, route.permission));
   const availableMetrics = metrics.flatMap((segment) => {
@@ -179,11 +202,13 @@ export default function Overview() {
     return route ? [{ ...route, segment }] : [];
   });
 
-  return (
+  const content = (
     <Flex vertical gap={SECTION_GAP} className="admin-overview">
-      <h1 className="app-page-title" style={{ margin: 0 }}>
-        {t("adminOverview.pageTitle")}
-      </h1>
+      <Flex component="header" align="center" style={{ minBlockSize: "var(--ant-control-height)" }}>
+        <h1 className="app-page-title" style={{ margin: 0 }}>
+          {t("adminOverview.pageTitle")}
+        </h1>
+      </Flex>
       <div className="admin-overview-metrics">
         {availableMetrics.map(({ segment, labelKey, Icon }) => (
           <CountCard
@@ -217,5 +242,18 @@ export default function Overview() {
         )}
       </Row>
     </Flex>
+  );
+
+  return (
+    <ConfigProvider
+      theme={{
+        components: {
+          Card: { colorBgContainer: token.colorBgLayout, headerBg: token.colorBgLayout },
+          Table: { colorBgContainer: token.colorBgLayout },
+        },
+      }}
+    >
+      {content}
+    </ConfigProvider>
   );
 }
