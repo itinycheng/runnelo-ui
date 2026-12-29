@@ -1,50 +1,33 @@
-import { Form, Input, message, Modal, Select } from "antd";
+import { App, Button, Form, Input, Modal, Select } from "antd";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { JobType } from "@/constants/enums";
-import { definitionTypeOptions } from "@/pages/Studio/tasks/registry";
 import { useJobStore } from "@/stores/jobStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 import DefinitionFolderSelect, { type FolderOption } from "./DefinitionFolderSelect";
-import { newTaskDraft } from "./newTaskDraft";
+import { useJobFlowTypes } from "./useJobFlowTypes";
 
-type DefinitionType = JobType | "workflow";
-
-export interface DefinitionCreateRequest {
-  type?: DefinitionType;
-  folder?: FolderOption;
-  flowId?: number | undefined;
+interface DialogProps {
+  folder: FolderOption | undefined;
+  onClose: () => void;
 }
 
 interface CreateFields {
   name: string;
-  type: DefinitionType;
+  type: string;
   folder: FolderOption;
 }
 
-export default function DefinitionCreateDialog({
-  request,
-  onClose,
-}: {
-  request: DefinitionCreateRequest;
-  onClose: () => void;
-}) {
+export default function DefinitionCreateDialog({ folder, onClose }: DialogProps) {
+  const { message } = App.useApp();
+  const { options, isLoading, isError, refetch } = useJobFlowTypes();
   const { t } = useTranslation();
   const formId = useId();
   const [form] = Form.useForm<CreateFields>();
-  const [messageApi, contextHolder] = message.useMessage();
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
   const workspaceId = useWorkspaceStore((state) => state.currentId);
-  const type = Form.useWatch((values: Partial<CreateFields>) => values.type, form) ?? request.type;
-  const title =
-    type === "workflow"
-      ? t("workflow.addWorkflow")
-      : type
-        ? t("studioCreate.title", { type: t(`enums.JobType.${type}`) })
-        : t("studioCreate.byType");
 
   const create = async () => {
     if (inFlight.current) return;
@@ -53,14 +36,8 @@ export default function DefinitionCreateDialog({
     try {
       const values = await form.validateFields();
       if (workspaceId == null || workspaceId !== useWorkspaceStore.getState().currentId) return;
-      const name = values.name.trim();
-      const { createWorkflow, openTaskDraft } = useJobStore.getState();
-      if (values.type === "workflow") {
-        await createWorkflow(name, values.folder.value);
-        void messageApi.success(t("workflowForm.saveSuccess"));
-      } else {
-        openTaskDraft(newTaskDraft(name, values.type, request.flowId), values.folder.value);
-      }
+      await useJobStore.getState().createWorkflow(values.name.trim(), values.folder.value, values.type);
+      void message.success(t("workflowForm.saveSuccess"));
       onClose();
     } catch {
       // Field validation and the shared request layer show their respective errors.
@@ -73,8 +50,7 @@ export default function DefinitionCreateDialog({
   return (
     <Modal
       open
-      title={title}
-      okText={t(type === "workflow" ? "common.ok" : "studioCreate.openEditor")}
+      title={t("workflow.newTask")}
       confirmLoading={saving}
       cancelButtonProps={{ disabled: saving }}
       onOk={() => void create()}
@@ -82,11 +58,20 @@ export default function DefinitionCreateDialog({
         if (!inFlight.current) onClose();
       }}
     >
-      {contextHolder}
-      <Form name={formId} form={form} layout="vertical" initialValues={request}>
-        <Form.Item name="type" label={t("common.type")} hidden={Boolean(request.type)} rules={[{ required: true }]}>
-          <Select options={definitionTypeOptions(t)} showSearch={{ optionFilterProp: "label" }} />
+      <Form name={formId} form={form} layout="vertical" initialValues={{ folder }}>
+        <Form.Item
+          name="type"
+          label={t("common.type")}
+          rules={[{ required: true }]}
+          {...(isError ? { validateStatus: "error", help: t("studioCreate.loadTypesFailed") } : {})}
+        >
+          <Select options={options} loading={isLoading} showSearch={{ optionFilterProp: "label" }} />
         </Form.Item>
+        {isError && (
+          <Button type="link" onClick={() => void refetch()}>
+            {t("common.retry")}
+          </Button>
+        )}
         <Form.Item name="name" label={t("common.name")} rules={[{ required: true, whitespace: true }]}>
           <Input autoFocus maxLength={64} onPressEnter={() => void create()} />
         </Form.Item>

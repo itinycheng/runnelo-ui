@@ -29,7 +29,8 @@ import { hasPermission } from "@/utils/permission";
 import { findNodeById } from "@/utils/tree";
 
 import { copyShareCardLink } from "./copyShareCardLink";
-import DefinitionCreateDialog, { type DefinitionCreateRequest } from "./DefinitionCreateDialog";
+import DefinitionCreateDialog from "./DefinitionCreateDialog";
+import type { FolderOption } from "./DefinitionFolderSelect";
 import GroupCreateModal from "./GroupCreateModal";
 import GroupRenameModal from "./GroupRenameModal";
 import JobTreeContextMenu from "./JobTreeContextMenu";
@@ -269,12 +270,12 @@ function useJobTreeActions({
 }) {
   const { t } = useTranslation();
   const deleteNode = useJobStore((s) => s.deleteNode);
-  const [createRequest, setCreateRequest] = useState<DefinitionCreateRequest>();
+  const [targetFolder, setTargetFolder] = useState<FolderOption>();
   const [groupParentId, setGroupParentId] = useState<string | null>(null);
   const [moveNode, setMoveNode] = useState<JobTreeNode | null>(null);
 
   const handleCreate = useCallback((group: JobTreeNode) => {
-    setCreateRequest({ folder: { value: group.id, label: group.name } });
+    setTargetFolder({ value: group.id, label: group.name });
   }, []);
   const handleAddSubgroup = useCallback((parentId: string) => {
     setGroupParentId(parentId);
@@ -309,9 +310,9 @@ function useJobTreeActions({
     handleAddSubgroup,
     handleDelete,
     handleMove,
-    createRequest,
+    targetFolder,
     closeCreate: () => {
-      setCreateRequest(undefined);
+      setTargetFolder(undefined);
     },
     folderCreate: {
       open: createFolderOpen || groupParentId !== null,
@@ -354,7 +355,7 @@ function useMenuActions({
   );
   const handleMenuAction = useCallback(
     (key: string, node: JobTreeNode) => {
-      if (key === "createDefinition") handleCreate(node);
+      if (key === "create") handleCreate(node);
       else if (key === "addSubgroup") handleAddSubgroup(node.id);
       else if (key === "rename") setRenameNode(node);
       else if (key === "move") handleMove(node);
@@ -515,9 +516,7 @@ export default function JobTree({
       />
       <MoveNodeModal node={actions.moveNode} messageApi={messageApi} onClose={actions.closeMove} />
       <GroupCreateModal {...actions.folderCreate} onCreated={revealFolder} />
-      {actions.createRequest && (
-        <DefinitionCreateDialog request={actions.createRequest} onClose={actions.closeCreate} />
-      )}
+      {actions.targetFolder && <DefinitionCreateDialog folder={actions.targetFolder} onClose={actions.closeCreate} />}
     </ConfigProvider>
   );
 }

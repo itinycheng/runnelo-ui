@@ -1,4 +1,4 @@
-import type { ExecutionStatus, JobFlowType, JobType } from "@/constants/enums";
+import type { ExecutionStatus, JobType } from "@/constants/enums";
 import type { FlowRun, FlowRunDetail, FlowRunGraph, JobRun, RunLog } from "@/types/run";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
 import { isRecord } from "@/utils/isRecord";
@@ -25,7 +25,7 @@ export interface LegacyFlowRunDto {
   flowId: number | string;
   name: string;
   userId?: number | string;
-  type: JobType | JobFlowType;
+  type: string;
   status: string;
   startTime?: string;
   endTime?: string;

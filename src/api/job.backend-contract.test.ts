@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { requireDefined } from "@/test/requireDefined";
 import { http } from "@/utils/request";
 
 import { createJobGroup, deleteJobGroup, getJobsByGroup, moveTreeNode, renameJobGroup, searchJobs } from "./job";
-import { createJobFlow } from "./jobFlow";
+import { createJobFlow, getJobFlowTypes } from "./jobFlow";
 
 // Mock mode swaps these calls for `/jobTree/*`; this suite pins the real backend contract.
 vi.mock("@/config", () => ({
@@ -81,16 +82,29 @@ describe("definition backend contract", () => {
     expect(httpMock.delete).toHaveBeenCalledWith("/job-folders/11");
   });
 
-  it("sends the target folder when creating a workflow", async () => {
+  it("accepts a new workflow type from the enum endpoint and preserves it on creation", async () => {
+    httpMock.get.mockResolvedValueOnce([{ name: "JOB_FLOW" }, { name: "FUTURE_FLOW" }]);
     httpMock.post.mockResolvedValue(5);
 
-    await createJobFlow({ name: "wf", type: "JOB_FLOW" }, "group:9");
+    const types = await getJobFlowTypes();
+    expect(types).toEqual(["JOB_FLOW", "FUTURE_FLOW"]);
+    expect(httpMock.get).toHaveBeenCalledWith(
+      "/attr/enums",
+      expect.objectContaining({ params: { className: "JobFlowType" } }),
+    );
+    await createJobFlow({ name: "wf", type: requireDefined(types[1]) }, "group:9");
 
     expect(httpMock.post).toHaveBeenCalledWith("/jobFlow/create", {
       name: "wf",
-      type: "JOB_FLOW",
+      type: "FUTURE_FLOW",
       folderId: 9,
     });
+  });
+
+  it("rejects a workflow enum response with missing names", async () => {
+    httpMock.get.mockResolvedValueOnce([{ name: "JOB_FLOW" }, {}]);
+
+    await expect(getJobFlowTypes()).rejects.toThrow("Invalid job flow types");
   });
 
   it("moves a workflow through /jobFlow/move and leaves tasks in place", async () => {

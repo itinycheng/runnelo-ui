@@ -59,7 +59,6 @@ function taskSettingsAsFlow(job: MockTaskJobInfo): JobFlow {
 export interface OpenTab {
   key: string;
   node: JobTreeNode;
-  initialTask?: JobInfo;
 }
 
 export interface WorkflowState {
@@ -81,7 +80,7 @@ export interface WorkflowState {
   patchNode: (nodeId: string, patch: Partial<JobTreeNode>) => void;
   removeNode: (nodeId: string) => void;
   createGroup: (name: string, pid: string) => Promise<void>;
-  createWorkflow: (name: string, pid: string) => Promise<void>;
+  createWorkflow: (name: string, pid: string, type: JobFlow["type"]) => Promise<void>;
   renameNode: (node: JobTreeNode, name: string) => Promise<void>;
   deleteNode: (node: JobTreeNode) => Promise<void>;
   restoreNode: (node: JobTreeNode) => Promise<void>;
@@ -89,8 +88,7 @@ export interface WorkflowState {
   setLifecycleStatus: (nodeId: string, status: WorkflowLifecycleStatus) => Promise<void>;
   copyDefinition: (nodeId: string) => Promise<void>;
   setNodeTags: (nodeId: string, tags: string[]) => Promise<void>;
-  openTab: (node: JobTreeNode, initialTask?: JobInfo) => void;
-  openTaskDraft: (task: JobInfo, groupId: string) => void;
+  openTab: (node: JobTreeNode) => void;
   moveTab: (sourceKey: string, targetKey: string) => void;
   closeTab: (key: string) => void;
   setActiveTab: (key: string) => void;
@@ -180,8 +178,6 @@ async function loadTree(queryKey: QueryKey, queryFn: () => Promise<JobTreeNode[]
     if (isCurrent()) useJobStore.setState({ treeLoading: false });
   }
 }
-
-let nextTaskDraftId = 0;
 
 export const useJobStore = create<WorkflowState>((set, get) => ({
   treeData: [],
@@ -345,12 +341,12 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     }
   },
 
-  createWorkflow: async (name, pid) => {
+  createWorkflow: async (name, pid, type) => {
     const workspaceId = activeWorkspaceId();
     const id = await createJobFlow(
       {
         name,
-        type: "JOB_FLOW",
+        type,
         config: { parallelism: 1 },
         timeout: { enable: false },
       },
@@ -405,26 +401,14 @@ export const useJobStore = create<WorkflowState>((set, get) => ({
     else await restore();
   },
 
-  openTaskDraft: (task, pid) => {
-    const node: JobTreeNode = {
-      id: `draft:${String(++nextTaskDraftId)}`,
-      name: task.name,
-      kind: "task",
-      jobType: task.type,
-      pid,
-    };
-    get().openTab(node, task);
-    set({ selectedNode: node });
-  },
-
-  openTab: (node, initialTask) => {
+  openTab: (node) => {
     const { openTabs } = get();
     const existing = openTabs.find(
       (tab) =>
         tab.node.id === node.id || (node.refId != null && tab.node.kind === node.kind && tab.node.refId === node.refId),
     );
     if (!existing) {
-      const tab = initialTask ? { key: node.id, node, initialTask } : { key: node.id, node };
+      const tab = { key: node.id, node };
       set({ openTabs: [...openTabs, tab], activeTabKey: node.id });
     } else {
       set({ activeTabKey: existing.key });

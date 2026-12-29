@@ -205,13 +205,12 @@ const zh = {
     groupNamePlaceholder: "请输入目录名称",
     groupNameRequired: "请输入目录名称",
     groupNameDuplicate: "该位置已存在同名目录",
-    addWorkflow: "新增工作流",
     addTask: "新增任务",
     addSubgroup: "新建子目录",
     editName: "编辑名称",
     newGroup: "新分组",
     newWorkflow: "新工作流",
-    newTask: "新任务",
+    newTask: "新建任务",
     nameUpdated: "节点名称已更新",
     deleted: "已删除",
     confirmDelete: "确认删除",
@@ -881,13 +880,9 @@ const zh = {
   },
 
   studioCreate: {
-    byType: "按类型新建",
-    title: "新建 {{type}}",
-    searchTypes: "搜索类型",
-    noTypes: "没有匹配的类型",
+    loadTypesFailed: "无法加载任务类型。",
     folder: "目录",
     chooseFolder: "请选择目录",
-    openEditor: "打开编辑器",
   },
 
   studioHistory: {

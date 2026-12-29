@@ -74,9 +74,8 @@ describe("jobStore jobInfo actions", () => {
     vi.mocked(jobApi.createJobInfo).mockResolvedValue(saved);
     vi.mocked(jobApi.updateJobInfo).mockResolvedValue(saved);
     useJobStore.setState({ treeData: [{ id: "g-1", name: "Group", kind: "group", pid: "" }], openTabs: [] });
-    useJobStore.getState().openTaskDraft(draft, "g-1");
+    useJobStore.getState().openTab({ id: "draft:1", name: draft.name, kind: "task", jobType: draft.type, pid: "g-1" });
     const [tab] = useJobStore.getState().openTabs;
-    expect(tab).toMatchObject({ initialTask: draft, node: { jobType: "SHELL", pid: "g-1" } });
     expect(findNodeById(useJobStore.getState().treeData, requireDefined(tab).key)).toBeNull();
 
     await useJobStore.getState().saveJobInfo(requireDefined(tab).key, draft);
@@ -132,7 +131,7 @@ describe("jobStore group/leaf backend wiring", () => {
     ]);
   });
 
-  it("createWorkflow persists a compatible legacy flow and opens it", async () => {
+  it("opens a newly created workflow offline", async () => {
     vi.mocked(jobFlowApi.createJobFlow).mockResolvedValue(17);
     useJobStore.setState({
       treeData: [{ id: "legacy:definitions", name: "Definitions", kind: "group", pid: "", children: [] }],
@@ -141,7 +140,7 @@ describe("jobStore group/leaf backend wiring", () => {
       selectedNode: null,
     });
 
-    await useJobStore.getState().createWorkflow("daily-etl", "legacy:definitions");
+    await useJobStore.getState().createWorkflow("daily-etl", "legacy:definitions", "JOB_FLOW");
 
     expect(jobFlowApi.createJobFlow).toHaveBeenCalledWith(
       {
@@ -153,7 +152,13 @@ describe("jobStore group/leaf backend wiring", () => {
       "legacy:definitions",
     );
     const node = useJobStore.getState().selectedNode;
-    expect(node).toMatchObject({ id: "flow:17", refId: 17, name: "daily-etl", kind: "workflow" });
+    expect(node).toMatchObject({
+      id: "flow:17",
+      refId: 17,
+      name: "daily-etl",
+      kind: "workflow",
+      lifecycleStatus: "OFFLINE",
+    });
     expect(useJobStore.getState().activeTabKey).toBe("flow:17");
   });
 

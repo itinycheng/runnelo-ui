@@ -1,10 +1,4 @@
-import {
-  EXECUTION_STATUSES,
-  type ExecutionStatus,
-  JOB_FLOW_TYPES,
-  type JobFlowType,
-  type JobType,
-} from "@/constants/enums";
+import { EXECUTION_STATUSES, type ExecutionStatus, JOB_FLOW_TYPES } from "@/constants/enums";
 import { executionStatusTagColor } from "@/utils/statusColor";
 
 /** Format a duration given in seconds as a human-readable string. */
@@ -59,5 +53,4 @@ export const FAILED_EXEC_STATUSES = EXECUTION_STATUSES.filter((s) => execStatusS
 export const RUNNING_EXEC_STATUSES = EXECUTION_STATUSES.filter((s) => execIsRunning(s));
 
 /** True if `type` is a composite workflow type rather than a single-task `JobType`. */
-export const isFlowType = (type: JobType | JobFlowType): boolean =>
-  JOB_FLOW_TYPES.some((flowType) => flowType === type);
+export const isFlowType = (type: string): boolean => JOB_FLOW_TYPES.some((flowType) => flowType === type);

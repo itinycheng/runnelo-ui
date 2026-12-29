@@ -1,4 +1,4 @@
-import type { ExecutionStatus, JobFlowType, JobType } from "@/constants/enums";
+import type { ExecutionStatus, JobType } from "@/constants/enums";
 
 export interface RunLog {
   id: string;
@@ -12,7 +12,7 @@ export interface FlowRun {
   id: string;
   flowId: string;
   name: string;
-  type: JobType | JobFlowType;
+  type: string;
   status: ExecutionStatus;
   startTime: string;
   endTime?: string | undefined;

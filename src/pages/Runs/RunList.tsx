@@ -13,7 +13,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { queryKeys } from "@/api/queryKeys";
 import { getFlowRuns } from "@/api/run";
 import PageLoadError from "@/components/PageLoadError";
-import { EXECUTION_STATUSES, JOB_FLOW_TYPES, JOB_TYPES, type JobFlowType, type JobType } from "@/constants/enums";
+import { EXECUTION_STATUSES, JOB_FLOW_TYPES, JOB_TYPES } from "@/constants/enums";
 import { RUNS_PATH, workspacePath } from "@/router/paths";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { FlowRun, FlowRunListParams } from "@/types/run";
@@ -24,8 +24,6 @@ import { execStatusSemantic, formatDuration, getRunStatusFilter, isFlowType, typ
 import { RunStatusTag } from "./RunStatusTag";
 import { useKillFlowRun } from "./useKillFlowRun";
 
-type RunType = JobType | JobFlowType;
-
 function toParams(p: Record<string, unknown>) {
   const name = p["name"];
   const type = p["type"];
@@ -35,7 +33,7 @@ function toParams(p: Record<string, unknown>) {
   };
 }
 
-const typeLabel = (type: RunType, t: (key: string) => string) =>
+const typeLabel = (type: string, t: (key: string) => string) =>
   t(`enums.${isFlowType(type) ? "JobFlowType" : "JobType"}.${type}`);
 
 const buildTypeEnum = (t: TFunction) =>

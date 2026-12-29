@@ -57,7 +57,8 @@ export const JOB_STATUSES = ["ONLINE", "OFFLINE", "DELETE"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
 export const JOB_FLOW_TYPES = ["JOB_FLOW"] as const;
-export type JobFlowType = (typeof JOB_FLOW_TYPES)[number];
+/** Values come from the backend and can grow independently of the UI. */
+export type JobFlowType = string;
 
 /** The definitions page also supports filtering existing legacy workflow types. */
 export const WORKFLOW_SEARCH_TYPES = [...JOB_FLOW_TYPES, "JOB_LIST", "FLINK"] as const;

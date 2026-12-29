@@ -14,7 +14,8 @@ import {
 import { workflowHandlers } from "@/mocks/handlers/job";
 import { jobFlowHandlers } from "@/mocks/handlers/jobFlow";
 import { jobFolderHandlers } from "@/mocks/handlers/jobFolders";
-import { ok } from "@/mocks/lib/response";
+import { fail, ok } from "@/mocks/lib/response";
+import { useJobStore } from "@/stores/jobStore";
 import { requireDefined } from "@/test/requireDefined";
 
 const server = setupServer(...workflowHandlers, ...jobFolderHandlers, ...jobFlowHandlers);
@@ -57,6 +58,13 @@ describe("legacy definition tree adapter", () => {
     expect(children).toContainEqual(
       expect.objectContaining({ id: "flow:21", kind: "workflow", pid: DEFINITIONS_ROOT_ID }),
     );
+  });
+
+  it("keeps the tree and open tabs unchanged when the server rejects a workflow type", async () => {
+    server.use(http.post("/api/jobFlow/create", () => fail(1001, "Invalid job flow type")));
+    const { createWorkflow, treeData, openTabs, activeTabKey } = useJobStore.getState();
+    await expect(createWorkflow("unsupported", DEFINITIONS_ROOT_ID, "FLINK")).rejects.toThrow("Invalid job flow type");
+    expect(useJobStore.getState()).toMatchObject({ treeData, openTabs, activeTabKey });
   });
 
   it("creates, renames and deletes a task through legacy jobInfo endpoints", async () => {

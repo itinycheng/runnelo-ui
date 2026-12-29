@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFINITIONS_ROOT_ID } from "@/api/job";
 import i18n from "@/i18n";
 import type { JobTreeNode } from "@/types/job";
 
@@ -10,6 +11,12 @@ const keys = (node: JobTreeNode) =>
   (buildNodeMenuItems(node, t) ?? []).map((i) => (i && "key" in i ? i.key : undefined));
 
 describe("buildNodeMenuItems subgroup gating", () => {
+  it("offers one creation action in the definitions root only to editors", () => {
+    const root = { id: DEFINITIONS_ROOT_ID, name: "Definitions", kind: "group" as const, pid: "" };
+    expect(keys(root)).toEqual(["create"]);
+    expect(buildNodeMenuItems(root, t, false)).toEqual([]);
+  });
+
   it("top-level group offers addSubgroup", () => {
     expect(keys({ id: "g", name: "g", kind: "group", pid: "" })).toContain("addSubgroup");
   });

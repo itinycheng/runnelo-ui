@@ -6,7 +6,6 @@ import { USE_MOCK_DEFINITION_GROUPS } from "@/config";
 import DAGEditor from "@/pages/Studio/DAGEditor";
 import JobForm from "@/pages/Studio/JobForm";
 import StudioSideDrawer from "@/pages/Studio/StudioSideDrawer";
-import type { JobInfo } from "@/types/entities";
 import type { JobTreeNode } from "@/types/job";
 
 import AlertsPanel from "./AlertsPanel";
@@ -142,15 +141,7 @@ function SettingsDrawer({
   );
 }
 
-export default function JobTabWrapper({
-  node,
-  tabKey = node.id,
-  initialTask,
-}: {
-  node: JobTreeNode;
-  tabKey?: string;
-  initialTask?: JobInfo | undefined;
-}) {
+export default function JobTabWrapper({ node, tabKey = node.id }: { node: JobTreeNode; tabKey?: string }) {
   const [activePanel, setActivePanel] = useState<PanelKey | null>(null);
   const isWorkflow = node.kind === "workflow";
   const hasDefinitionSettings = node.kind !== "group";
@@ -176,7 +167,6 @@ export default function JobTabWrapper({
         ) : (
           <JobForm
             nodeId={tabKey}
-            initialDraft={initialTask}
             parametersOpen={taskParameters}
             onCloseParameters={() => {
               setActivePanel((panel) => (panel === "params" ? null : panel));

@@ -183,7 +183,7 @@ function StudioTabPanel({
       hidden={!active}
     >
       <StudioTabContext.Provider value={context}>
-        {visited && <JobTabWrapper node={tab.node} tabKey={tab.key} initialTask={tab.initialTask} />}
+        {visited && <JobTabWrapper node={tab.node} tabKey={tab.key} />}
       </StudioTabContext.Provider>
     </div>
   );

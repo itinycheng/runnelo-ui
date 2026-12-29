@@ -125,6 +125,23 @@ export function createJobFlow(data: JobFlow, groupId?: string): Promise<number> 
   return http.post<number>("/jobFlow/create", folderId == null ? data : { ...data, folderId });
 }
 
+export async function getJobFlowTypes(): Promise<string[]> {
+  const types = await http.get<unknown>("/attr/enums", {
+    params: { className: "JobFlowType" },
+    suppressErrorToast: true,
+  });
+  if (
+    !Array.isArray(types) ||
+    !types.every(
+      (type): type is { name: string } =>
+        isRecord(type) && typeof type["name"] === "string" && type["name"].trim() !== "",
+    )
+  ) {
+    throw new Error("Invalid job flow types from /attr/enums");
+  }
+  return types.map(({ name }) => name);
+}
+
 /** Update a workflow's settings; returns its id. */
 export function updateJobFlow(data: Partial<JobFlow>): Promise<number> {
   return http.post<number>("/jobFlow/update", data);

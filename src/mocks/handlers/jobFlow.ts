@@ -102,6 +102,12 @@ function runSelectedMockTask(workspaceId: string | null, flowId: number, startJo
 }
 
 export const jobFlowHandlers: RequestHandler[] = [
+  mswHttp.get("/api/attr/enums", ({ request }) => {
+    const { searchParams } = new URL(request.url);
+    if (searchParams.get("className") !== "JobFlowType") return fail(1001, "Unsupported enum");
+    return ok(["JOB_FLOW", "FLINK"].map((name) => ({ name })));
+  }),
+
   mswHttp.get("/api/jobFlow/page", async ({ request }) => {
     await delay(100);
     const url = new URL(request.url);

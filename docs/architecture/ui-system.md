@@ -214,19 +214,21 @@ and verifies the workspace in each saved snapshot. The panel lists creation
 and update entries with their snapshots. AI Review displays its unavailable
 state while the review service is unavailable.
 
-The plus button beside the object tabs and the Explorer creation dialog
-offer searchable standalone task types from the registry and a workflow
-option. The workflow canvas palette offers Flink, SQL, Sub-flow, Shell,
-Depend On, and Condition. Dragging Flink starts a Flink SQL draft. Basic
-Properties offers the Flink Jar type. Dragging SQL starts a MySQL SQL
-draft. The creation dialog requires a directory and starts
-from the current Explorer selection when available. Mock uses the Explorer
-group hierarchy. The legacy definitions adapter uses its virtual Definitions
-root and the backend folder endpoints, falling back to the flat listing when
-a deployment has no `/job-folders` API. A task opens as a local draft and
-appears in Explorer after the first save. Its tab key stays stable as the
-draft gains a persisted ID. Workflow creation uses the existing workflow API,
-including the selected folder, and opens the new canvas.
+The plus button beside the object tabs and the Explorer folder menu open
+the same New Task dialog. Its searchable type selector shows the backend's
+`JobFlowType` values, including Flow. The dialog requires a name and a folder.
+It defaults to the folder selected in Explorer or the folder that opened the
+menu. Creation sends the type, name, and folder to the workflow API. The
+server validates the type. A rejected request leaves the dialog open.
+New workflows open offline in the canvas.
+
+Mock uses the Explorer group hierarchy. The legacy definitions adapter uses
+its virtual Definitions root and the backend folder endpoints, falling back
+to the flat listing when a deployment has no `/job-folders` API.
+
+The workflow canvas palette offers Flink, SQL, Sub-flow, Shell, Depend On,
+and Condition. Dragging Flink starts a Flink SQL draft. Basic Properties
+offers the Flink Jar type. Dragging SQL starts a MySQL SQL draft.
 
 Double-clicking a workflow node or choosing its Edit Node action opens the
 same task editor inside the workflow tab. The canvas stays mounted so Back

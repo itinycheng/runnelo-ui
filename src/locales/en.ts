@@ -207,7 +207,6 @@ const en = {
     groupNamePlaceholder: "Enter a folder name",
     groupNameRequired: "Folder name is required",
     groupNameDuplicate: "A folder with this name already exists here",
-    addWorkflow: "Add Flow",
     addTask: "Add Task",
     addSubgroup: "New Subfolder",
     editName: "Edit Name",
@@ -886,13 +885,9 @@ const en = {
   },
 
   studioCreate: {
-    byType: "New by type",
-    title: "New {{type}}",
-    searchTypes: "Search types",
-    noTypes: "No matching types",
+    loadTypesFailed: "Could not load task types.",
     folder: "Folder",
     chooseFolder: "Select a folder",
-    openEditor: "Open editor",
   },
 
   studioHistory: {

@@ -30,9 +30,7 @@ export function menuPosition(event: MouseEvent): { x: number; y: number } {
 }
 
 function groupMenu(node: JobTreeNode, t: TFunction, canCreate: boolean): MenuItem[] {
-  const items: MenuItem[] = canCreate
-    ? [{ key: "createDefinition", icon: <PlusOutlined />, label: t("studioCreate.byType") }]
-    : [];
+  const items: MenuItem[] = canCreate ? [{ key: "create", icon: <PlusOutlined />, label: t("workflow.newTask") }] : [];
   if (node.id === DEFINITIONS_ROOT_ID) return items;
   if (canCreate && node.pid === "")
     items.push({ key: "addSubgroup", icon: <FolderAddOutlined />, label: t("workflow.addSubgroup") });
