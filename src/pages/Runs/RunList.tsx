@@ -39,11 +39,13 @@ const typeLabel = (type: string, t: (key: string) => string) =>
 const buildTypeEnum = (t: TFunction) =>
   Object.fromEntries(JOB_FLOW_TYPES.map((v) => [v, { text: t(`enums.JobFlowType.${v}`) }] as const));
 
-function useRunsPage(active: boolean, initialStatus?: string, initialType?: string) {
+function useRunsPage(active: boolean, search: URLSearchParams) {
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const [params, setParams] = useState<FlowRunListParams>(() => {
-    const status = EXECUTION_STATUSES.find((value) => value === initialStatus);
-    return { page: 1, pageSize: 10, type: initialType, ...getRunStatusFilter(status && execStatusSemantic(status)) };
+    const status = EXECUTION_STATUSES.find((value) => value === search.get("status"));
+    const filter =
+      search.get("exact") === "true" && status ? { status } : getRunStatusFilter(status && execStatusSemantic(status));
+    return { page: 1, pageSize: 10, type: search.get("type") ?? undefined, ...filter };
   });
   const query = useQuery({
     queryKey: queryKeys.runs.list(workspaceId, params),
@@ -53,7 +55,10 @@ function useRunsPage(active: boolean, initialStatus?: string, initialType?: stri
     enabled: workspaceId != null && active,
   });
   const status = params.status ?? params.statuses?.[0];
-  return { params, setParams, query, statusGroup: status ? execStatusSemantic(status) : ("all" as const) };
+  const group = status && execStatusSemantic(status);
+  const exactStatus = params.status && getRunStatusFilter(group).statuses ? params.status : undefined;
+  const statusGroup: RunStatusChoice | undefined = exactStatus ? undefined : (group ?? "all");
+  return { params, setParams, query, exactStatus, statusGroup };
 }
 
 type RunsQuery = ReturnType<typeof useRunsPage>["query"];
@@ -70,14 +75,29 @@ const runStatusOptions = [
 
 function RunStatusFilter({
   selected,
+  exactStatus,
   onChange,
 }: {
-  selected: RunStatusChoice;
+  selected: RunStatusChoice | undefined;
+  exactStatus: FlowRunListParams["status"];
   onChange: (choice: RunStatusChoice) => void;
 }) {
   const { t } = useTranslation();
   return (
     <Flex className="runs-status-filter" wrap gap="var(--ant-padding-xxs)" role="group" aria-label={t("common.status")}>
+      {exactStatus && (
+        <Button
+          size="small"
+          color="primary"
+          variant="filled"
+          aria-pressed
+          onClick={() => {
+            onChange("all");
+          }}
+        >
+          {t(`enums.ExecutionStatus.${exactStatus}`)} ×
+        </Button>
+      )}
       {runStatusOptions.map(([value, label]) => (
         <Button
           key={value}
@@ -169,6 +189,7 @@ function RunListFilters({ runs }: { runs: ReturnType<typeof useRunsPage> }) {
     <>
       <RunStatusFilter
         selected={runs.statusGroup}
+        exactStatus={runs.exactStatus}
         onChange={(choice) => {
           runs.setParams((current) => ({
             ...current,
@@ -360,7 +381,7 @@ function useOpenRunDetail() {
 export default function RunList({ active = true }: { active?: boolean }) {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
-  const runs = useRunsPage(active, searchParams.get("status") ?? undefined, searchParams.get("type") ?? undefined);
+  const runs = useRunsPage(active, searchParams);
 
   const openDetail = useOpenRunDetail();
   const { mutate: onKill } = useKillFlowRun();

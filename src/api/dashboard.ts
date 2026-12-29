@@ -1,6 +1,5 @@
 import type { BackendStatusCountDto } from "@/api/legacy/contracts";
 import { formatBackendDateTime } from "@/api/legacy/date";
-import { ENABLE_MOCK } from "@/config";
 import { http } from "@/utils/request";
 
 const FAILED_STATUSES = ["FAILURE", "KILLED", "ABNORMAL", "ERROR", "NOT_EXIST", "EXPECTED_FAILURE"] as const;
@@ -13,11 +12,19 @@ export interface DashboardStats {
   runningTasks: number;
 }
 
+export type TrendRange = "7d" | "14d" | "30d";
+
 export interface TrendDataPoint {
   date: string;
-  success: number;
-  failed: number;
-  running: number;
+  counts: Record<string, number>;
+}
+
+function sumStatuses(counts: Record<string, number>, statuses: readonly string[]) {
+  return statuses.reduce((sum, status) => sum + (counts[status] ?? 0), 0);
+}
+
+export function countFailedTasks(counts: Record<string, number>) {
+  return sumStatuses(counts, FAILED_STATUSES);
 }
 
 export function getStats(): Promise<DashboardStats> {
@@ -28,23 +35,16 @@ export function getStats(): Promise<DashboardStats> {
       params: { startTime: formatBackendDateTime(start), endTime: formatBackendDateTime(end) },
     })
     .then((rows) => {
-      const counts = new Map(rows.map((row) => [row.status, Number(row.count)]));
-      const sum = (statuses: readonly string[]) =>
-        statuses.reduce((total, status) => total + (counts.get(status) ?? 0), 0);
+      const counts = Object.fromEntries(rows.map((row) => [row.status, Number(row.count)]));
       return {
-        totalTasks: [...counts.values()].reduce((total, count) => total + count, 0),
-        successTasks: counts.get("SUCCESS") ?? 0,
-        failedTasks: sum(FAILED_STATUSES),
-        runningTasks: sum(RUNNING_STATUSES),
+        totalTasks: Object.values(counts).reduce((total, count) => total + count, 0),
+        successTasks: counts["SUCCESS"] ?? 0,
+        failedTasks: countFailedTasks(counts),
+        runningTasks: sumStatuses(counts, RUNNING_STATUSES),
       };
     });
 }
 
-export function getTrend(range: string): Promise<TrendDataPoint[]> {
-  if (ENABLE_MOCK) {
-    return http.get<TrendDataPoint[]>("/dashboard/trend", { params: { range } });
-  }
-  // The deployed backend provides aggregate status counts but no daily trend
-  // endpoint. Keep live data empty rather than fabricate production metrics.
-  return Promise.resolve([]);
+export function getTrend(range: TrendRange) {
+  return http.get<TrendDataPoint[]>("/dashboard/trend", { params: { range } });
 }

@@ -181,7 +181,7 @@ const zh = {
     failed: "失败",
     running: "运行中",
     statusBreakdown: "状态构成",
-    trendUnavailable: "当前后端暂未提供趋势数据",
+    trendUnavailable: "所选时间段内没有已结束的运行",
     other: "其他",
     recentFailed: "最近失败",
     recentRuns: "最近运行",

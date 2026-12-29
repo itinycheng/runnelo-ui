@@ -8,7 +8,7 @@ import Dashboard from "./index";
 vi.mock("@tanstack/react-query", () => ({
   useQuery: vi.fn(({ queryKey }) =>
     JSON.stringify(queryKey).includes('"trend"')
-      ? { data: [{ date: "2026-10-21", success: 12, failed: 3, running: 1 }] }
+      ? { data: [{ date: "2026-10-21", counts: { SUCCESS: 12, FAILURE: 2, EXPECTED_FAILURE: 1 } }] }
       : JSON.stringify(queryKey).includes('"dashboard"')
         ? { data: { totalTasks: 16, successTasks: 12, failedTasks: 3, runningTasks: 1 } }
         : { data: { data: [] }, isPending: false },
@@ -51,7 +51,9 @@ describe("Dashboard trend drilldown", () => {
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole("button", { name: "failed", hidden: true }));
-    expect(screen.getByText("?status=FAILURE")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "KILLED" })).toBeNull();
+    expect(screen.getByRole("button", { name: "EXPECTED_FAILURE" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "FAILURE", hidden: true }));
+    expect(screen.getByText("?status=FAILURE&exact=true")).toBeInTheDocument();
   });
 });

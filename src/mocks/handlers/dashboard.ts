@@ -31,9 +31,12 @@ export const dashboardHandlers = [
         const dayNumber = Math.floor(date.getTime() / 86_400_000);
         return {
           date: date.toISOString().slice(0, 10),
-          success: 100 + ((dayNumber * 13) % 70),
-          failed: 2 + ((dayNumber * 5) % 14),
-          running: 1 + ((dayNumber * 3) % 8),
+          counts: {
+            SUCCESS: 100 + ((dayNumber * 13) % 70),
+            FAILURE: 2 + ((dayNumber * 5) % 14),
+            KILLED: dayNumber % 5,
+            EXPECTED_FAILURE: dayNumber % 3,
+          },
         };
       }),
     );

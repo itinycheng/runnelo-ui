@@ -183,7 +183,7 @@ const en = {
     failed: "Failed",
     running: "Running",
     statusBreakdown: "Status Breakdown",
-    trendUnavailable: "Trend data is not available from the current backend",
+    trendUnavailable: "No completed runs in this period",
     other: "Other",
     recentFailed: "Recent Failures",
     recentRuns: "Recent Runs",

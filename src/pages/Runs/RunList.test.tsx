@@ -37,9 +37,9 @@ vi.mock("@/stores/workspaceStore", () => ({
   useWorkspaceStore: (selector: (state: { currentId: number }) => unknown) => selector({ currentId: 1 }),
 }));
 
-function renderRunList() {
+function renderRunList(path = "/") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <RunList />
     </MemoryRouter>,
   );
@@ -53,6 +53,18 @@ describe("RunList", () => {
     await i18n.changeLanguage("en");
     vi.mocked(useMutation).mockReturnValue({ mutate: vi.fn() } as never);
     vi.mocked(useQueryClient).mockReturnValue({ invalidateQueries: vi.fn() } as never);
+  });
+
+  it("keeps a trend status separate from its group until the user selects the group", async () => {
+    vi.mocked(useQuery).mockReturnValue({} as never);
+    renderRunList("/runs?status=FAILURE&exact=true");
+
+    expect(screen.getByRole("button", { name: "Failure ×" })).toHaveAttribute("aria-pressed", "true");
+    const group = screen.getByRole("button", { name: "Failed" });
+    expect(group).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(group);
+    expect(screen.getByRole("button", { name: "Failed" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: "Failure ×" })).not.toBeInTheDocument();
   });
 
   it("keeps stale rows visible and reports a failed refresh inline", async () => {

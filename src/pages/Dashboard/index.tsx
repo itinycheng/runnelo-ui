@@ -8,27 +8,25 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import { type DashboardStats, getStats, getTrend, type TrendDataPoint } from "@/api/dashboard";
+import {
+  countFailedTasks,
+  type DashboardStats,
+  getStats,
+  getTrend,
+  type TrendDataPoint,
+  type TrendRange,
+} from "@/api/dashboard";
 import { queryKeys } from "@/api/queryKeys";
-import type { ExecutionStatus } from "@/constants/enums";
+import { EXECUTION_STATUSES } from "@/constants/enums";
 import { SECTION_GAP } from "@/constants/layout";
 import { RUNS_PATH, workspacePath } from "@/router/paths";
 import { useAuthStore } from "@/stores/authStore";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import { isNonEmptyString } from "@/utils/isNonEmptyString";
-import { STATUS_TOKEN_COLOR } from "@/utils/statusColor";
+import { executionStatusVisualColor, STATUS_TOKEN_COLOR } from "@/utils/statusColor";
 
 import { chartTooltip } from "./chartTooltip";
 import { RunListCard, StatusDonut } from "./panels";
-
-const TREND_SERIES = [
-  { key: "success", status: "SUCCESS", color: STATUS_TOKEN_COLOR.success },
-  { key: "failed", status: "FAILURE", color: STATUS_TOKEN_COLOR.error },
-  { key: "running", status: "RUNNING", color: STATUS_TOKEN_COLOR.info },
-] as const;
-
-type TimeRange = "7d" | "14d" | "30d";
-type MetricTrend = TrendDataPoint & { total: number };
 
 interface StatCardProps {
   title: string;
@@ -37,11 +35,10 @@ interface StatCardProps {
   icon: ReactNode;
   color: string;
   to: string;
-  trend: MetricTrend[];
-  trendKey: keyof Omit<MetricTrend, "date">;
+  trend?: { value: number }[];
 }
 
-function StatCard({ title, scope, value, icon, color, to, trend, trendKey }: StatCardProps) {
+function StatCard({ title, scope, value, icon, color, to, trend }: StatCardProps) {
   const { t } = useTranslation();
   return (
     <Col xs={24} sm={12} lg={6}>
@@ -71,14 +68,14 @@ function StatCard({ title, scope, value, icon, color, to, trend, trendKey }: Sta
               />
               <Typography.Text type="secondary">{scope}</Typography.Text>
             </div>
-            {trend.length > 1 && (
+            {trend && trend.length > 1 && (
               <div className="dashboard-metric-trend" aria-hidden title={t("dashboard.last7Days")}>
                 <ResponsiveContainer width="100%" height={40}>
                   <LineChart data={trend} margin={{ top: 2, right: 2, bottom: 2, left: 2 }} accessibilityLayer={false}>
                     <YAxis hide domain={["dataMin", "dataMax"]} />
                     <Line
                       type="monotone"
-                      dataKey={trendKey}
+                      dataKey="value"
                       stroke="currentColor"
                       strokeWidth={1.5}
                       dot={false}
@@ -100,18 +97,33 @@ function TrendChart({ trend }: { trend: TrendDataPoint[] }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const workspaceId = useWorkspaceStore((state) => state.currentId);
-  const openRuns = (status: ExecutionStatus) =>
-    void navigate(workspacePath(workspaceId, `${RUNS_PATH}?status=${status}`));
-  return trend.length === 0 ? (
-    <Flex align="center" justify="center" className="dashboard-chart">
-      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("dashboard.trendUnavailable")} />
-    </Flex>
-  ) : (
+  const statuses = [...new Set(trend.flatMap(({ counts }) => Object.keys(counts)))].sort();
+  if (statuses.length === 0) {
+    return (
+      <Flex align="center" justify="center" className="dashboard-chart">
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t("dashboard.trendUnavailable")} />
+      </Flex>
+    );
+  }
+
+  const series = statuses.map((status) => {
+    const known = EXECUTION_STATUSES.find((value) => value === status);
+    return {
+      status,
+      label: t(`enums.ExecutionStatus.${status}`, { defaultValue: status }),
+      color: known ? executionStatusVisualColor(known) : STATUS_TOKEN_COLOR.info,
+    };
+  });
+  const zeros = Object.fromEntries(statuses.map((status) => [status, 0]));
+  const points = trend.map(({ date, counts }) => ({ date, ...zeros, ...counts }));
+  const openRuns = (status: string) =>
+    void navigate(workspacePath(workspaceId, `${RUNS_PATH}?status=${encodeURIComponent(status)}&exact=true`));
+  return (
     <div className="dashboard-chart">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           aria-label={t("dashboard.taskTrend")}
-          data={trend}
+          data={points}
           margin={{ top: 8, right: 12, bottom: 0, left: -16 }}
         >
           <CartesianGrid strokeDasharray="3 3" stroke="var(--ant-color-border-secondary)" vertical={false} />
@@ -125,18 +137,17 @@ function TrendChart({ trend }: { trend: TrendDataPoint[] }) {
           <Tooltip {...chartTooltip} cursor={{ stroke: "var(--ant-color-border)" }} />
           <Legend
             onClick={(e) => {
-              const series = TREND_SERIES.find((item) => item.key === e.dataKey);
-              if (series) openRuns(series.status);
+              if (typeof e.dataKey === "string") openRuns(e.dataKey);
             }}
             wrapperStyle={{ cursor: "pointer" }}
           />
-          {TREND_SERIES.map((s) => (
+          {series.map(({ status, label, color }) => (
             <Line
-              key={s.key}
+              key={status}
               type="monotone"
-              dataKey={s.key}
-              name={t(`dashboard.${s.key}`)}
-              stroke={s.color}
+              dataKey={status}
+              name={label}
+              stroke={color}
               strokeWidth={2}
               dot={{ r: 3, fill: "var(--ant-color-bg-container)", cursor: "pointer" }}
               activeDot={{
@@ -144,31 +155,31 @@ function TrendChart({ trend }: { trend: TrendDataPoint[] }) {
                 stroke: "var(--ant-color-bg-container)",
                 cursor: "pointer",
                 onClick: () => {
-                  openRuns(s.status);
+                  openRuns(status);
                 },
               }}
               onClick={() => {
-                openRuns(s.status);
+                openRuns(status);
               }}
               style={{ cursor: "pointer" }}
             />
           ))}
         </LineChart>
       </ResponsiveContainer>
-      <AccessibleTrendTable trend={trend} />
+      <AccessibleTrendTable series={series} trend={trend} />
     </div>
   );
 }
 
 interface TaskTrendCardProps {
-  trend: TrendDataPoint[];
-  timeRange: TimeRange;
-  onTimeRangeChange: (next: TimeRange) => void;
+  trend: ReturnType<typeof useDashboardTrend>;
+  timeRange: TrendRange;
+  onTimeRangeChange: (next: TrendRange) => void;
 }
 
 function TaskTrendCard({ trend, timeRange, onTimeRangeChange }: TaskTrendCardProps) {
   const { t } = useTranslation();
-  const timeRanges = [
+  const timeRanges: { label: string; value: TrendRange }[] = [
     { label: t("dashboard.last7Days"), value: "7d" },
     { label: t("dashboard.last14Days"), value: "14d" },
     { label: t("dashboard.last30Days"), value: "30d" },
@@ -193,26 +204,33 @@ function TaskTrendCard({ trend, timeRange, onTimeRangeChange }: TaskTrendCardPro
           <h2 className="app-section-title" style={{ margin: 0 }}>
             {t("dashboard.taskTrend")}
           </h2>
-          <Segmented
+          <Segmented<TrendRange>
             aria-label={t("dashboard.taskTrend")}
             options={timeRanges}
             value={timeRange}
-            onChange={(v) => {
-              onTimeRangeChange(v as TimeRange);
-            }}
+            onChange={onTimeRangeChange}
             size="small"
           />
         </Flex>
-        <TrendChart trend={trend} />
+        {trend.isPending ? (
+          <div className="dashboard-chart" aria-busy />
+        ) : trend.isLoadingError ? (
+          <Flex align="center" justify="center" className="dashboard-chart" role="alert">
+            {t("dashboard.trendLoadError")}
+          </Flex>
+        ) : (
+          <TrendChart trend={trend.data} />
+        )}
       </Card>
     </Col>
   );
 }
 
-function useDashboardTrend(workspaceId: number | null, timeRange: TimeRange) {
+function useDashboardTrend(workspaceId: number | null, timeRange: TrendRange) {
   return useQuery({
     queryKey: [...queryKeys.dashboard(workspaceId), "trend", timeRange],
     queryFn: () => getTrend(timeRange),
+    refetchInterval: 30_000,
     enabled: workspaceId != null,
   });
 }
@@ -223,7 +241,6 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
   const username = useAuthStore((state) => state.user?.username);
   const hour = new Date().getHours();
   const greeting = hour >= 5 && hour < 12 ? "dashboard.goodMorning" : "dashboard.hello";
-  const trend = history.map((point) => ({ ...point, total: point.success + point.failed + point.running }));
   const last24h = t("dashboard.last24h");
 
   return (
@@ -245,8 +262,6 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
           icon={<CaretRightOutlined />}
           color="var(--ant-color-primary)"
           to={workspacePath(workspaceId, RUNS_PATH)}
-          trend={trend}
-          trendKey="total"
         />
         <StatCard
           title={t("dashboard.successTasks")}
@@ -255,8 +270,7 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
           icon={<CheckOutlined />}
           color={STATUS_TOKEN_COLOR.success}
           to={workspacePath(workspaceId, `${RUNS_PATH}?status=SUCCESS`)}
-          trend={trend}
-          trendKey="success"
+          trend={history.map(({ counts }) => ({ value: counts["SUCCESS"] ?? 0 }))}
         />
         <StatCard
           title={t("dashboard.failedTasks")}
@@ -265,8 +279,7 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
           icon={<WarningFilled />}
           color={STATUS_TOKEN_COLOR.error}
           to={workspacePath(workspaceId, `${RUNS_PATH}?status=FAILURE`)}
-          trend={trend}
-          trendKey="failed"
+          trend={history.map((point) => ({ value: countFailedTasks(point.counts) }))}
         />
         <StatCard
           title={t("dashboard.runningTasks")}
@@ -275,8 +288,6 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
           icon={<SyncOutlined />}
           color={STATUS_TOKEN_COLOR.info}
           to={workspacePath(workspaceId, `${RUNS_PATH}?status=RUNNING`)}
-          trend={trend}
-          trendKey="running"
         />
       </Row>
     </header>
@@ -285,7 +296,7 @@ function DashboardSummary({ stats, history }: { stats: DashboardStats | null; hi
 
 export default function Dashboard() {
   const { t } = useTranslation();
-  const [timeRange, setTimeRange] = useState<TimeRange>("7d");
+  const [timeRange, setTimeRange] = useState<TrendRange>("7d");
   const workspaceId = useWorkspaceStore((state) => state.currentId);
   const { data: stats = null } = useQuery<DashboardStats>({
     queryKey: queryKeys.dashboard(workspaceId),
@@ -293,8 +304,9 @@ export default function Dashboard() {
     enabled: workspaceId != null,
     refetchInterval: 30_000,
   });
-  const { data: metricHistory = [] } = useDashboardTrend(workspaceId, "7d");
-  const { data: trend = [] } = useDashboardTrend(workspaceId, timeRange);
+  const trend = useDashboardTrend(workspaceId, timeRange);
+  // The backend returns every calendar day in ascending order for all three ranges.
+  const metricHistory = trend.data?.slice(-7) ?? [];
 
   return (
     <div className="dashboard-page">
@@ -320,7 +332,13 @@ export default function Dashboard() {
   );
 }
 
-function AccessibleTrendTable({ trend }: { trend: TrendDataPoint[] }) {
+function AccessibleTrendTable({
+  trend,
+  series,
+}: {
+  trend: TrendDataPoint[];
+  series: { status: string; label: string }[];
+}) {
   const { t } = useTranslation();
   return (
     <div className="app-sr-only">
@@ -329,18 +347,20 @@ function AccessibleTrendTable({ trend }: { trend: TrendDataPoint[] }) {
         <thead>
           <tr>
             <th scope="col">{t("dashboard.date")}</th>
-            <th scope="col">{t("dashboard.success")}</th>
-            <th scope="col">{t("dashboard.failed")}</th>
-            <th scope="col">{t("dashboard.running")}</th>
+            {series.map(({ status, label }) => (
+              <th key={status} scope="col">
+                {label}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {trend.map((point) => (
             <tr key={point.date}>
               <th scope="row">{point.date}</th>
-              <td>{point.success}</td>
-              <td>{point.failed}</td>
-              <td>{point.running}</td>
+              {series.map(({ status }) => (
+                <td key={status}>{point.counts[status] ?? 0}</td>
+              ))}
             </tr>
           ))}
         </tbody>

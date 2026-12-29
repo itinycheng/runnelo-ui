@@ -259,10 +259,11 @@ history but has no structured query results.
 The Dashboard header uses the brand accent alongside a greeting with the
 signed-in username. It shows Good morning from 05:00 to 11:59 in the browser's
 local time and Hello at other times. Its four metrics link to the relevant
-Runs view. The cards use the workspace's seven-day history for their small
-charts when available. These charts keep their range
-when the larger trend chart changes range. With counts alone, each metric
-shows its count and scope. On desktop, Task Run Trend spans two metric
+Runs view. Task Run Trend shows completed runs by end date and status.
+Clicking a series opens Runs filtered to that exact status. The success and
+failure cards use the last seven days of the selected trend range for their
+small charts. The total and running cards include unfinished runs, so they
+show counts only. On desktop, Task Run Trend spans two metric
 columns. Status Breakdown and Recent Runs each span one. Recent Runs shows
 the five latest entries from the workspace's Runs list across all statuses.
 It shares the compact table layout with Recent Failures and Running Now,
