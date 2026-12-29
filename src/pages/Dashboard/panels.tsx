@@ -224,7 +224,7 @@ export function RunListCard({ status, title, emptyText }: RunListCardProps) {
     queryKey: queryKeys.runs.list(workspaceId, params),
     queryFn: () => getFlowRuns(params),
     enabled: workspaceId != null,
-    refetchInterval: status === "RUNNING" ? 5_000 : 30_000,
+    refetchInterval: 30_000,
   });
   const items: FlowRun[] = data?.data ?? [];
 

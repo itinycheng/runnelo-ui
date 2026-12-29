@@ -66,14 +66,14 @@ export interface FlowRunDetail extends FlowRun {
   nodes: JobRun[];
 }
 
-/** Filters accepted by the `/jobFlowRun/page` endpoint (all optional besides pagination). */
+/** Filters for the run list, including client-side flow ID and type filters. */
 export interface FlowRunListParams {
   page: number;
   pageSize: number;
   name?: string | undefined;
   type?: string | undefined;
   status?: ExecutionStatus | undefined;
-  /** Match any of these statuses. The legacy adapter queries each status separately. */
+  /** Match any of these statuses. A nonempty list takes precedence over status. */
   statuses?: ExecutionStatus[] | undefined;
   startFrom?: string | undefined;
   startTo?: string | undefined;

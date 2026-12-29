@@ -265,7 +265,7 @@ export const runHandlers: RequestHandler[] = [
     const filters = {
       name: p.get("name")?.toLowerCase(),
       status: p.get("status"),
-      statuses: null,
+      statuses: p.get("statuses"),
       type: null,
       flowId: null,
       from: p.get("startTime"),
